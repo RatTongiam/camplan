@@ -64,14 +64,12 @@ input[type=text],select{width:100%;min-height:44px;padding:0 10px;border:1px sol
 input[type=text]{font-family:var(--mono)}
 .pmbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pmbox input[type=password]{width:140px;min-height:36px;padding:0 8px;border:1px solid var(--field);border-radius:6px}.pmmsg{font-size:13px}
 .stp{position:relative;display:flex;align-items:stretch;width:100%}.stp input[type=text]{flex:1 1 auto;min-width:0;box-sizing:border-box}
-.stp input[type=text]{padding-right:70px}
-.stp .sb{position:absolute;top:1px;bottom:1px;width:34px;border:0;background:transparent;color:var(--acc);font-size:20px;font-weight:600;line-height:1;cursor:pointer;font-family:inherit}
-.stp .sb.dn{right:35px;border-left:1px solid var(--line)}
+.stp input[type=text]{padding-right:62px}
+.stp .sb{position:absolute;top:1px;bottom:1px;width:30px;border:0;background:transparent;color:var(--acc);font-size:20px;font-weight:600;line-height:1;cursor:pointer;font-family:inherit}
+.stp .sb.dn{right:31px;border-left:1px solid var(--line)}
 .stp .sb.up{right:1px;border-left:1px solid var(--line);border-radius:0 5px 5px 0}
 .stp .sb:hover{background:var(--bg)}
 .stp input:disabled~.sb{display:none}
-.stp input[type=text]{padding-right:62px}
-.stp .sb{width:30px}.stp .sb.dn{right:31px}
 .grid3 .stp input[type=text]{padding:0 28px 0 8px}
 .grid3 .stp .sb{width:26px;right:1px;font-size:16px;border-left:1px solid var(--line);height:calc(50% - 1px)}
 .grid3 .stp .sb.up{top:1px;bottom:auto;border-radius:0 5px 0 0;border-bottom:1px solid var(--line)}
@@ -123,8 +121,7 @@ select:disabled,input:disabled{background:#efebe2;color:var(--muted)}
 .tr7{grid-template-columns:40px minmax(0,1.7fr) repeat(5,minmax(0,1fr))}
 .tr .okc{color:var(--acc);font-weight:600}.tr .noc{color:#9A3412}
 .tr.off{color:var(--muted)}
-#plan{cursor:crosshair}
-#plan{width:100%;height:auto;display:block;border:2px solid var(--ink);background:#fff}
+#plan{width:100%;height:auto;display:block;cursor:default;border:2px solid var(--ink);background:#fff}
 footer{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
 footer a{color:var(--acc)}
 hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
@@ -344,7 +341,7 @@ body.adv-on .simp{display:none!important}
 <h2 data-en="Person occlusion test (39-marker full-body set)">ทดสอบการบดบังด้วยหุ่นคน (ชุดมาร์กเกอร์เต็มตัว 39 จุด)</h2>
 <label class="check"><input type="checkbox" id="mqOn"><span data-en="Show the mannequin in the 3D view and the plan">แสดงหุ่นคนในมุมมอง 3D และแผนผัง</span></label>
 <div id="mqBody">
-<div style="font-size:14px;color:var(--ink2)" data-en="Click on the plan to place the mannequin, or use the sliders. Each marker counts only the cameras that see it and are not blocked by the body.">คลิกบนแผนผังเพื่อวางหุ่น หรือใช้ slider แต่ละมาร์กเกอร์นับเฉพาะกล้องที่เห็นและไม่ถูกตัวคนบัง</div>
+<div style="font-size:14px;color:var(--ink2)" data-en="Click on the plan to place the mannequin (in Advanced mode, hold Shift while clicking), or use the sliders. Each marker counts only the cameras that see it and are not blocked by the body.">คลิกบนแผนผังเพื่อวางหุ่น (ในโหมดขั้นสูงให้กด Shift ค้างขณะคลิก) หรือใช้ slider แต่ละมาร์กเกอร์นับเฉพาะกล้องที่เห็นและไม่ถูกตัวคนบัง</div>
 <div class="slgrid">
 <div class="sl"><label for="mq-x">x (m)</label><input id="mq-x" type="range" data-mq="x" min="0" max="8" step="0.05"><span class="t" id="mqt-x"></span></div>
 <div class="sl"><label for="mq-y">y (m)</label><input id="mq-y" type="range" data-mq="y" min="0" max="6" step="0.05"><span class="t" id="mqt-y"></span></div>
@@ -370,7 +367,7 @@ body.adv-on .simp{display:none!important}
 <h2 data-en="Top-down plan (at the same z as the coverage slice)">แผนผังมุมมองจากด้านบน (ที่ระดับ z เดียวกับแผ่น coverage)</h2>
 <div style="display:flex;justify-content:center"><canvas id="plan" width="900" height="675"></canvas></div>
 <div class="note" data-en="The white cone shows approximate camera direction and horizontal angle, not to scale">กรวยสีขาวแสดงทิศและมุมกว้างในแนวราบโดยประมาณ ไม่ได้สเกลตามระยะจริง</div>
-<div class="note adv" data-en="Click on the plan to place the marker (orange M dot) · Orange lines are rays from cameras that see the marker, dashed grey lines are cameras that do not">คลิกบนแผนผังเพื่อวาง marker (จุดสีส้ม M) เส้นส้มคือรังสีจากกล้องที่เห็น marker เส้นประเทาคือกล้องที่ไม่เห็น</div>
+<div class="note adv" data-en="Click on the plan to place the marker (orange M dot) · Shift+click moves the mannequin · Orange lines are rays from cameras that see the marker, dashed grey lines are cameras that do not">คลิกบนแผนผังเพื่อวาง marker (จุดสีส้ม M) · กด Shift ค้างขณะคลิกเพื่อย้ายหุ่นคน · เส้นส้มคือรังสีจากกล้องที่เห็น marker เส้นประเทาคือกล้องที่ไม่เห็น</div>
 </div>
 
 <div class="panel">
@@ -440,7 +437,7 @@ function TX(th, en) { return S.lang === 'en' ? en : th; }
 const tt = (o) => (o && typeof o === 'object') ? (o[S.lang] || o.th) : o;
 try { const sv = localStorage.getItem('pm_lang'); if (sv === 'en' || sv === 'th') S.lang = sv; } catch (e) { /* storage unavailable */ }
 try { S.adv = localStorage.getItem('pm_adv') === '1'; } catch (e) { /* storage unavailable */ }
-let sim = null, live = null, runId = 0, runCount = 0, timer = null, kk = 6, simSeq = 0, drag = null, rafId = 0, lastPtr = null;
+let sim = null, live = null, runId = 0, timer = null, kk = 6, simSeq = 0, drag = null, rafId = 0, lastPtr = null;
 const ACC = '#4d2994';
 const $ = (id) => document.getElementById(id);
 const f1 = (x) => x.toFixed(1), f2 = (x) => x.toFixed(2);
@@ -451,7 +448,6 @@ function num(v, d, lo, hi) {
   if (!isFinite(x)) x = d;
   return Math.min(hi, Math.max(lo, x));
 }
-const visBrands = () => BRANDS;
 function curBrand() { return BRANDS.find((b) => b.key === S.brand) || BRANDS[0]; }
 /* Prima Motion Mode: extra camera data lives in a separate AES-GCM encrypted file (pm-data.enc), unlocked with a passphrase */
 const b64d = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
@@ -835,7 +831,6 @@ function annealStep(st, P, G, f, T, rnd) {
 /* ======================= run optimizer ======================= */
 function run() {
   const P = parse(), G = makeGrid(P), sig = sigOf(P), id = ++runId;
-  runCount++;
   if (timer) clearTimeout(timer);
   const baseCams = baselineCams(P);
   const base = summarize(makeState(P, G, baseCams), P, G);
@@ -936,7 +931,7 @@ function syncInputs() {
 }
 function updateSpec() {
   const P = parse(), m = P.model;
-  fillSelect($('brand'), visBrands().map((b) => ({ v: b.key, t: b.name })), S.brand);
+  fillSelect($('brand'), BRANDS.map((b) => ({ v: b.key, t: b.name })), S.brand);
   fillSelect($('model'), curBrand().models.map((x) => ({ v: x.key, t: tt(x.name) })), S.model);
   $('lensWrap').hidden = m.lenses.length < 2;
   if (m.lenses.length >= 2) fillSelect($('lens'), m.lenses.map((l, i) => ({ v: i, t: tt(l.label) + ' · ' + l.hfov + '°×' + l.vfov + '°' })), Math.min(S.lens, m.lenses.length - 1));
@@ -1286,7 +1281,7 @@ function render() {
     [TX('ความครอบคลุมส่วนแกนกลาง (เห็น ≥ ' + P.k + ' กล้อง)', 'Core coverage (seen by ≥ ' + P.k + ' cameras)'), zfmt(zs.core), TX('พื้นที่ด้านในไม่รวมแถบขอบกว้าง ', 'Inner area excluding the outer ') + f2(zs.E) + ' m · ' + znote(zs.core)],
     [TX('ความครอบคลุมแถบขอบ (เห็น ≥ ' + P.k + ' กล้อง)', 'Edge coverage (seen by ≥ ' + P.k + ' cameras)'), zfmt(zs.edge), TX('แถบกว้าง ', 'Outer band of ') + f2(zs.E) + TX(' m ริมขอบ capture volume · ', ' m along the capture-volume edge · ') + znote(zs.edge)]);
   curM = { fracK: res.fracK * 100, core: zs.core.n ? zs.core.ok / zs.core.n * 100 : null, edge: zs.edge.n ? zs.edge.ok / zs.edge.n * 100 : null, two: res.atLeast[2] / G.n * 100,
-    err: es.n ? es.mean * sigPx * 1000 : null, mean: res.mean, k: P.k, W: P.W, L: P.L, H: P.H, N: P.N,
+    err: es.n ? es.mean * sigPx * 1000 : null, k: P.k, W: P.W, L: P.L, H: P.H, N: P.N,
     label: tt(P.model.name) + ' × ' + P.N + ' · FOV ' + P.hfov + '°×' + P.vfov + '° · ' + f1(P.W) + '×' + f1(P.L) + '×' + f1(P.H) + ' m' };
   renderAB();
   $('cards').innerHTML = cards.map((c, i) => '<div class="card' + (i >= 3 ? ' adv' : '') + '"><div class="lab">' + c[0] + '</div><div class="v">' + c[1] + '</div><div class="note">' + c[2] + '</div></div>').join('');
@@ -1485,6 +1480,7 @@ function renderStage(res, P, G, sliceZ, mk, ma) {
 /* ---------- 2D plan ---------- */
 function renderPlan(res, P, G, sliceZ, mk, ma) {
   const cv = $('plan'), W = 900, H = Math.round(900 * P.L / P.W);
+  cv.style.cursor = (S.adv || S.mq.on) ? 'crosshair' : 'default';
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const ctx = cv.getContext('2d'), s = W / P.W, kz = Math.min(G.nz - 1, Math.max(0, Math.floor(sliceZ / G.cz)));
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
@@ -1634,6 +1630,7 @@ function applyLang() {
   updateSpec(); updateRunUI();
   if (sim) render();
 }
+const STEP_MIN = { inW: 2, inL: 2, inH: 1.5, inCapH: 0.5, inEdge: 0.2, cHF: 10, cVF: 10, cHR: 160, cVR: 160, inN: 1, inK: 1, inRange: 2, inMk: 1, inMinPx: 1, inZHigh: 0.5, inZLow: 0.3, inSig: 0.1, inAncN: 1, inAncMin: 1 };
 const STEP = { inW: 0.5, inL: 0.5, inH: 0.5, inCapH: 0.1, inMargin: 0.1, inEdge: 0.1, cHF: 1, cVF: 1, cHR: 1, cVR: 1, inN: 1, inK: 1, inRange: 1, inMk: 1, inMinPx: 1, inZHigh: 0.1, inZLow: 0.1, inSig: 0.1, inAncN: 1, inAncMin: 1, inAncClr: 0.1 };
 function addSteppers() {
   document.querySelectorAll('input[data-k]').forEach((el) => {
@@ -1642,7 +1639,7 @@ function addSteppers() {
     const dec = st < 1 ? 1 : 0;
     const bump = (d) => {
       const v = parseFloat(String(el.value).replace(',', '.')), b = isFinite(v) ? v : 0;
-      el.value = Math.max(0, Math.round((b + d * st) / st) * st).toFixed(dec).replace(/\.0+$/, '');
+      el.value = Math.max(STEP_MIN[el.id] || 0, Math.round((b + d * st) / st) * st).toFixed(dec).replace(/\.0+$/, '');
       el.dispatchEvent(new Event('input', { bubbles: true }));
     };
     [['dn', '\u2212', -1, 'decrease'], ['up', '+', 1, 'increase']].forEach((a) => {
@@ -1670,8 +1667,9 @@ function wire() {
   $('pixMode').addEventListener('change', (e) => { S.pixMode = e.target.value; updateSpec(); if (sim) render(); });
   $('usePix').addEventListener('change', (e) => { S.usePix = e.target.checked; updateSpec(); if (sim) render(); });
   $('mkPanel').addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.mksl; if (k && sim) setMk({ [k]: parseFloat(e.target.value) }); });
-  const planPt = (e) => { const r = $('plan').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * sim.P.W, y = (e.clientY - r.top) / r.height * sim.P.L; if (S.mq.on) { S.mq.x = f2(Math.min(sim.P.W, Math.max(0, x))); S.mq.y = f2(Math.min(sim.P.L, Math.max(0, y))); render(); } else setMk({ x, y }); };
-  $('plan').addEventListener('pointerdown', (e) => { if (!sim || !(S.adv || S.mq.on) || (e.pointerType === 'mouse' && e.button !== 0)) return; planPt(e); });
+  let planMq = false;
+  const planPt = (e) => { const r = $('plan').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * sim.P.W, y = (e.clientY - r.top) / r.height * sim.P.L; if (planMq) { S.mq.x = f2(Math.min(sim.P.W, Math.max(0, x))); S.mq.y = f2(Math.min(sim.P.L, Math.max(0, y))); render(); } else setMk({ x, y }); };
+  $('plan').addEventListener('pointerdown', (e) => { if (!sim || !(S.adv || S.mq.on) || (e.pointerType === 'mouse' && e.button !== 0)) return; planMq = S.mq.on && (e.shiftKey || !S.adv); planPt(e); });
   $('plan').addEventListener('pointermove', (e) => { if (sim && (S.adv || S.mq.on) && e.pointerType === 'mouse' && e.buttons === 1) planPt(e); });
   $('ancOn').addEventListener('change', (e) => { S.ancOn = e.target.checked; if (sim) render(); });
   $('advMode').addEventListener('change', (e) => { S.adv = e.target.checked; document.body.classList.toggle('adv-on', S.adv); try { localStorage.setItem('pm_adv', S.adv ? '1' : '0'); } catch (err) { /* ignore */ } if (sim) render(); });
@@ -1755,6 +1753,7 @@ function wire() {
 }
 
 /* ======================= boot ======================= */
+if (window.ResizeObserver) { let rw = 0, rq = 0; new ResizeObserver((en) => { const w = Math.round(en[0].contentRect.width); if (w === rw) return; rw = w; cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { if (curMQ && lastDraw) { const a = lastDraw; renderStage(a.res, a.P, a.G, a.sliceZ, a.mk, a.ma); } }); }).observe($('stage')); }
 try { applyQuery(location.search); } catch (e) { /* ignore bad link */ }
 (async () => {
   let kb = null; try { kb = localStorage.getItem('pm_key'); } catch (e) {}

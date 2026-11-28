@@ -21,12 +21,12 @@
 <meta name="theme-color" content="#4d2994">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prima Motion Capture Volume Planner</title>
-<meta name="description" content="Prima Motion Capture Volume Planner — เครื่องมือฟรีแบบ open source จากบริษัท พริมา โมชั่น จำกัด สำหรับช่วยวางแผนตำแหน่งกล้อง optical motion capture (OptiTrack, Qualisys, Vicon) ยินดีให้คำปรึกษาเพิ่มเติมสำหรับโครงการจริงที่ hello@primamotion.tech">
+<meta name="description" content="Prima Motion Capture Volume Planner — เครื่องมือฟรีแบบ open source จากบริษัท พริมา โมชั่น จำกัด สำหรับช่วยวางแผนตำแหน่งกล้อง optical motion capture (OptiTrack) ยินดีให้คำปรึกษาเพิ่มเติมสำหรับโครงการจริงที่ hello@primamotion.tech">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%234d2994%27/%3E%3Cpath d=%27M8 24V8h9a5 5 0 010 10h-5%27 fill=%27none%27 stroke=%27white%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Prima Motion Capture Volume Planner", "url": "https://camplan.primamotion.tech/", "description": "Prima Motion Capture Volume Planner — a free, open-source tool from Prima Motion Co., Ltd. for planning optical motion capture camera placement (OptiTrack, Qualisys, Vicon). For advice on a real project, contact hello@primamotion.tech", "inLanguage": ["th", "en"], "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "THB"}, "license": "https://www.gnu.org/licenses/agpl-3.0.html", "sameAs": ["https://github.com/RatTongiam/camplan"], "author": {"@type": "Organization", "name": "Prima Motion Co., Ltd.", "alternateName": "บริษัท พริมา โมชั่น จำกัด", "url": "https://www.primamotion.tech", "email": "hello@primamotion.tech"}, "publisher": {"@type": "Organization", "name": "Prima Motion Co., Ltd.", "url": "https://www.primamotion.tech"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Prima Motion Capture Volume Planner", "url": "https://camplan.primamotion.tech/", "description": "Prima Motion Capture Volume Planner — a free, open-source tool from Prima Motion Co., Ltd. for planning optical motion capture camera placement (OptiTrack). For advice on a real project, contact hello@primamotion.tech", "inLanguage": ["th", "en"], "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "THB"}, "license": "https://www.gnu.org/licenses/agpl-3.0.html", "sameAs": ["https://github.com/RatTongiam/camplan"], "author": {"@type": "Organization", "name": "Prima Motion Co., Ltd.", "alternateName": "บริษัท พริมา โมชั่น จำกัด", "url": "https://www.primamotion.tech", "email": "hello@primamotion.tech"}, "publisher": {"@type": "Organization", "name": "Prima Motion Co., Ltd.", "url": "https://www.primamotion.tech"}}</script>
 <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
 <style>
 :root{
@@ -62,6 +62,20 @@ p{margin:0}
 label,.lab{font-size:13px;color:var(--ink2)}
 input[type=text],select{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--field);border-radius:6px;background:#fff;color:var(--ink);font-size:15px;font-family:inherit}
 input[type=text]{font-family:var(--mono)}
+.pmbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pmbox input[type=password]{width:140px;min-height:36px;padding:0 8px;border:1px solid var(--field);border-radius:6px}.pmmsg{font-size:13px}
+.stp{position:relative;display:flex;align-items:stretch;width:100%}.stp input[type=text]{flex:1 1 auto;min-width:0;box-sizing:border-box}
+.stp input[type=text]{padding-right:70px}
+.stp .sb{position:absolute;top:1px;bottom:1px;width:34px;border:0;background:transparent;color:var(--acc);font-size:20px;font-weight:600;line-height:1;cursor:pointer;font-family:inherit}
+.stp .sb.dn{right:35px;border-left:1px solid var(--line)}
+.stp .sb.up{right:1px;border-left:1px solid var(--line);border-radius:0 5px 5px 0}
+.stp .sb:hover{background:var(--bg)}
+.stp input:disabled~.sb{display:none}
+.stp input[type=text]{padding-right:62px}
+.stp .sb{width:30px}.stp .sb.dn{right:31px}
+.grid3 .stp input[type=text]{padding:0 28px 0 8px}
+.grid3 .stp .sb{width:26px;right:1px;font-size:16px;border-left:1px solid var(--line);height:calc(50% - 1px)}
+.grid3 .stp .sb.up{top:1px;bottom:auto;border-radius:0 5px 0 0;border-bottom:1px solid var(--line)}
+.grid3 .stp .sb.dn{top:auto;bottom:1px;right:1px;border-radius:0 0 5px 0}
 select:disabled,input:disabled{background:#efebe2;color:var(--muted)}
 .note{font-size:13px;color:var(--muted)}
 .mono-box{font-family:var(--mono);font-size:13px;color:var(--ink2);background:var(--bg);border-radius:6px;padding:8px 10px}
@@ -114,6 +128,15 @@ select:disabled,input:disabled{background:#efebe2;color:var(--muted)}
 footer{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
 footer a{color:var(--acc)}
 hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
+body:not(.adv-on) .adv{display:none!important}
+body.adv-on .simp{display:none!important}
+.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.presets .btn{min-height:52px;padding:6px 10px;font-size:13px;line-height:1.3;text-align:left}
+.linkbox{width:100%;min-height:40px;font-size:12px}
+.tr5{grid-template-columns:84px minmax(0,1.4fr) repeat(3,minmax(0,1fr))}
+.mq-i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #fff;box-shadow:0 0 0 1px var(--field)}
+.dl.good{color:#1B6B3A}
+.dl.bad{color:#9A3412}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -121,7 +144,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="wrap">
 
 <header style="display:flex;flex-direction:column;gap:6px">
-<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div class="brand"><img src="https://assets.zyrosite.com/AwvkPRPaQNI9Dwxw/prima-logo-vector-color-YKbrek2a2qT61kV4.svg" alt="Prima Motion" width="76" height="76" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="wm">PRIMA MOTION</span><div class="eyebrow" data-en="PRIMA MOTION · MOCAP ROOM PLANNER">PRIMA MOTION · เครื่องมือวางแผนห้อง mocap</div></div><div class="fld" style="width:160px"><label for="lang">ภาษา / Language</label><select id="lang"><option value="th">ไทย</option><option value="en">English</option></select></div></div>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div class="brand"><img src="https://assets.zyrosite.com/AwvkPRPaQNI9Dwxw/prima-logo-vector-color-YKbrek2a2qT61kV4.svg" alt="Prima Motion" width="76" height="76" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="wm">PRIMA MOTION</span><div class="eyebrow" data-en="PRIMA MOTION · MOCAP ROOM PLANNER">PRIMA MOTION · เครื่องมือวางแผนห้อง mocap</div></div><div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap"><label class="check"><input type="checkbox" id="advMode"><span data-en="Advanced mode">โหมดขั้นสูง</span></label><div class="fld" style="width:160px"><label for="lang">ภาษา / Language</label><select id="lang"><option value="th">ไทย</option><option value="en">English</option></select></div></div></div>
 <div class="hdr-line"></div>
 <h1>Prima Motion Capture Volume Planner</h1>
 <p class="lead" data-en="Enter the room size and camera model. The tool searches for camera positions and orientations that maximise the volume seen by at least k cameras, compares the result with a perimeter layout, and lets you drag cameras in 3D to adjust them yourself.">ใส่ขนาดห้องและรุ่นกล้อง ระบบจะค้นหาตำแหน่งและทิศทางกล้องที่ทำให้ปริมาตรที่ถูกเห็นโดยกล้องอย่างน้อย k ตัวมากที่สุด เทียบกับการวางกล้องเรียงรอบห้อง และลากกล้องใน 3D เพื่อปรับเองได้</p>
@@ -132,6 +155,17 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 
 <!-- INPUTS -->
 <aside class="side">
+
+<section class="sec">
+<h2 data-en="Quick start: choose a room type">เริ่มต้นเร็ว: เลือกประเภทห้อง</h2>
+<div class="presets" id="presets">
+<button class="btn" data-preset="gait" data-en="Gait lab · 10 × 5 × 3 m">ห้องวิเคราะห์การเดิน · 10 × 5 × 3 m</button>
+<button class="btn" data-preset="sports" data-en="Sports biomechanics · 12 × 8 × 4 m">ชีวกลศาสตร์การกีฬา · 12 × 8 × 4 m</button>
+<button class="btn" data-preset="studio" data-en="Small studio / ergonomics · 5 × 4 × 3 m">สตูดิโอเล็ก / การยศาสตร์ · 5 × 4 × 3 m</button>
+<button class="btn" data-preset="robot" data-en="Drone / robotics cage · 8 × 6 × 4 m">กรงโดรน / หุ่นยนต์ · 8 × 6 × 4 m</button>
+</div>
+<div class="note" data-en="Presets are typical starting sizes. Edit the room, camera model and count below to match your site.">ขนาดในปุ่มเป็นจุดเริ่มต้นทั่วไป ปรับห้อง รุ่นกล้อง และจำนวนกล้องด้านล่างให้ตรงกับหน้างาน</div>
+</section>
 
 <section class="sec">
 <h2 data-en="Room">ห้อง</h2>
@@ -147,7 +181,8 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <h2 data-en="Capture area">พื้นที่ที่ต้องการ capture</h2>
 <div class="grid2">
 <div class="fld"><label for="inCapH" data-en="Working height (m)">ความสูงที่ใช้งาน (m)</label><input id="inCapH" type="text" inputmode="decimal" data-k="inCapH"></div>
-<div class="fld"><label for="inMargin" data-en="Wall margin (m)">ระยะห่างผนัง (m)</label><input id="inMargin" type="text" inputmode="decimal" data-k="inMargin"></div>
+<div class="fld adv"><label for="inMargin" data-en="Wall margin (m)">ระยะห่างผนัง (m)</label><input id="inMargin" type="text" inputmode="decimal" data-k="inMargin"></div>
+<div class="fld adv"><label for="inEdge" data-en="Edge band width (m)">ความกว้างแถบขอบ (m)</label><input id="inEdge" type="text" inputmode="decimal" data-k="inEdge" data-live="1"></div>
 </div>
 </section>
 
@@ -166,16 +201,16 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="fld"><label for="cHR" data-en="Resolution H (px)">ความละเอียด H (px)</label><input id="cHR" type="text" inputmode="decimal" data-k="cHR"></div>
 <div class="fld"><label for="cVR" data-en="Resolution V (px)">ความละเอียด V (px)</label><input id="cVR" type="text" inputmode="decimal" data-k="cVR"></div>
 </div>
-<div class="grid3">
 <div class="fld"><label for="inN" data-en="Number of cameras">จำนวนกล้อง</label><input id="inN" type="text" inputmode="decimal" data-k="inN"></div>
+<div class="grid2 adv">
 <div class="fld"><label for="inK" data-en="Minimum k">k ขั้นต่ำ</label><input id="inK" type="text" inputmode="decimal" data-k="inK"></div>
 <div class="fld"><label for="inRange" data-en="Max range (m)">ระยะสูงสุด (m)</label><input id="inRange" type="text" inputmode="decimal" data-k="inRange"></div>
 </div>
-<div class="fld"><label for="marker" data-en="Marker type (sets the manufacturer max range)">ชนิด marker (ใช้กำหนดระยะสูงสุดตามผู้ผลิต)</label><select id="marker"><option value="passive">Passive</option><option value="active">Active</option></select></div>
-<div class="note" data-en="k = minimum number of cameras that must see a marker at the same time for it to count as inside the capture volume · Max range follows the manufacturer spec sheet and can be edited to match your actual marker size">k = จำนวนกล้องขั้นต่ำที่ต้องเห็น marker พร้อมกัน เพื่อนับว่าอยู่ใน capture volume · ระยะสูงสุดตามแผ่นสเปกผู้ผลิต ปรับเองได้ตามขนาด marker จริง</div>
+<div class="fld adv"><label for="marker" data-en="Marker type (sets the manufacturer max range)">ชนิด marker (ใช้กำหนดระยะสูงสุดตามผู้ผลิต)</label><select id="marker"><option value="passive">Passive</option><option value="active">Active</option></select></div>
+<div class="note adv" data-en="k = minimum number of cameras that must see a marker at the same time for it to count as inside the capture volume · Max range follows the manufacturer spec sheet and can be edited to match your actual marker size">k = จำนวนกล้องขั้นต่ำที่ต้องเห็น marker พร้อมกัน เพื่อนับว่าอยู่ใน capture volume · ระยะสูงสุดตามแผ่นสเปกผู้ผลิต ปรับเองได้ตามขนาด marker จริง</div>
 </section>
 
-<section class="sec">
+<section class="sec adv">
 <h2 data-en="Marker and pixel threshold">Marker และเกณฑ์ pixel</h2>
 <div class="grid2">
 <div class="fld"><label for="inMk" data-en="Marker size (mm)">ขนาด marker (mm)</label><input id="inMk" type="text" inputmode="decimal" data-k="inMk" data-live="1"></div>
@@ -188,7 +223,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="note" id="pixNote"></div>
 </section>
 
-<section class="sec">
+<section class="sec adv">
 <h2 data-en="Perimeter layout">วางเรียงรอบห้อง</h2>
 <div class="note" data-en="Cameras are spaced evenly along the room perimeter in each tier, aimed at the centre, and also used as the optimizer's starting point">แบ่งกล้องเท่ากันตามความยาวรอบห้องในแต่ละชั้น หันเข้าหาศูนย์กลาง และใช้เป็นจุดเริ่มต้นของ optimizer ด้วย</div>
 <div class="fld"><label for="inTiers" data-en="Number of tiers">จำนวนชั้น</label>
@@ -201,13 +236,15 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <label class="check" id="staggerWrap"><input type="checkbox" id="stagger"><span data-en="Stagger positions between tiers (avoid stacking directly)">สลับตำแหน่งระหว่างชั้น (ไม่ให้ซ้อนกันตรงๆ)</span></label>
 </section>
 
-<section class="sec">
+<section class="sec adv">
 <label class="check"><input type="checkbox" id="wallOnly"><span data-en="Wall mounting only (for the optimizer)">ติดตั้งบนผนังเท่านั้น (ใช้กับ optimizer)</span></label>
 </section>
 
 <div style="display:flex;flex-direction:column;gap:8px">
 <button class="run" id="run">คำนวณตำแหน่งกล้อง</button>
 <div class="bar"><div id="prog"></div></div>
+<button class="btn" id="copyLink" data-en="Copy shareable link">คัดลอกลิงก์แชร์การตั้งค่านี้</button>
+<div id="linkMsg" hidden><div class="note" id="linkTxt"></div><input type="text" class="linkbox" id="linkBox" readonly></div>
 </div>
 </aside>
 
@@ -216,13 +253,29 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="stale" id="stale" hidden data-en="Inputs have changed. The results below still reflect the old values. Press &quot;Optimise camera positions&quot; again.">ค่าที่กรอกเปลี่ยนไปแล้ว ผลด้านล่างยังเป็นของค่าเดิม กด "คำนวณตำแหน่งกล้อง" อีกครั้ง</div>
 <div class="cards" id="cards"></div>
 
+<div class="panel" id="abPanel">
+<h2 data-en="Compare two configurations (A/B)">เปรียบเทียบสองการตั้งค่า (A/B)</h2>
+<div class="note" data-en="How to use: set up a configuration and press Optimise, then press &quot;Save as A&quot;. Change something (for example the camera count, model or lens), press Optimise again, then press &quot;Save as B&quot;. The differences between A and B appear below.">วิธีใช้: ตั้งค่าและกด "คำนวณตำแหน่งกล้อง" แล้วกด "เก็บเป็น A" จากนั้นเปลี่ยนบางอย่าง (เช่น จำนวนกล้อง รุ่น หรือเลนส์) กดคำนวณอีกครั้ง แล้วกด "เก็บเป็น B" ส่วนต่างระหว่าง A กับ B จะแสดงด้านล่าง</div>
+<div class="grid2"><div class="mono-box" id="slotA"></div><div class="mono-box" id="slotB"></div></div>
+<div class="row">
+<button class="btn" id="pinA" data-en="Save current result as A">เก็บผลที่เห็นเป็น A</button>
+<button class="btn" id="pinB" data-en="Save current result as B">เก็บผลที่เห็นเป็น B</button>
+<button class="btn" id="swapAB" data-en="Swap A and B">สลับ A กับ B</button>
+<button class="btn" id="clearAB" data-en="Clear both">ล้างทั้งสอง</button>
+</div>
+<div class="note" id="abNote"></div>
+<div class="cards" id="abCards"></div>
+</div>
+
 <div class="panel">
 <div class="row" style="justify-content:space-between">
 <h2 data-en="3D view">มุมมอง 3D</h2>
 <div class="row" id="viewBtns"></div>
 </div>
-<div style="font-size:14px;color:var(--ink2)" data-en="Drag empty space to rotate the view · Drag a numbered camera dot to move it, results update immediately · Hold Shift while dragging, or choose height mode, to move a camera up or down · The orange M dot is the test marker and can be dragged too">ลากพื้นที่ว่างเพื่อหมุนมุมมอง · ลากจุดกล้องที่มีหมายเลขเพื่อย้าย ระบบคำนวณใหม่ทันที · กด Shift ค้างระหว่างลาก หรือเลือกโหมดความสูง เพื่อเลื่อนกล้องขึ้นลง · จุด M สีส้มคือ marker ทดสอบ ลากได้เช่นกัน</div>
+<div class="simp" style="font-size:14px;color:var(--ink2)" data-en="Drag empty space to rotate the view · Drag a numbered camera dot to move it">ลากพื้นที่ว่างเพื่อหมุนมุมมอง · ลากจุดกล้องที่มีหมายเลขเพื่อย้าย</div>
+<div class="adv" style="font-size:14px;color:var(--ink2)" data-en="Drag empty space to rotate the view · Drag a numbered camera dot to move it, results update immediately · Hold Shift while dragging, or choose height mode, to move a camera up or down · The orange M dot is the test marker and can be dragged too">ลากพื้นที่ว่างเพื่อหมุนมุมมอง · ลากจุดกล้องที่มีหมายเลขเพื่อย้าย ระบบคำนวณใหม่ทันที · กด Shift ค้างระหว่างลาก หรือเลือกโหมดความสูง เพื่อเลื่อนกล้องขึ้นลง · จุด M สีส้มคือ marker ทดสอบ ลากได้เช่นกัน</div>
 <div class="row" id="modeBtns"></div>
+<div class="row" id="voxBtns"></div>
 <div class="note" id="covInfo" hidden></div>
 <div class="row" style="gap:12px">
 <label for="slice" style="font-size:14px" data-en="Coverage slice height">ระดับความสูงของแผ่น coverage</label>
@@ -244,15 +297,15 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 </div>
 <div class="legend" id="legend"></div>
 
-<hr class="sep">
-<div style="display:flex;flex-direction:column;gap:10px">
+<hr class="sep adv">
+<div class="adv" style="display:flex;flex-direction:column;gap:10px">
 <div style="font-size:14px;font-weight:600" data-en="Select camera">เลือกกล้อง</div>
 <div class="chips" id="chips"></div>
 <div id="selPanel" style="display:flex;flex-direction:column;gap:6px"></div>
 </div>
 </div>
 
-<div class="panel" id="mkPanel">
+<div class="panel adv" id="mkPanel">
 <h2 data-en="Marker test: camera rays · image size · residual">ทดสอบ marker: รังสีจากกล้อง · ขนาดภาพ · residual</h2>
 <div style="font-size:14px;color:var(--ink2)" data-en="The marker starts at the room centre on the floor. Drag the orange M dot in 3D, click on the plan below, or use the sliders to move it and see which cameras can see it">marker อยู่กลางห้องบนพื้นเป็นค่าเริ่มต้น ลากจุด M สีส้มใน 3D, คลิกบนแผนผังด้านล่าง หรือใช้ slider เพื่อย้ายและดูว่ากล้องตัวไหนเห็น</div>
 <div class="slgrid">
@@ -271,7 +324,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="note" id="mkNote"></div>
 </div>
 
-<div class="panel" id="ancPanel">
+<div class="panel adv" id="ancPanel">
 <h2 data-en="Anchor markers for Motive Continuous Calibration">Anchor marker สำหรับ Continuous Calibration ใน Motive</h2>
 <div style="font-size:14px;color:var(--ink2)" data-en="Suggests fixed positions outside the capture volume (on the walls, up to the ceiling) that are seen by many cameras, spread apart, and measured accurately. Computed for the camera positions currently shown.">แนะนำตำแหน่งติดตั้ง anchor ที่อยู่นอก capture volume (บนผนัง ตั้งแต่พื้นถึงเพดาน) โดยให้กล้องหลายตัวเห็น กระจายห่างกัน และวัดตำแหน่งได้แม่น คำนวณจากตำแหน่งกล้องที่แสดงอยู่ขณะนี้</div>
 <div class="grid3">
@@ -287,10 +340,37 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="note" id="ancNote"></div>
 </div>
 
+<div class="panel" id="mqPanel">
+<h2 data-en="Person occlusion test (39-marker full-body set)">ทดสอบการบดบังด้วยหุ่นคน (ชุดมาร์กเกอร์เต็มตัว 39 จุด)</h2>
+<label class="check"><input type="checkbox" id="mqOn"><span data-en="Show the mannequin in the 3D view and the plan">แสดงหุ่นคนในมุมมอง 3D และแผนผัง</span></label>
+<div id="mqBody">
+<div style="font-size:14px;color:var(--ink2)" data-en="Click on the plan to place the mannequin, or use the sliders. Each marker counts only the cameras that see it and are not blocked by the body.">คลิกบนแผนผังเพื่อวางหุ่น หรือใช้ slider แต่ละมาร์กเกอร์นับเฉพาะกล้องที่เห็นและไม่ถูกตัวคนบัง</div>
+<div class="slgrid">
+<div class="sl"><label for="mq-x">x (m)</label><input id="mq-x" type="range" data-mq="x" min="0" max="8" step="0.05"><span class="t" id="mqt-x"></span></div>
+<div class="sl"><label for="mq-y">y (m)</label><input id="mq-y" type="range" data-mq="y" min="0" max="6" step="0.05"><span class="t" id="mqt-y"></span></div>
+<div class="sl"><label for="mq-yaw" data-en="Heading (°)">ทิศหัน (°)</label><input id="mq-yaw" type="range" data-mq="yaw" min="0" max="355" step="5"><span class="t" id="mqt-yaw"></span></div>
+<div class="sl"><label for="mq-h" data-en="Height (m)">สูง (m)</label><input id="mq-h" type="range" data-mq="h" min="1.5" max="1.9" step="0.01"><span class="t" id="mqt-h"></span></div>
+</div>
+<div class="row" style="align-items:flex-end">
+<div class="fld" style="width:300px;max-width:100%"><label for="mqMode" data-en="Motion">การเคลื่อนไหว</label><select id="mqMode"><option value="static" data-en="Static pose">ท่านิ่ง</option><option value="cmj" data-en="Countermovement jump (CMJ)">กระโดด CMJ (countermovement jump)</option><option value="walk" data-en="Walk along the heading">เดินตามทิศที่หมุน</option></select></div>
+<div class="fld" style="width:220px" id="mqPoseWrap"><label for="mqPose" data-en="Pose">ท่า</label><select id="mqPose"><option value="A" data-en="A-pose (arms 25° out)">A-pose (แขนกางออก 25°)</option><option value="T" data-en="T-pose (arms horizontal)">T-pose (แขนกางระดับไหล่)</option></select></div>
+<button class="btn" data-act="mqcenter" data-en="Put it at the room centre">วางกลางห้อง</button>
+</div>
+<div class="slgrid" id="mqJWrap"><div class="sl"><label for="mq-jh" data-en="Jump height (m)">สูงกระโดด (m)</label><input id="mq-jh" type="range" data-mq="jh" min="0.2" max="0.6" step="0.01"><span class="t" id="mqt-jh"></span></div></div>
+<div class="note" id="mqSeqInfo"></div>
+<div class="row" id="mqPlayRow" style="align-items:center;gap:10px"><button class="btn" id="mqPlay">เล่น</button><input id="mq-f" type="range" min="0" max="0" step="1" style="flex:1;min-width:120px;accent-color:var(--acc)"><span class="mono-box" id="mqt-f" style="min-width:130px"></span></div>
+<canvas id="mqChart" style="width:100%;height:96px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer"></canvas>
+<div class="cards" id="mqCards"></div>
+<details class="disc"><summary data-en="Status of all 39 markers">สถานะมาร์กเกอร์ทั้ง 39 ตัว</summary><div class="tbl"><div id="mqTable" style="min-width:560px"></div></div></details>
+<div class="note" data-en="Marker names and placement follow the OptiTrack Conventional (39) marker set, per the manufacturer's documentation. The body is made of 15 simple ellipsoids and capsules with proportions estimated from general biomechanics tables (not checked against a specific reference), without clothing or soft tissue, and the marker positions on it are approximate. The CMJ and walking motions are simplified, hand-made sagittal-plane kinematics (not measured data, no arm or pelvis rotation about the vertical axis, no individual variation) sampled at 30 Hz. Results show occlusion risk for these poses only, not a prediction of how Motive will track a real person.">ชื่อและตำแหน่งมาร์กเกอร์ตามชุด Conventional (39) ของ OptiTrack ตามข้อมูลจากผู้ผลิต ตัวหุ่นสร้างจากทรงรีและแคปซูลง่ายๆ 15 ชิ้น สัดส่วนประมาณจากตารางชีวกลศาสตร์ทั่วไป (ยังไม่ได้ตรวจกับแหล่งอ้างอิงเฉพาะ) ไม่มีเสื้อผ้าหรือเนื้อเยื่อ และตำแหน่งมาร์กเกอร์บนตัวเป็นค่าประมาณ ท่ากระโดด CMJ และการเดินเป็นการเคลื่อนไหวแบบง่ายที่ผู้พัฒนาสร้างเองในระนาบข้างลำตัว (ไม่ใช่ข้อมูลที่วัดจริง ไม่มีการหมุนแขนหรือเชิงกรานรอบแกนตั้ง ไม่มีความต่างระหว่างบุคคล) สุ่มตัวอย่างที่ 30 Hz ผลบอกความเสี่ยงการบดบังเฉพาะท่าเหล่านี้ ไม่ใช่การทำนายว่า Motive จะติดตามคนจริงได้อย่างไร</div>
+</div>
+</div>
+
 <div class="panel">
 <h2 data-en="Top-down plan (at the same z as the coverage slice)">แผนผังมุมมองจากด้านบน (ที่ระดับ z เดียวกับแผ่น coverage)</h2>
 <div style="display:flex;justify-content:center"><canvas id="plan" width="900" height="675"></canvas></div>
-<div class="note" data-en="The white cone shows approximate camera direction and horizontal angle, not to scale · Click on the plan to place the marker (orange M dot) · Orange lines are rays from cameras that see the marker, dashed grey lines are cameras that do not">กรวยสีขาวแสดงทิศและมุมกว้างในแนวราบโดยประมาณ ไม่ได้สเกลตามระยะจริง · คลิกบนแผนผังเพื่อวาง marker (จุดสีส้ม M) เส้นส้มคือรังสีจากกล้องที่เห็น marker เส้นประเทาคือกล้องที่ไม่เห็น</div>
+<div class="note" data-en="The white cone shows approximate camera direction and horizontal angle, not to scale">กรวยสีขาวแสดงทิศและมุมกว้างในแนวราบโดยประมาณ ไม่ได้สเกลตามระยะจริง</div>
+<div class="note adv" data-en="Click on the plan to place the marker (orange M dot) · Orange lines are rays from cameras that see the marker, dashed grey lines are cameras that do not">คลิกบนแผนผังเพื่อวาง marker (จุดสีส้ม M) เส้นส้มคือรังสีจากกล้องที่เห็น marker เส้นประเทาคือกล้องที่ไม่เห็น</div>
 </div>
 
 <div class="panel">
@@ -300,10 +380,14 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 </div>
 
 <footer>
+<details class="disc"><summary data-en="Method and data sources">วิธีคำนวณและแหล่งข้อมูล</summary>
 <div data-en="Method: the volume is divided into voxels and each voxel is counted by how many cameras see it (inside the horizontal/vertical FOV and within camera range). Camera positions and orientations are then searched with simulated annealing, starting from the perimeter layout. Results are purely geometric: they ignore occlusion by people or equipment and ignore reflections. Verify with the vendor's software or real measurements before installing.">วิธีคำนวณ: แบ่งพื้นที่เป็น voxel แล้วนับว่าแต่ละ voxel อยู่ในกรวยมองเห็น (FOV แนวนอน/แนวตั้ง) และไม่เกินระยะสูงสุดของกล้องกี่ตัว จากนั้นค้นหาตำแหน่ง/ทิศทางด้วย simulated annealing เริ่มจากการวางเรียงรอบห้อง ผลเป็นเชิงเรขาคณิตล้วน ไม่คิดการบังจากคน/อุปกรณ์ และไม่คิดการสะท้อน ควรยืนยันด้วย Motive หรือการวัดจริงก่อนติดตั้ง</div>
-<div data-en="Marker assessment: image size comes from a pinhole model and a user-set minimum pixel threshold (default 4 px, matching Motive's Minimum Pixel Threshold). In calibrated mode the reference range comes from each manufacturer's test conditions (OptiTrack: 14 mm marker, exposure 800, gain 6, lowest f-stop; Qualisys: 16 mm marker; Vicon: not given). Error and residual are theoretical predictions from an assumed centroid σ, not measured values or manufacturer guarantees.">การประเมิน marker: ขนาดภาพคิดจากแบบจำลอง pinhole และเกณฑ์ pixel ขั้นต่ำที่ผู้ใช้กำหนด (ค่าเริ่มต้น 4 px ตาม Minimum Pixel Threshold ของ Motive) ในโหมดสอบเทียบ ระยะอ้างอิงจากเงื่อนไขทดสอบของผู้ผลิตแต่ละราย (OptiTrack: marker 14 mm, exposure 800, gain 6, f-stop ต่ำสุด · Qualisys: marker 16 mm · Vicon: ไม่ระบุ) ส่วน error/residual เป็นค่าคาดการณ์เชิงทฤษฎีจาก σ ของ centroid ที่สมมติ ไม่ใช่ค่าวัดจริงหรือค่ารับประกันของผู้ผลิต</div>
-<div data-en="Camera data: OptiTrack PrimeX Family Spec Sheet (v13, 06.25) and Flex 3 / Flex 13 Spec Sheet (2026.09.11); Qualisys Miqus (2020-01-10), Miqus Hybrid (2025-01-17) and Arqus (2021-11-03) product information sheets; Vicon Vero brochure V4.2 and Valkyrie Specification Sheet (July 2025). FOV and range are for normal-mode full resolution and the model's maximum frame rate there; at higher fps OptiTrack sensors are cropped and the FOV narrows.">ข้อมูลกล้อง: OptiTrack PrimeX Family Spec Sheet (v13, 06.25) และ Flex 3 / Flex 13 Spec Sheet (2026.09.11); Qualisys Miqus (2020-01-10), Miqus Hybrid (2025-01-17) และ Arqus (2021-11-03) product information sheets; Vicon Vero brochure V4.2 และ Valkyrie Specification Sheet (July 2025) ค่า FOV และระยะเป็นค่าที่ normal mode เต็ม resolution และ frame rate สูงสุดของรุ่นในโหมดนั้น ถ้าใช้ fps สูงกว่านั้น sensor ของ OptiTrack จะถูก crop และ FOV แคบลง</div>
-<div>Copyright (C) 2026 Prima Motion Co., Ltd. · Originally developed by Prima Motion Co., Ltd. · <span data-en="Open source under the GNU AGPL-3.0 with additional terms. The source code is this page itself (view page source).">ซอร์สโค้ดเปิดภายใต้ GNU AGPL-3.0 พร้อมเงื่อนไขเพิ่มเติม ซอร์สโค้ดคือตัวหน้านี้เอง (ดูได้จาก view page source)</span> · <a href="LICENSE.txt">LICENSE</a> · <a href="ADDITIONAL-TERMS.txt" data-en="Additional terms">เงื่อนไขเพิ่มเติม</a> · <a href="TRADEMARKS.txt" data-en="Trademarks">เครื่องหมายการค้า</a> · <a href="https://github.com/RatTongiam/camplan" rel="noopener">GitHub</a></div><div data-en="The name and logo of Prima Motion are not included in the license. Modified versions must use a different name and logo. OptiTrack, Qualisys, Vicon and their product names are trademarks of their respective owners.">ชื่อและโลโก้ Prima Motion ไม่รวมอยู่ใน license ฉบับที่ดัดแปลงต้องใช้ชื่อและโลโก้อื่น · OptiTrack, Qualisys, Vicon และชื่อรุ่นสินค้าเป็นเครื่องหมายการค้าของเจ้าของแต่ละราย</div>
+<div data-en="Marker assessment: image size comes from a pinhole model and a user-set minimum pixel threshold (default 4 px, matching Motive's Minimum Pixel Threshold). In calibrated mode the reference range comes from each manufacturer's test conditions (OptiTrack: 14 mm marker, exposure 800, gain 6, lowest f-stop). Error and residual are theoretical predictions from an assumed centroid σ, not measured values or manufacturer guarantees.">การประเมิน marker: ขนาดภาพคิดจากแบบจำลอง pinhole และเกณฑ์ pixel ขั้นต่ำที่ผู้ใช้กำหนด (ค่าเริ่มต้น 4 px ตาม Minimum Pixel Threshold ของ Motive) ในโหมดสอบเทียบ ระยะอ้างอิงจากเงื่อนไขทดสอบของผู้ผลิตแต่ละราย (OptiTrack: marker 14 mm, exposure 800, gain 6, f-stop ต่ำสุด) ส่วน error/residual เป็นค่าคาดการณ์เชิงทฤษฎีจาก σ ของ centroid ที่สมมติ ไม่ใช่ค่าวัดจริงหรือค่ารับประกันของผู้ผลิต</div>
+<div data-en="Camera data: OptiTrack PrimeX Family Spec Sheet (v13, 06.25) and Flex 3 / Flex 13 Spec Sheet (2026.09.11). FOV and range are for normal-mode full resolution and the model's maximum frame rate there; at higher fps OptiTrack sensors are cropped and the FOV narrows.">ข้อมูลกล้อง: OptiTrack PrimeX Family Spec Sheet (v13, 06.25) และ Flex 3 / Flex 13 Spec Sheet (2026.09.11) ค่า FOV และระยะเป็นค่าที่ normal mode เต็ม resolution และ frame rate สูงสุดของรุ่นในโหมดนั้น ถ้าใช้ fps สูงกว่านั้น sensor ของ OptiTrack จะถูก crop และ FOV แคบลง</div>
+</details>
+<div>Copyright (C) 2026 Prima Motion Co., Ltd. · Originally developed by Prima Motion Co., Ltd. · <span data-en="Open source under the GNU AGPL-3.0 with additional terms. The source code is this page itself (view page source).">ซอร์สโค้ดเปิดภายใต้ GNU AGPL-3.0 พร้อมเงื่อนไขเพิ่มเติม ซอร์สโค้ดคือตัวหน้านี้เอง (ดูได้จาก view page source)</span> · <a href="LICENSE.txt">LICENSE</a> · <a href="ADDITIONAL-TERMS.txt" data-en="Additional terms">เงื่อนไขเพิ่มเติม</a> · <a href="TRADEMARKS.txt" data-en="Trademarks">เครื่องหมายการค้า</a> · <a href="https://github.com/RatTongiam/camplan" rel="noopener">GitHub</a></div><div data-en="The name and logo of Prima Motion are not included in the license. Modified versions must use a different name and logo. OptiTrack and its product names are trademarks of their respective owners.">ชื่อและโลโก้ Prima Motion ไม่รวมอยู่ใน license ฉบับที่ดัดแปลงต้องใช้ชื่อและโลโก้อื่น · OptiTrack และชื่อรุ่นสินค้าเป็นเครื่องหมายการค้าของเจ้าของแต่ละราย</div>
+<div id="pmFoot"></div>
+<div class="pmbox" style="margin-top:6px"><label class="check" style="min-height:32px;font-size:13px;color:var(--muted);gap:6px"><input type="checkbox" id="pmOn" style="width:16px;height:16px"><span>Prima Motion Mode</span></label><span id="pmForm" hidden class="pmbox"><input type="password" id="pmPass" autocomplete="off" aria-label="Pass"><button type="button" class="btn" id="pmGo" style="min-height:36px;padding:0 12px">OK</button></span><span class="pmmsg" id="pmMsg"></span></div>
 </footer>
 </section>
 </div>
@@ -314,16 +398,6 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 /* ======================= camera database ======================= */
 // rp = max detection distance, passive markers (m); ra = active markers (m); null = not specified by the sheet
 const L1 = (label, h, v) => [{ label, hfov: h, vfov: v }];
-const VN = { th: 'แผ่นข้อมูล Vero ไม่ระบุระยะสูงสุด ขนาด marker และระยะ active marker · เลนส์ varifocal 6.5–15.5 mm ให้เลือกเฉพาะ FOV สองปลายตามแผ่นข้อมูล ใช้แบรนด์ Custom ถ้าต้องการ FOV ระหว่างนั้น', en: 'The Vero data sheet gives no maximum range, marker size or active-marker range · The 6.5–15.5 mm varifocal lens is offered only at the two FOV extremes on the data sheet; use the Custom brand for anything in between' };
-const VN13 = { th: 'แผ่นข้อมูลระบุ FOV กว้างสุดของ v1.3 เป็น "55.2 x 439" ซึ่งน่าจะพิมพ์ผิดจาก 43.9 จึงใช้ 43.9 (ควรยืนยันกับ Vicon) · ' + VN.th, en: 'The data sheet lists the v1.3 wide FOV as "55.2 x 439", which is probably a typo for 43.9, so 43.9 is used (please confirm with Vicon) · ' + VN.en };
-const VKN = { th: 'แผ่นสเปก Valkyrie ระบุเฉพาะ angle of view 54°–72° ต่อเซนเซอร์ แอปตีความเป็นแนวนอน (ปลายแคบ 54° ตรงกับความยาวโฟกัสกับความกว้างเซนเซอร์ของ VK26 / VK8 / VK6) และคำนวณแนวตั้งจากอัตราส่วนเซนเซอร์ ซึ่งไม่ใช่ค่าจากผู้ผลิต · ไม่ระบุระยะสูงสุดหรือขนาด marker · เลนส์ใช้นอกช่วงนี้ได้ (กว้างกว่า 72° ไม่มีแสง strobe ครอบคลุม) ใช้แบรนด์ Custom ถ้าต้องการ FOV อื่น', en: 'The Valkyrie spec sheet gives only a 54°–72° angle of view per sensor. The app reads this as horizontal (the 54° end matches the focal length and sensor width of VK26 / VK8 / VK6) and derives the vertical FOV from the sensor aspect ratio; these are not manufacturer values · No maximum range or marker size given · The lens works outside this range (wider than 72° has no strobe coverage); use the Custom brand for other FOVs' };
-const VL = (wh, wv, th_, tv) => [{ label: { th: 'กว้างสุด', en: 'Wide' }, hfov: wh, vfov: wv }, { label: { th: 'แคบสุด (tele)', en: 'Tele' }, hfov: th_, vfov: tv }];
-const VKL = (sh, sv) => [72, 54].map((h, i) => ({ label: i ? { th: 'มุมแคบ 54°', en: 'Narrow 54°' } : { th: 'มุมกว้าง 72°', en: 'Wide 72°' }, hfov: h,
-  vfov: +(2 * Math.atan(Math.tan(h * Math.PI / 360) * sv / sh) * 180 / Math.PI).toFixed(1) }));
-const QN = { th: 'ระยะตามแผ่นข้อมูลวัดด้วย marker passive 16 mm · ไม่ระบุระยะ active marker', en: 'Range per the data sheet, measured with a 16 mm passive marker · no active-marker range given' };
-const QL = (sh, sv, nh, nv, wh, wv) => [{ label: { th: 'มาตรฐาน', en: 'Standard' }, hfov: sh, vfov: sv }]
-  .concat(wh ? [{ label: { th: 'มุมกว้าง', en: 'Wide' }, hfov: wh, vfov: wv }] : [])
-  .concat([{ label: { th: 'มุมแคบ', en: 'Narrow' }, hfov: nh, vfov: nv }]);
 const BRANDS = [{
   key: 'optitrack', name: 'OptiTrack', refD: 14,
   refNote: { th: 'ระยะตามสเปก OptiTrack ประมาณการด้วย marker 14 mm, exposure 800, gain 6 และ f-stop ต่ำสุด', en: 'OptiTrack spec ranges are estimated with a 14 mm marker, exposure 800, gain 6 and the lowest f-stop' },
@@ -344,36 +418,6 @@ const BRANDS = [{
       lenses: [{ label: { th: '5.5 mm f/1.8 (มาตรฐาน)', en: '5.5 mm f/1.8 (standard)' }, hfov: 56, vfov: 46 }, { label: { th: '8 mm (เลนส์เสริม)', en: '8 mm (optional lens)' }, hfov: 42, vfov: 34 }] },
   ]
 }, {
-  key: 'qualisys', name: 'Qualisys', refD: 16,
-  source: 'Qualisys Miqus (2020-01-10) · Miqus Hybrid (2025-01-17) · Arqus (2021-11-03) product information sheets',
-  refNote: { th: 'ระยะตามแผ่นข้อมูล Qualisys วัดด้วย marker 16 mm (Arqus A12 ที่ exposure สูงสุดกับ marker 19 mm ตรวจจับ passive ได้ไกลถึง 50 m)', en: 'Qualisys data-sheet ranges are measured with a 16 mm marker (Arqus A12 at maximum exposure with a 19 mm marker detects passive markers up to 50 m)' },
-  models: [
-    { key: 'm1', name: 'Miqus M1', hres: 1216, vres: 800, hz: 250, rp: 10, ra: null, lenses: QL(58, 40, 41, 27), note: QN },
-    { key: 'm3', name: 'Miqus M3', hres: 1824, vres: 1088, hz: 340, rp: 15, ra: null, lenses: QL(64, 41, 44, 27, 80, 53), note: QN },
-    { key: 'm5', name: 'Miqus M5', hres: 2048, vres: 2048, hz: 180, rp: 18, ra: null, lenses: QL(49, 49, 25, 25), note: QN },
-    { key: 'mh', name: 'Miqus Hybrid', hres: 1920, vres: 1088, hz: 340, rp: null, ra: null, lenses: QL(61, 37, 46, 27, 83, 53),
-      note: { th: 'แผ่นข้อมูล Miqus Hybrid ไม่ระบุระยะสูงสุดและระยะ active marker · ข้อมูลเป็นของ marker-mode', en: 'The Miqus Hybrid data sheet gives no maximum range and no active-marker range · Data is for marker mode' } },
-    { key: 'a5', name: 'Arqus A5', hres: 2560, vres: 1920, hz: 700, rp: 26, ra: null, lenses: QL(56, 44, 29, 22, 77, 62), note: QN },
-    { key: 'a9', name: 'Arqus A9', hres: 4224, vres: 2160, hz: 300, rp: 28, ra: null, lenses: QL(67, 37, 47, 25, 82, 48), note: QN },
-    { key: 'a12', name: 'Arqus A12', hres: 4096, vres: 3072, hz: 300, rp: 40, ra: null, lenses: QL(54, 42, 36, 27),
-      note: { th: 'ระยะตามแผ่นข้อมูลวัดด้วย marker passive 16 mm (ไม่ระบุระยะ active) · แผ่นข้อมูลระบุว่าที่ exposure สูงสุดกับ marker 19 mm ตรวจจับ passive ได้ไกลถึง 50 m', en: 'Range per the data sheet, measured with a 16 mm passive marker (no active range given) · The sheet states that at maximum exposure with a 19 mm marker passive markers can be detected up to 50 m' } },
-    { key: 'a26', name: 'Arqus A26', hres: 5120, vres: 5120, hz: 150, rp: 32, ra: null, lenses: QL(56, 56, 29, 29), note: QN },
-  ]
-}, {
-  key: 'vicon', name: 'Vicon', refD: 14,
-  source: 'Vicon Vero brochure V4.2 · Valkyrie Specification Sheet (July 2025)',
-  refNote: { th: 'แผ่นข้อมูล Vicon Vero และ Valkyrie ไม่ระบุระยะสูงสุดหรือขนาด marker ที่ใช้วัดระยะ', en: 'The Vicon Vero and Valkyrie data sheets give neither a maximum range nor the marker size used to measure it' },
-  models: [
-    { key: 'v13', name: 'Vero v1.3', hres: 1280, vres: 1024, hz: 250, rp: null, ra: null, lenses: VL(55.2, 43.9, 27.2, 21.8), note: VN13 },
-    { key: 'v22', name: 'Vero v2.2', hres: 2048, vres: 1088, hz: 330, rp: null, ra: null, lenses: VL(98.1, 50.1, 44.1, 23.6), note: VN },
-    { key: 'v13x', name: 'Vero v1.3X', hres: 1280, vres: 1024, hz: 250, rp: null, ra: null, lenses: L1({ th: '4 mm คงที่', en: '4 mm fixed' }, 79, 67.6), note: VN },
-    { key: 'v42', name: 'Vero v4.2', hres: 2048, vres: 2048, hz: 180, rp: null, ra: null, lenses: VL(98.7, 98.7, 43, 43), note: VN },
-    { key: 'vk26', name: 'Valkyrie VK26', hres: 5120, vres: 5120, hz: 150, rp: null, ra: null, lenses: VKL(12.8, 12.8), note: VKN },
-    { key: 'vk16', name: 'Valkyrie VK16', hres: 5120, vres: 3152, hz: 240, rp: null, ra: null, lenses: VKL(12.8, 7.88), note: VKN },
-    { key: 'vk8', name: 'Valkyrie VK8', hres: 3712, vres: 2176, hz: 500, rp: null, ra: null, lenses: VKL(16.7, 9.79), note: VKN },
-    { key: 'vk6', name: 'Valkyrie VK6', hres: 2816, vres: 2176, hz: 720, rp: null, ra: null, lenses: VKL(12.67, 9.79), note: VKN },
-  ]
-}, {
   key: 'custom', name: 'Custom', refD: 14,
   refNote: { th: 'ระยะที่กรอกถือเป็นระยะของ marker ขนาด 14 mm', en: 'The range you enter is treated as the range for a 14 mm marker' },
   models: [
@@ -388,13 +432,14 @@ const S = {
   inN: '12', inK: '3', inRange: '', cHF: '56', cVF: '46', cHR: '1280', cVR: '1024',
   inTiers: '1', inZHigh: '', inZLow: '1.2', stagger: true, wallOnly: false,
   view: 'base', sliceZ: '1.0', az: -35, tilt: 58, selected: 0, dragMode: 'plane',
-  lang: 'th', cov3d: false, cov3dGap: false, showSlice: true, running: false, progress: 0,
+  lang: 'th', pm: false, adv: false, vox: 'off', inEdge: '1.0', mq: { on: true, x: '', y: '', yaw: '0', pose: 'A', h: '1.70', mode: 'static', jh: '0.35', f: 0 }, showSlice: true, running: false, progress: 0,
   inMk: '14', inMinPx: '4', pixMode: 'cal', inSig: '0.1', usePix: true, mk: null, showRays: true, sliceMode: 'cov',
   inAncN: '4', inAncMin: '3', inAncClr: '0.15', ancOn: true, ancSel: 0, ancRays: true
 };
 function TX(th, en) { return S.lang === 'en' ? en : th; }
 const tt = (o) => (o && typeof o === 'object') ? (o[S.lang] || o.th) : o;
 try { const sv = localStorage.getItem('pm_lang'); if (sv === 'en' || sv === 'th') S.lang = sv; } catch (e) { /* storage unavailable */ }
+try { S.adv = localStorage.getItem('pm_adv') === '1'; } catch (e) { /* storage unavailable */ }
 let sim = null, live = null, runId = 0, runCount = 0, timer = null, kk = 6, simSeq = 0, drag = null, rafId = 0, lastPtr = null;
 const ACC = '#4d2994';
 const $ = (id) => document.getElementById(id);
@@ -406,7 +451,32 @@ function num(v, d, lo, hi) {
   if (!isFinite(x)) x = d;
   return Math.min(hi, Math.max(lo, x));
 }
+const visBrands = () => BRANDS;
 function curBrand() { return BRANDS.find((b) => b.key === S.brand) || BRANDS[0]; }
+/* Prima Motion Mode: extra camera data lives in a separate AES-GCM encrypted file (pm-data.enc), unlocked with a passphrase */
+const b64d = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+const b64e = (u) => btoa(String.fromCharCode(...u));
+let pmFile = null;
+async function pmFetch() { if (!pmFile) { const r = await fetch('pm-data.enc?v=1', { cache: 'no-cache' }); if (!r.ok) throw new Error('nofile'); pmFile = await r.json(); } return pmFile; }
+async function pmKeyFromPass(pass) { const f = await pmFetch(), km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64d(f.salt), iterations: f.iter, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, true, ['decrypt']); }
+async function pmDecrypt(key) { const f = await pmFetch(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(f.iv) }, key, b64d(f.ct)))); }
+const okN = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+function pmValid(d) {
+  if (!d || !Array.isArray(d.brands)) throw new Error('bad');
+  d.brands.forEach((b) => { if (!/^[a-z0-9]{2,12}$/.test(b.key) || !Array.isArray(b.models)) throw new Error('bad'); b.pm = true; b.models.forEach((m) => { if (!okN(m.hres, 100, 20000) || !okN(m.vres, 100, 20000) || !okN(m.hz, 0, 20000) || !Array.isArray(m.lenses) || !m.lenses.length) throw new Error('bad'); m.lenses.forEach((l) => { if (!okN(l.hfov, 5, 179) || !okN(l.vfov, 5, 179)) throw new Error('bad'); }); }); });
+  return d;
+}
+function pmApply(d) {
+  BRANDS.filter((b) => b.pm).forEach((b) => BRANDS.splice(BRANDS.indexOf(b), 1));
+  const ci = BRANDS.findIndex((b) => b.key === 'custom'); BRANDS.splice(ci < 0 ? BRANDS.length : ci, 0, ...d.brands);
+  const f = $('pmFoot'); f.innerHTML = ''; (d.foot || []).forEach((t) => { const e = document.createElement('div'); e.setAttribute('data-en', t.en); e.textContent = t.th; f.appendChild(e); });
+  S.pm = true;
+}
+function pmRemove() {
+  BRANDS.filter((b) => b.pm).forEach((b) => BRANDS.splice(BRANDS.indexOf(b), 1)); $('pmFoot').innerHTML = ''; S.pm = false;
+  try { localStorage.removeItem('pm_key'); } catch (e) {}
+  if (!BRANDS.some((b) => b.key === S.brand)) { S.brand = BRANDS[0].key; S.model = BRANDS[0].models[0].key; S.lens = 0; S.inRange = ''; }
+}
 function curModel() { const b = curBrand(); return b.models.find((m) => m.key === S.model) || b.models[0]; }
 
 function parse() {
@@ -721,6 +791,8 @@ function baselineCams(P) {
   }
   return out;
 }
+// the optimiser seed comes from the inputs, so the same inputs always give the same layout (comparisons and shared links are reproducible)
+function hashStr(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h % 1000003; }
 function rng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -773,7 +845,7 @@ function run() {
   updateRunUI(); render();
   const st = makeState(P, G, baseCams.map((c) => Object.assign({}, c)));
   st.bestScore = st.score; st.bestCams = st.cams.map((c) => Object.assign({}, c));
-  const total = 700 * P.N + 6000, T0 = G.n * 0.0025, T1 = G.n * 0.00008, rnd = rng(20261022 + runCount * 7919);
+  const total = 700 * P.N + 6000, T0 = G.n * 0.0025, T1 = G.n * 0.00008, rnd = rng(20261022 + hashStr(sig));
   let it = 0, chunks = 0;
   const step = () => {
     if (id !== runId) return;
@@ -859,12 +931,12 @@ function sliceColors(res, P, G, kz) {
 function fillSelect(el, items, value) { el.innerHTML = items.map((o) => '<option value="' + o.v + '">' + o.t + '</option>').join(''); el.value = value; }
 function syncInputs() {
   document.querySelectorAll('input[data-k]').forEach((el) => { if (document.activeElement !== el) el.value = S[el.dataset.k]; });
-  $('ancOn').checked = !!S.ancOn; $('stagger').checked = S.stagger !== false; $('wallOnly').checked = !!S.wallOnly;
+  $('advMode').checked = !!S.adv; $('ancOn').checked = !!S.ancOn; $('stagger').checked = S.stagger !== false; $('wallOnly').checked = !!S.wallOnly;
   $('inTiers').value = S.inTiers; $('marker').value = S.marker; $('usePix').checked = S.usePix !== false; $('pixMode').value = S.pixMode;
 }
 function updateSpec() {
   const P = parse(), m = P.model;
-  fillSelect($('brand'), BRANDS.map((b) => ({ v: b.key, t: b.name })), S.brand);
+  fillSelect($('brand'), visBrands().map((b) => ({ v: b.key, t: b.name })), S.brand);
   fillSelect($('model'), curBrand().models.map((x) => ({ v: x.key, t: tt(x.name) })), S.model);
   $('lensWrap').hidden = m.lenses.length < 2;
   if (m.lenses.length >= 2) fillSelect($('lens'), m.lenses.map((l, i) => ({ v: i, t: tt(l.label) + ' · ' + l.hfov + '°×' + l.vfov + '°' })), Math.min(S.lens, m.lenses.length - 1));
@@ -900,6 +972,299 @@ function updateSpec() {
     if (!pw.hidden) pw.textContent = TX('โหมดเรขาคณิตล้วนให้ระยะ ' + f1(P.zPix) + ' m สั้นกว่าสเปก ' + f1(P.range) + ' m เพราะไม่รวม bloom ของ marker สะท้อนแสง ใช้โหมดสอบเทียบกับสเปกเพื่อให้ตรงกับเงื่อนไขทดสอบของผู้ผลิต', 'Pure-geometry mode gives a range of ' + f1(P.zPix) + ' m, shorter than the spec ' + f1(P.range) + ' m, because it ignores the bloom of reflective markers. Use the calibrated mode to match the manufacturer\'s test conditions.');
   }
   $('stale').hidden = !(sim && sim.sig !== sigOf(P));
+  syncPresets();
+  if (curM) renderAB();
+}
+
+/* ======================= A/B comparison ======================= */
+let pinA = null, pinB = null, curM = null, curMQ = null;
+function renderAB() {
+  const stale = !!(sim && sim.sig !== sigOf(parse()));
+  $('pinA').disabled = $('pinB').disabled = !curM || stale;
+  $('swapAB').disabled = !(pinA && pinB); $('clearAB').disabled = !(pinA || pinB);
+  const slot = (nm, p) => p ? nm + ': ' + p.label + ' · ' + TX('ครอบคลุม ', 'coverage ') + f1(p.fracK) + '%' : nm + ': ' + TX('ยังไม่ได้เก็บ', 'not saved yet');
+  $('slotA').textContent = slot('A', pinA); $('slotB').textContent = slot('B', pinB);
+  const note = $('abNote'), box = $('abCards'), msgs = [];
+  if (stale) msgs.push(TX('ค่าที่กรอกเปลี่ยนแล้วแต่ยังไม่ได้คำนวณ กดคำนวณก่อนจึงจะเก็บเป็น A หรือ B ได้', 'Inputs changed but not recomputed; press Optimise before saving as A or B'));
+  if (!pinA || !pinB) {
+    if (!stale) msgs.push(!pinA && !pinB ? TX('ยังไม่ได้เก็บ A และ B', 'A and B are not saved yet') : TX('เก็บแล้ว 1 จาก 2 เปลี่ยนค่าแล้วเก็บอีกช่อง', 'One of two saved; change something and save the other slot'));
+    note.textContent = msgs.join(' · '); box.innerHTML = ''; return;
+  }
+  const a = pinA, b = pinB;
+  if (a.k !== b.k) msgs.push(TX('k ต่างกัน (A = ' + a.k + ', B = ' + b.k + ') การเทียบเปอร์เซ็นต์จึงไม่เท่ากัน', 'k differs (A = ' + a.k + ', B = ' + b.k + '), so the percentages are not like-for-like'));
+  if (a.W !== b.W || a.L !== b.L || a.H !== b.H) msgs.push(TX('ขนาดห้องต่างกัน เทียบเป็นสัดส่วนของพื้นที่ที่ต้องการเท่านั้น', 'The room differs; compare only as fractions of the required area'));
+  msgs.push(TX('ส่วนต่าง = B เทียบกับ A (A ถูกใช้เป็นฐาน)', 'Difference = B compared with A (A is the base)'));
+  note.textContent = msgs.join(' · ');
+  const sg = (d, dec) => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(dec);
+  const pct = (lab, x, y) => {
+    if (x == null || y == null) return [lab, '—', ''];
+    const d = y - x, cls = Math.abs(d) < 0.05 ? '' : d > 0 ? 'good' : 'bad';
+    return [lab, f1(x) + '% → ' + f1(y) + '%', '<span class="dl ' + cls + '">' + sg(d, 1) + TX(' จุดเปอร์เซ็นต์', ' pp') + '</span>'];
+  };
+  const rows = [pct(TX('Capture volume (เห็น ≥ k กล้อง)', 'Capture volume (seen by ≥ k cameras)'), a.fracK, b.fracK),
+    pct(TX('ส่วนแกนกลาง', 'Core coverage'), a.core, b.core), pct(TX('แถบขอบ', 'Edge coverage'), a.edge, b.edge), pct(TX('เห็น ≥ 2 กล้อง', 'Seen by ≥ 2 cameras'), a.two, b.two)];
+  if (a.err != null && b.err != null && a.err > 0) {
+    const d = (b.err / a.err - 1) * 100, cls = Math.abs(d) < 0.5 ? '' : d < 0 ? 'good' : 'bad';
+    rows.push([TX('Error 3D คาดการณ์เฉลี่ย (ต่ำกว่าดีกว่า)', 'Mean predicted 3D error (lower is better)'), f2(a.err) + ' → ' + f2(b.err) + ' mm', '<span class="dl ' + cls + '">' + sg(d, 0) + '%</span>' + TX(' · สมมติ σ centroid เดียวกัน ใช้เทียบ layout เท่านั้น', ' · same assumed centroid σ, for comparing layouts only')]);
+  } else rows.push([TX('Error 3D คาดการณ์เฉลี่ย', 'Mean predicted 3D error'), '—', TX('ไม่มีบริเวณที่เห็น ≥ 2 กล้องใน A หรือ B', 'No region seen by ≥ 2 cameras in A or B')]);
+  rows.push([TX('จำนวนกล้อง', 'Cameras'), a.N + ' → ' + b.N, '<span class="dl">' + sg(b.N - a.N, 0) + '</span>']);
+  box.innerHTML = rows.map((r) => '<div class="card"><div class="lab">' + r[0] + '</div><div class="v" style="font-size:22px">' + r[1] + '</div><div class="note">' + r[2] + '</div></div>').join('');
+}
+
+/* ======================= core / edge coverage ======================= */
+// edge = voxels within E metres of the capture-volume outline (horizontal); core = the rest. E is capped so the core keeps at least 30% of the width.
+function zoneStats(res, P, G) {
+  const E = Math.min(num(S.inEdge, 1, 0.2, 5), 0.35 * Math.min(G.tw, G.tl));
+  const core = { n: 0, ok: 0, two: 0 }, edge = { n: 0, ok: 0, two: 0 };
+  for (let q = 0; q < G.n; q++) {
+    const x = G.xs[q], y = G.ys[q], d = Math.min(x - P.margin, P.W - P.margin - x, y - P.margin, P.L - P.margin - y);
+    const z = d < E ? edge : core, c = res.cov[q];
+    z.n++; if (c >= P.k) z.ok++; if (c >= 2) z.two++;
+  }
+  return { E, core, edge };
+}
+
+/* ======================= mannequin occlusion (OptiTrack Conventional 39 marker set) ======================= */
+const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vmul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vlen = (a) => Math.sqrt(vdot(a, a)), vunit = (a) => { const l = vlen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+function rotX(v, a) { const c = Math.cos(a), s = Math.sin(a); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; }
+const cl01 = (x) => Math.min(1, Math.max(0, x));
+// squared distance between segments p1-q1 and p2-q2 (Ericson, Real-Time Collision Detection)
+function segSegDist2(p1, q1, p2, q2) {
+  const d1 = vsub(q1, p1), d2 = vsub(q2, p2), r = vsub(p1, p2), a = vdot(d1, d1), e = vdot(d2, d2), f = vdot(d2, r), EPS = 1e-12;
+  let s, t;
+  if (a <= EPS && e <= EPS) return vdot(r, r);
+  if (a <= EPS) { s = 0; t = cl01(f / e); }
+  else {
+    const c = vdot(d1, r);
+    if (e <= EPS) { t = 0; s = cl01(-c / a); }
+    else {
+      const b = vdot(d1, d2), den = a * e - b * b;
+      s = den > EPS ? cl01((b * f - c * e) / den) : 0; t = (b * s + f) / e;
+      if (t < 0) { t = 0; s = cl01(-c / a); } else if (t > 1) { t = 1; s = cl01((b - c) / a); }
+    }
+  }
+  const c1 = vadd(p1, vmul(d1, s)), c2 = vadd(p2, vmul(d2, t)), d = vsub(c1, c2);
+  return vdot(d, d);
+}
+// body in its own frame: x forward, y left, z up, origin on the floor; h = standing height (m)
+function mqBody(h, pose) {
+  const seg = {}, hipY = 0.095 * h, kneeY = 0.09 * h, ankY = 0.075 * h;
+  seg.head = { t: 'ell', c: [0, 0, 0.935 * h], s: [0.055 * h, 0.047 * h, 0.065 * h] };
+  seg.thx = { t: 'ell', c: [0, 0, 0.715 * h], s: [0.065 * h, 0.125 * h, 0.115 * h] };
+  seg.pel = { t: 'ell', c: [0, 0, 0.55 * h], s: [0.06 * h, 0.1 * h, 0.065 * h] };
+  [1, -1].forEach((sg) => {
+    const sd = sg > 0 ? 'L' : 'R', ab = (pose === 'T' ? 90 : pose === 'N' ? 8 : 25) * Math.PI / 180, dir = [0, sg * Math.sin(ab), -Math.cos(ab)];
+    const sh = [0, sg * 0.13 * h, 0.818 * h], el = vadd(sh, vmul(dir, 0.186 * h)), wr = vadd(el, vmul(dir, 0.146 * h)), hd = vadd(wr, vmul(dir, 0.1 * h));
+    seg['ua' + sd] = { t: 'cap', a: sh, b: el, r: 0.035 * h, rot: sg * ab };
+    seg['fa' + sd] = { t: 'cap', a: el, b: wr, r: 0.028 * h, rot: sg * ab };
+    seg['hd' + sd] = { t: 'cap', a: wr, b: hd, r: 0.022 * h, rot: sg * ab };
+    seg['th' + sd] = { t: 'cap', a: [0, sg * hipY, 0.53 * h], b: [0, sg * kneeY, 0.285 * h], r: 0.055 * h, rot: 0 };
+    seg['sk' + sd] = { t: 'cap', a: [0, sg * kneeY, 0.285 * h], b: [0, sg * ankY, 0.039 * h], r: 0.04 * h, rot: 0 };
+    seg['ft' + sd] = { t: 'cap', a: [-0.045 * h, sg * ankY, 0.03 * h], b: [0.115 * h, sg * ankY, 0.02 * h], r: 0.022 * h, rot: 0 };
+  });
+  return seg;
+}
+// OptiTrack Conventional (39): name, region, segment, placement. ellipsoid: unit direction from the centre (normalised space);
+// capsule: [t along axis, reference direction x, y, z, (1 = on the end sphere)]; y components are mirrored for the right side
+const MQ_SPEC = (() => {
+  const out = [], SIDED = { ua: 1, fa: 1, hd: 1, th: 1, sk: 1, ft: 1 };
+  const pair = (n, g, seg, geo, medial) => [1, -1].forEach((sg) => {
+    const sd = sg > 0 ? 'L' : 'R', ell = geo.length === 3;
+    const gg = ell ? [geo[0], sg * geo[1], geo[2]] : [geo[0], geo[1], sg * geo[2] * (medial ? -1 : 1), geo[3], geo[4] || 0];
+    out.push({ n: sd + n, g, seg: SIDED[seg] ? seg + sd : seg, geo: gg, ell });
+  });
+  const one = (n, g, seg, geo) => out.push({ n, g, seg, geo, ell: true });
+  pair('AH', 'head', 'head', [0.75, 0.55, 0.35]); pair('PH', 'head', 'head', [-0.2, 0.95, 0.1]);
+  one('SJN', 'torso', 'thx', [0.55, 0, 0.83]); one('SXS', 'torso', 'thx', [1, 0, -0.05]); one('CV7', 'torso', 'thx', [-0.5, 0, 0.87]); one('TV2', 'torso', 'thx', [-0.67, 0, 0.74]); one('TV7', 'torso', 'thx', [-1, 0, 0]);
+  pair('IAS', 'pelvis', 'pel', [0.6, 0.75, 0.25]); pair('IPS', 'pelvis', 'pel', [-0.9, 0.3, 0.3]);
+  pair('CAJ', 'arm', 'ua', [0, 0, 0.25, 1, 1]); pair('UA', 'arm', 'ua', [0.5, -0.7, 0.7, 0]); pair('HLE', 'arm', 'ua', [1, 0, 1, 0]);
+  pair('HM2', 'hand', 'hd', [0.15, 0.3, 0.95, 0]); pair('USP', 'hand', 'fa', [1, 0, 1, 0]); pair('RSP', 'hand', 'fa', [1, 0, 1, 0], true);
+  pair('FLE', 'leg', 'th', [1, 0, 1, 0]); pair('TH', 'leg', 'th', [0.5, 1, 0, 0]); pair('SK', 'leg', 'sk', [0.5, 1, 0, 0]); pair('TTC', 'leg', 'sk', [0.22, 1, 0, 0]);
+  pair('FAL', 'foot', 'sk', [1, 0, 1, 0]); pair('FM2', 'foot', 'ft', [0.7, 0, 0, 1]); pair('FCC', 'foot', 'ft', [0, -1, 0, 0.2]);
+  return out;
+})();
+function mqMarkerLocal(sp, seg, mr) {
+  const p = seg[sp.seg];
+  if (p.t === 'ell') {
+    const u = vunit(sp.geo), pt = [p.c[0] + p.s[0] * u[0], p.c[1] + p.s[1] * u[1], p.c[2] + p.s[2] * u[2]];
+    return vadd(pt, vmul(vunit([u[0] / p.s[0], u[1] / p.s[1], u[2] / p.s[2]]), mr));
+  }
+  const g = sp.geo, ax = vsub(p.b, p.a), L = vlen(ax), au = vunit(ax), base = vadd(p.a, vmul(ax, g[0]));
+  if (g[4]) return vadd(p.a, vmul(vunit([g[1], g[2], g[3]]), p.r + mr));
+  const ref = rotX([g[1], g[2], g[3]], p.rot);
+  let perp = vsub(ref, vmul(au, vdot(ref, au)));
+  if (vlen(perp) < 1e-6) perp = vsub([1, 0, 0], vmul(au, au[0]));
+  return vadd(base, vmul(vunit(perp), p.r + mr));
+}
+// ---- rigid transforms (row-major 3x3 R, translation t); sagittal-plane rotations about the body's lateral (y) axis
+const rY = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; };
+const rAp = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
+const rApT = (R, v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]];
+const tAp = (T, p) => { const r = rAp(T.R, p); return [r[0] + T.t[0], r[1] + T.t[1], r[2] + T.t[2]]; };
+const rMul = (A, B) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j]); return o; };
+function tChain(par, pivot, a) { const Rl = rY(a), pv = rAp(Rl, pivot), t0 = rAp(par.R, [pivot[0] - pv[0], pivot[1] - pv[1], pivot[2] - pv[2]]); return { R: rMul(par.R, Rl), t: [t0[0] + par.t[0], t0[1] + par.t[1], t0[2] + par.t[2]] }; }
+const D2R = Math.PI / 180, smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+const zeroPose = () => ({ dx: 0, dz: 0, pel: 0, tr: 0, hipL: 0, hipR: 0, kfL: 0, kfR: 0, ftL: 0, ftR: 0, shL: 0, shR: 0, elL: 0, elR: 0 });
+// segment transforms for a pose (angles in rad; hip/knee/foot angles are absolute sagittal angles, positive = forward swing of a downward-pointing segment)
+function mqPosed(base, h, q) {
+  const hipC = [0, 0, 0.53 * h], lum = [0, 0, 0.55 * h];
+  const Tpel = tChain({ R: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [q.dx, 0, q.dz] }, hipC, q.pel), Ttr = tChain(Tpel, lum, q.tr);
+  const T = { pel: Tpel, thx: Ttr, head: Ttr };
+  ['L', 'R'].forEach((sd) => {
+    const sg = sd === 'L' ? 1 : -1, Tsh = tChain(Ttr, [0, sg * 0.13 * h, 0.818 * h], q['sh' + sd]), Tfa = tChain(Tsh, base['ua' + sd].b, q['el' + sd]);
+    T['ua' + sd] = Tsh; T['fa' + sd] = Tfa; T['hd' + sd] = Tfa;
+    const hp = q['hip' + sd], kf = q['kf' + sd], Tth = tChain(Tpel, base['th' + sd].a, hp), Tsk = tChain(Tth, base['th' + sd].b, -kf);
+    T['th' + sd] = Tth; T['sk' + sd] = Tsk; T['ft' + sd] = tChain(Tsk, base['sk' + sd].b, q['ft' + sd] - (hp - kf));
+  });
+  return T;
+}
+function mqPrims(base, T) {
+  const out = [];
+  for (const k in base) { const o = base[k], X = T[k]; out.push(o.t === 'cap' ? { t: 'cap', a: tAp(X, o.a), b: tAp(X, o.b), r: o.r } : { t: 'ell', c: tAp(X, o.c), s: o.s, R: X.R }); }
+  return out;
+}
+// true if the segment c->p passes through any body primitive (c, p in body coordinates)
+function mqBlocked(c, p, prims) {
+  for (let i = 0; i < prims.length; i++) {
+    const q = prims[i];
+    if (q.t === 'cap') { const r = q.r * 0.985; if (segSegDist2(c, p, q.a, q.b) < r * r) return true; }
+    else {
+      const ca = rApT(q.R, vsub(c, q.c)), pa = rApT(q.R, vsub(p, q.c)), a = [ca[0] / q.s[0], ca[1] / q.s[1], ca[2] / q.s[2]], b = [pa[0] / q.s[0], pa[1] / q.s[1], pa[2] / q.s[2]];
+      const d = vsub(b, a), dd = vdot(d, d), t = dd > 0 ? cl01(-vdot(a, d) / dd) : 0, m = vadd(a, vmul(d, t));
+      if (vdot(m, m) < 0.97) return true;
+    }
+  }
+  return false;
+}
+// two-bone leg IK in the sagittal plane: ankle target (dx, dz) relative to the hip (dz < 0)
+function ik2(L1, L2, dx, dz) {
+  const D = Math.min(Math.hypot(dx, dz), (L1 + L2) * 0.9995), cK = (L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), cb = (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D);
+  return { hip: Math.atan2(dx, -dz) + Math.acos(Math.max(-1, Math.min(1, cb))), kf: Math.PI - Math.acos(Math.max(-1, Math.min(1, cK))) };
+}
+const MQ_FPS = 30, MQ_G = 9.81;
+// Illustrative kinematics (hand-made, not measured data): CMJ phases and walking gait. Frames sampled at MQ_FPS.
+function mqCMJ(base, h, jH) {
+  const Lth = vlen(vsub(base.thL.a, base.thL.b)), Lsh = vlen(vsub(base.skL.a, base.skL.b)), ankH = base.skL.b[2];
+  const Tf = 2 * Math.sqrt(2 * jH / MQ_G), T1 = 0.4, T2 = 0.95, T3 = 1.28, T4 = T3 + Tf, T5 = T4 + 0.3, T6 = T5 + 0.5, dur = T6 + 0.1, n = Math.floor(dur * MQ_FPS) + 1, poses = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / MQ_FPS;
+    const K = t < T1 ? 3 : t < T2 ? 3 + 82 * smooth((t - T1) / (T2 - T1)) : t < T3 ? 85 - 81 * smooth((t - T2) / (T3 - T2)) : t < T4 ? 4 + 6 * smooth((t - T3) / Tf) : t < T5 ? 10 + 65 * smooth((t - T4) / (T5 - T4)) : 75 - 72 * smooth((t - T5) / (T6 - T5));
+    const psi = t < T1 ? 0 : t < T2 ? -35 * smooth((t - T1) / (T2 - T1)) : t < T3 ? -35 + 145 * smooth((t - T2) / (T3 - T2)) : t < T4 ? 110 + 30 * smooth((t - T3) / Tf) : t < T5 ? 140 - 110 * smooth((t - T4) / (T5 - T4)) : 30 - 30 * smooth((t - T5) / (T6 - T5));
+    const plant = (t >= T3 && t < T4) ? -30 * smooth((t - T3) / 0.12) * (1 - smooth((t - (T4 - 0.15)) / 0.15)) : 0, tau = t - T3, lift = (t >= T3 && t < T4) ? 0.5 * MQ_G * tau * (Tf - tau) : 0;
+    const th = 0.62 * K * D2R, sh = th - K * D2R, tr = -0.45 * K * D2R, q = zeroPose();
+    q.dx = -(Lth * Math.sin(th) + Lsh * Math.sin(sh)); q.dz = ankH + lift + Lth * Math.cos(th) + Lsh * Math.cos(sh) - 0.53 * h;
+    q.tr = tr; q.hipL = q.hipR = th; q.kfL = q.kfR = K * D2R; q.ftL = q.ftR = plant * D2R; q.shL = q.shR = psi * D2R - tr; q.elL = q.elR = (20 + (psi > 60 ? 10 : 0)) * D2R;
+    poses.push(q);
+  }
+  return { poses, info: { dur: (n - 1) / MQ_FPS, jump: jH, flight: Tf } };
+}
+function mqWalk(base, h, len) {
+  const Lth = vlen(vsub(base.thL.a, base.thL.b)), Lsh = vlen(vsub(base.skL.a, base.skL.b)), ankH = base.skL.b[2], sc = h / 1.7, A = 0.34 * sc, f = 1.05, v = 2 * A / 0.6 * f, ST = 0.6;
+  const n = Math.max(2, Math.floor(len / v * MQ_FPS) + 1), poses = [];
+  const rel = (u) => u < ST ? A - (u / ST) * 2 * A : -A + 2 * A * smooth((u - ST) / (1 - ST)), lf = (u) => u < ST ? 0 : 0.09 * sc * Math.sin(Math.PI * (u - ST) / (1 - ST));
+  for (let i = 0; i < n; i++) {
+    const t = i / MQ_FPS, uL = (f * t) % 1, uR = (f * t + 0.5) % 1;
+    let hz = Infinity; [uL, uR].forEach((u) => { if (u < ST) hz = Math.min(hz, ankH + Math.sqrt(Math.max(0, Math.pow(0.998 * (Lth + Lsh), 2) - rel(u) * rel(u)))); });
+    const q = zeroPose(); q.dx = Math.min(v * t, len); q.dz = hz - 0.53 * h; q.tr = -4 * D2R;
+    [['L', uL], ['R', uR]].forEach((a) => { const u = a[1], r = ik2(Lth, Lsh, rel(u), ankH + lf(u) - hz); q['hip' + a[0]] = r.hip; q['kf' + a[0]] = r.kf; q['ft' + a[0]] = (u < ST ? 0 : 10 * Math.sin(Math.PI * (u - ST) / (1 - ST))) * D2R; });
+    const sw = 25 * Math.cos(2 * Math.PI * uL); q.shL = -sw * D2R - q.tr; q.shR = sw * D2R - q.tr; q.elL = q.elR = 20 * D2R;
+    poses.push(q);
+  }
+  return { poses, info: { dur: (n - 1) / MQ_FPS, speed: v, len } };
+}
+let mqSeq = null, mqKey = '', mqTimer = null, lastDraw = null;
+function mqRun(res, P) {
+  const q = S.mq, mode = q.mode === 'cmj' || q.mode === 'walk' ? q.mode : 'static';
+  const key = JSON.stringify([res.cams, P, mode, q.pose, q.h, q.yaw, q.x, q.y, q.jh]);
+  if (key === mqKey && mqSeq) return mqSeq;
+  const h = num(q.h, 1.7, 1.4, 2.0), yaw = num(q.yaw, 0, -720, 720) * D2R, cx = q.x === '' ? P.W / 2 : num(q.x, P.W / 2, 0, P.W), cy0 = q.y === '' ? P.L / 2 : num(q.y, P.L / 2, 0, P.L);
+  const cs = Math.cos(yaw), sn = Math.sin(yaw), mr = Math.max(0.003, Math.min(0.02, P.mkD / 2));
+  const base = mqBody(h, mode === 'static' ? (q.pose === 'T' ? 'T' : 'A') : 'N');
+  let poses, info = {}, ox = cx, oy = cy0, path = null;
+  if (mode === 'cmj') { const r = mqCMJ(base, h, num(q.jh, 0.35, 0.1, 0.8)); poses = r.poses; info = r.info; }
+  else if (mode === 'walk') {
+    let len = 0.9 * P.L, half = Infinity;
+    [[cs, cx, P.W], [sn, cy0, P.L]].forEach((a) => { if (Math.abs(a[0]) > 1e-6) half = Math.min(half, ((a[0] > 0 ? a[2] - 0.15 - a[1] : a[1] - 0.15) / Math.abs(a[0]))); });
+    const clipped = 2 * half < len; len = Math.max(0.5, Math.min(len, 2 * half));
+    ox = cx - cs * len / 2; oy = cy0 - sn * len / 2; const r = mqWalk(base, h, len); poses = r.poses; info = r.info; path = { a: [ox, oy], b: [ox + cs * len, oy + sn * len], len, clipped };
+  } else poses = [zeroPose()];
+  const toW = (l) => [ox + cs * l[0] - sn * l[1], oy + sn * l[0] + cs * l[1], l[2]];
+  const pcs = prepCams(res.cams, P), cl = pcs.map((c) => { const dx = c.x - ox, dy = c.y - oy; return [cs * dx + sn * dy, -sn * dx + cs * dy, c.z]; });
+  const mq0 = MQ_SPEC.map((sp) => mqMarkerLocal(sp, base, mr)), nm = MQ_SPEC.length, frames = [];
+  const lostN = new Array(nm).fill(0), degN = new Array(nm).fill(0), run = new Array(nm).fill(0), gap = new Array(nm).fill(0); let allOk = 0, lostTot = 0, okTot = 0;
+  poses.forEach((pose) => {
+    const T = mqPosed(base, h, pose), prims = mqPrims(base, T), m = [], w = [], cnt = { ok: 0, deg: 0, lost: 0 };
+    for (let j = 0; j < nm; j++) {
+      const lp = tAp(T[MQ_SPEC[j].seg], mq0[j]), wp = toW(lp); let nF = 0, nU = 0;
+      for (let i = 0; i < pcs.length; i++) { if (visCode(pcs[i], P, wp[0], wp[1], wp[2]) !== 0) continue; nF++; if (!mqBlocked(cl[i], lp, prims)) nU++; }
+      const st = nU >= P.k ? 'ok' : nU >= 2 ? 'deg' : 'lost'; cnt[st]++; m.push({ nF, nU, st }); w.push(wp);
+      if (st === 'lost') { lostN[j]++; run[j]++; if (run[j] > gap[j]) gap[j] = run[j]; } else run[j] = 0; if (st === 'deg') degN[j]++;
+    }
+    if (cnt.ok === nm) allOk++; lostTot += cnt.lost; okTot += cnt.ok; frames.push({ m, w, cnt });
+  });
+  const nf = frames.length; let wm = 0, gm = 0; for (let j = 0; j < nm; j++) { if (lostN[j] > lostN[wm]) wm = j; if (gap[j] > gap[gm]) gm = j; }
+  mqSeq = { mode, h, base, poses, frames, nf, nm, ox, oy, cs, sn, yaw, info, path, lostN, degN, gap, stats: { allOk, lostTot, okTot, worst: wm, gapMarker: gm } };
+  mqKey = key; return mqSeq;
+}
+function mqFrameDraw(seq, f) {
+  f = Math.max(0, Math.min(seq.nf - 1, f | 0)); const T = mqPosed(seq.base, seq.h, seq.poses[f]), prims = mqPrims(seq.base, T), fr = seq.frames[f];
+  const toW = (l) => [seq.ox + seq.cs * l[0] - seq.sn * l[1], seq.oy + seq.sn * l[0] + seq.cs * l[1], l[2]];
+  const draw = [], caps = [], ells = [];
+  prims.forEach((o, k) => {
+    if (o.t === 'cap') { const L = vlen(vsub(o.b, o.a)), n = Math.max(2, Math.ceil(L / (o.r * 0.9)) + 1); for (let i = 0; i < n; i++) draw.push({ p: toW(vadd(o.a, vmul(vsub(o.b, o.a), i / (n - 1)))), d: 2 * o.r }); caps.push({ a: toW(o.a), b: toW(o.b), r: o.r }); }
+    else { const big = o.s[2] > 0.08 * seq.h; if (!big) draw.push({ p: toW(o.c), d: 2 * Math.max(o.s[1], o.s[2]) }); else for (const z of [-0.6, 0, 0.6]) draw.push({ p: toW(vadd(o.c, rAp(o.R, [0, 0, z * o.s[2]]))), d: 1.9 * o.s[1] }); ells.push({ c: toW(o.c), sx: o.s[0], sy: o.s[1] }); }
+  });
+  const hp = toW(tAp(T.pel, [0, 0, 0.53 * seq.h]));
+  return { f, h: seq.h, bx: hp[0], by: hp[1], yaw: seq.yaw, draw, caps, ells, path: seq.path, markers: MQ_SPEC.map((sp, j) => ({ n: sp.n, g: sp.g, w: fr.w[j], nF: fr.m[j].nF, nU: fr.m[j].nU, st: fr.m[j].st })), cnt: fr.cnt };
+}
+function mqStop() { if (mqTimer) { clearInterval(mqTimer); mqTimer = null; } const b = $('mqPlay'); if (b) b.textContent = TX('เล่น', 'Play'); }
+function mqRedraw() {
+  if (!mqSeq || !lastDraw || !S.mq.on) return;
+  curMQ = mqFrameDraw(mqSeq, S.mq.f); renderMQUI(mqSeq, curMQ, lastDraw.Pm); const a = lastDraw; renderStage(a.res, a.P, a.G, a.sliceZ, a.mk, a.ma); renderPlan(a.res, a.P, a.G, a.sliceZ, a.mk, a.ma);
+}
+const MQC = { ok: '#1B8A4B', deg: '#E3A53B', lost: '#C0392B' };
+function mqChartDraw(seq, f) {
+  const cv = $('mqChart'); if (!cv) return; const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const nm = seq.nm, X = (i) => 6 + (w - 12) * (seq.nf > 1 ? i / (seq.nf - 1) : 0.5), Y = (v) => h - 14 - (h - 36) * v / nm;
+  g.font = '11px sans-serif'; g.fillStyle = '#6b6478'; g.fillText(TX('จำนวนมาร์กเกอร์ต่อเฟรม (เขียว = ติดตามได้, แดง = หลุด)', 'Markers per frame (green = tracked, red = lost)'), 6, 11);
+  [['ok', MQC.ok], ['lost', MQC.lost]].forEach((a) => { g.beginPath(); seq.frames.forEach((fr, i) => { const x = X(i), y = Y(fr.cnt[a[0]]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = a[1]; g.lineWidth = 1.6; g.stroke(); });
+  g.beginPath(); g.moveTo(X(f), 14); g.lineTo(X(f), h - 12); g.strokeStyle = '#4d2994'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#6b6478'; g.fillText('0', 6, h - 2); g.fillText(((seq.nf - 1) / MQ_FPS).toFixed(1) + ' s', w - 40, h - 2);
+}
+function renderMQUI(seq, mq, P) {
+  $('mqOn').checked = !!S.mq.on; $('mqBody').hidden = !S.mq.on;
+  if (!S.mq.on || !mq || !seq) return;
+  const md = seq.mode; $('mqMode').value = md; $('mqPoseWrap').hidden = md !== 'static'; $('mqJWrap').hidden = md !== 'cmj'; $('mqPlayRow').hidden = $('mqChart').hidden = md === 'static';
+  [['x', P.W, S.mq.x === '' ? P.W / 2 : num(S.mq.x, P.W / 2, 0, P.W)], ['y', P.L, S.mq.y === '' ? P.L / 2 : num(S.mq.y, P.L / 2, 0, P.L)]].forEach((a) => { const el = $('mq-' + a[0]); el.max = a[1].toFixed(2); if (document.activeElement !== el) el.value = a[2]; $('mqt-' + a[0]).textContent = f2(a[2]); });
+  const yd = (((seq.yaw * 180 / Math.PI) % 360) + 360) % 360, ye = $('mq-yaw'); if (document.activeElement !== ye) ye.value = yd; $('mqt-yaw').textContent = yd.toFixed(0);
+  const he = $('mq-h'); if (document.activeElement !== he) he.value = seq.h; $('mqt-h').textContent = f2(seq.h);
+  const je = $('mq-jh'), jv = num(S.mq.jh, 0.35, 0.1, 0.8); if (document.activeElement !== je) je.value = jv; $('mqt-jh').textContent = f2(jv);
+  $('mqPose').value = S.mq.pose === 'T' ? 'T' : 'A';
+  const fe = $('mq-f'); fe.max = Math.max(0, seq.nf - 1); if (document.activeElement !== fe) fe.value = mq.f; $('mqt-f').textContent = 't = ' + (mq.f / MQ_FPS).toFixed(2) + ' s · ' + (mq.f + 1) + '/' + seq.nf;
+  let inf = '';
+  if (md === 'cmj') inf = TX('จำลองท่า CMJ ที่ ' + MQ_FPS + ' Hz: ย่อ ดีดตัว ลอย และลงสู่พื้นที่เดิม (' + seq.nf + ' เฟรม, ' + f1(seq.info.dur) + ' วินาที, เวลาลอย ' + f2(seq.info.flight) + ' วินาที) จุดที่ยืนคือตำแหน่ง x, y ด้านบน', 'Simulated CMJ at ' + MQ_FPS + ' Hz: dip, push-off, flight and landing in place (' + seq.nf + ' frames, ' + f1(seq.info.dur) + ' s, flight ' + f2(seq.info.flight) + ' s). The standing spot is the x, y above');
+  if (md === 'walk') inf = TX('เดินตรง ' + f1(seq.path.len) + ' m (90% ของความยาวห้อง ' + f1(P.L) + ' m' + (seq.path.clipped ? ' แต่ถูกจำกัดด้วยผนังในทิศนี้' : '') + ') ที่ ' + f2(seq.info.speed) + ' m/s ตามทิศหัน ' + MQ_FPS + ' Hz (' + seq.nf + ' เฟรม) กึ่งกลางเส้นทางคือตำแหน่ง x, y ด้านบน', 'Walks straight ' + f1(seq.path.len) + ' m (90% of the room length ' + f1(P.L) + ' m' + (seq.path.clipped ? ', limited by the walls in this direction' : '') + ') at ' + f2(seq.info.speed) + ' m/s along the heading, ' + MQ_FPS + ' Hz (' + seq.nf + ' frames). The path centre is the x, y above');
+  $('mqSeqInfo').textContent = inf;
+  const n = seq.nm, lostNow = mq.markers.filter((m) => m.st === 'lost').map((m) => m.n), tf = mq.markers.reduce((a, m) => a + m.nF, 0), tu = mq.markers.reduce((a, m) => a + m.nU, 0), occ = tf ? (1 - tu / tf) * 100 : 0;
+  const cards = [
+    [TX('มาร์กเกอร์ที่ติดตามได้ (เฟรมนี้)', 'Markers tracked (this frame)'), mq.cnt.ok + ' / ' + n, TX('เห็นโดย ≥ ' + P.k + ' กล้องที่ไม่ถูกบัง · ', 'Seen by ≥ ' + P.k + ' unblocked cameras · ') + '<span class="mq-i" style="background:' + MQC.deg + '"></span>' + mq.cnt.deg + (P.k > 3 ? TX(' ตัวเห็นแค่ 2 ถึง ' + (P.k - 1) + ' กล้อง · ', ' seen by only 2 to ' + (P.k - 1) + ' cameras · ') : TX(' ตัวเห็นแค่ 2 กล้อง · ', ' seen by only 2 cameras · ')) + '<span class="mq-i" style="background:' + MQC.lost + '"></span>' + mq.cnt.lost + TX(' ตัวต่ำกว่า 2 กล้อง', ' below 2 cameras')],
+    [TX('กล้องที่หายไปเพราะตัวคนบัง (เฟรมนี้)', 'Camera views lost to the body (this frame)'), f1(occ) + '%', TX('กล้องเฉลี่ยต่อมาร์กเกอร์: ', 'Mean cameras per marker: ') + f1(tf / n) + ' → ' + f1(tu / n)],
+    [TX('มาร์กเกอร์ที่หลุด (< 2 กล้อง)', 'Dropped markers (< 2 cameras)'), String(lostNow.length), lostNow.length ? lostNow.join(', ') : TX('ไม่มี', 'None')]
+  ];
+  if (seq.nf > 1) {
+    const st = seq.stats, tot = seq.nf * n;
+    cards.push([TX('เฟรมที่ติดตามครบทุกมาร์กเกอร์', 'Frames with every marker tracked'), f1(st.allOk / seq.nf * 100) + '%', st.allOk + ' / ' + seq.nf + TX(' เฟรม · เฉลี่ย ', ' frames · mean ') + f1(st.okTot / tot * 100) + TX('% ของมาร์กเกอร์ต่อเฟรมติดตามได้', '% of marker-frames tracked')]);
+    cards.push([TX('มาร์กเกอร์ต่อเฟรมที่หลุด (< 2 กล้อง)', 'Marker-frames lost (< 2 cameras)'), f1(st.lostTot / tot * 100) + '%', TX('หลุดบ่อยสุด: ', 'Lost most often: ') + MQ_SPEC[st.worst].n + ' (' + f1(seq.lostN[st.worst] / seq.nf * 100) + '%)']);
+    cards.push([TX('ช่วงหลุดต่อเนื่องนานสุด', 'Longest continuous gap'), Math.round(st.gapMarker >= 0 ? seq.gap[st.gapMarker] * 1000 / MQ_FPS : 0) + ' ms', seq.gap[st.gapMarker] ? MQ_SPEC[st.gapMarker].n + ' · ' + seq.gap[st.gapMarker] + TX(' เฟรมติดกัน', ' consecutive frames') : TX('ไม่มีช่วงหลุด', 'No gaps')]);
+  }
+  $('mqCards').innerHTML = cards.map((c) => '<div class="card"><div class="lab">' + c[0] + '</div><div class="v" style="font-size:24px">' + c[1] + '</div><div class="note">' + c[2] + '</div></div>').join('');
+  const gname = { head: TX('ศีรษะ', 'Head'), torso: TX('ลำตัว', 'Torso'), pelvis: TX('เชิงกราน', 'Pelvis'), arm: TX('ไหล่/ต้นแขน', 'Shoulder/arm'), hand: TX('มือ/ข้อมือ', 'Hand/wrist'), leg: TX('ขา', 'Leg'), foot: TX('เท้า/ข้อเท้า', 'Foot/ankle') };
+  const sname = { ok: TX('ติดตามได้', 'Tracked'), deg: TX('เสี่ยง', 'Degraded'), lost: TX('หลุด', 'Lost') };
+  $('mqTable').innerHTML = '<div class="tr tr5 h"><span>' + TX('มาร์กเกอร์', 'Marker') + '</span><span>' + TX('ส่วนของร่างกาย', 'Region') + '</span><span>' + TX('กล้องหลังหักการบัง', 'Cameras after occlusion') + '</span><span>' + TX('หลุด (ทุกเฟรม)', 'Lost (all frames)') + '</span><span>' + TX('สถานะเฟรมนี้', 'Status now') + '</span></div>'
+    + mq.markers.map((m, j) => '<div class="tr tr5' + (m.st === 'lost' ? ' off' : '') + '"><span style="font-weight:600">' + m.n + '</span><span>' + gname[m.g] + '</span><span>' + m.nU + ' / ' + m.nF + '</span><span>' + f1(seq.lostN[j] / seq.nf * 100) + '%</span><span><span class="mq-i" style="background:' + MQC[m.st] + '"></span>' + sname[m.st] + '</span></div>').join('');
+  if (seq.nf > 1) mqChartDraw(seq, mq.f);
 }
 
 /* ======================= UI: results ======================= */
@@ -907,7 +1272,7 @@ function render() {
   if (!sim) return;
   const res = currentRes(), P = sim.P, G = sim.G;
   const gain = sim.base.volK > 0 ? (sim.opt.volK / sim.base.volK - 1) * 100 : null;
-  const sigPx = num(S.inSig, 0.1, 0.005, 5), es = errStats(res, P, G);
+  const sigPx = num(S.inSig, 0.1, 0.005, 5), es = errStats(res, P, G), zs = zoneStats(res, P, G);
   const cards = [
     ['Capture volume (' + TX('เห็น ≥ ', 'seen by ≥ ') + P.k + TX(' กล้อง)', ' cameras)'), f1(res.volK) + ' m³', f1(res.fracK * 100) + TX('% ของพื้นที่ที่ต้องการ (', '% of the required area (') + f1(res.volTotal) + ' m³)'],
     [TX('เทียบกับวางเรียงรอบห้อง', 'Versus perimeter layout'), sim.pending ? TX('กำลังคำนวณ', 'Optimising') : (gain === null ? '—' : (gain >= 0 ? '+' : '') + f1(gain) + '%'), TX('วางเรียง: ', 'Perimeter: ') + f1(sim.base.volK) + ' m³ · ' + TX('ปรับแล้ว: ', 'Optimised: ') + f1(sim.opt.volK) + ' m³'],
@@ -915,14 +1280,25 @@ function render() {
     [TX('จำนวนกล้องเฉลี่ยต่อจุด', 'Mean cameras per point'), f2(res.mean), P.N + TX(' ตัว · ', ' cameras · ') + tt(P.model.name) + TX(' · ระยะ ≤ ', ' · range ≤ ') + f1(Math.min(P.rangeCap, P.zPix)) + ' m'],
     [TX('Error 3D คาดการณ์ (เฉลี่ยใน capture volume)', 'Predicted 3D error (mean over capture volume)'), es.n ? f2(es.mean * sigPx * 1000) + ' mm' : '—', es.n ? 'p95 ' + f2(es.p95 * sigPx * 1000) + TX(' mm · สมมติ σ centroid ', ' mm · assumed centroid σ ') + sigPx + TX(' px · เปรียบเทียบ layout เท่านั้น', ' px · for comparing layouts only') : TX('ไม่มีบริเวณที่เห็น ≥ 2 กล้อง', 'No region seen by ≥ 2 cameras')]
   ];
-  $('cards').innerHTML = cards.map((c) => '<div class="card"><div class="lab">' + c[0] + '</div><div class="v">' + c[1] + '</div><div class="note">' + c[2] + '</div></div>').join('');
+  const zfmt = (z) => z.n ? f1(z.ok / z.n * 100) + '%' : '—';
+  const znote = (z) => z.n ? TX('เห็น ≥ 2 กล้อง ', 'Seen by ≥ 2 cameras: ') + f1(z.two / z.n * 100) + '% · ' + z.n + TX(' voxel', ' voxels') : TX('ไม่มี voxel ในโซนนี้', 'No voxels in this zone');
+  cards.splice(1, 0,
+    [TX('ความครอบคลุมส่วนแกนกลาง (เห็น ≥ ' + P.k + ' กล้อง)', 'Core coverage (seen by ≥ ' + P.k + ' cameras)'), zfmt(zs.core), TX('พื้นที่ด้านในไม่รวมแถบขอบกว้าง ', 'Inner area excluding the outer ') + f2(zs.E) + ' m · ' + znote(zs.core)],
+    [TX('ความครอบคลุมแถบขอบ (เห็น ≥ ' + P.k + ' กล้อง)', 'Edge coverage (seen by ≥ ' + P.k + ' cameras)'), zfmt(zs.edge), TX('แถบกว้าง ', 'Outer band of ') + f2(zs.E) + TX(' m ริมขอบ capture volume · ', ' m along the capture-volume edge · ') + znote(zs.edge)]);
+  curM = { fracK: res.fracK * 100, core: zs.core.n ? zs.core.ok / zs.core.n * 100 : null, edge: zs.edge.n ? zs.edge.ok / zs.edge.n * 100 : null, two: res.atLeast[2] / G.n * 100,
+    err: es.n ? es.mean * sigPx * 1000 : null, mean: res.mean, k: P.k, W: P.W, L: P.L, H: P.H, N: P.N,
+    label: tt(P.model.name) + ' × ' + P.N + ' · FOV ' + P.hfov + '°×' + P.vfov + '° · ' + f1(P.W) + '×' + f1(P.L) + '×' + f1(P.H) + ' m' };
+  renderAB();
+  $('cards').innerHTML = cards.map((c, i) => '<div class="card' + (i >= 3 ? ' adv' : '') + '"><div class="lab">' + c[0] + '</div><div class="v">' + c[1] + '</div><div class="note">' + c[2] + '</div></div>').join('');
   const bt = (act, val, label, on) => '<button class="btn' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + val + '">' + label + '</button>';
   $('viewBtns').innerHTML = bt('view', 'opt', TX('ตำแหน่งที่ปรับแล้ว', 'Optimised positions'), S.view === 'opt') + bt('view', 'base', TX('วางเรียงรอบห้อง', 'Perimeter layout'), S.view === 'base') + bt('view', 'man', TX('ตำแหน่งที่ปรับเอง', 'Manual positions'), S.view === 'man');
   $('modeBtns').innerHTML = bt('mode', 'plane', TX('ลากบนระนาบพื้น', 'Drag on floor plane'), S.dragMode === 'plane') + bt('mode', 'height', TX('ลากปรับความสูง', 'Drag to change height'), S.dragMode === 'height')
-    + bt('cov3d', '', S.cov3d ? TX('coverage 3D: เปิด', '3D coverage: on') : TX('coverage 3D: ปิด', '3D coverage: off'), S.cov3d) + bt('slicetog', '', S.showSlice ? TX('แผ่น coverage: เปิด', 'Coverage slice: on') : TX('แผ่น coverage: ปิด', 'Coverage slice: off'), S.showSlice) + bt('slicemode', '', S.sliceMode === 'err' ? TX('สี slice: error 3D', 'Slice colour: 3D error') : TX('สี slice: จำนวนกล้อง', 'Slice colour: camera count'), S.sliceMode === 'err')
+    + bt('slicetog', '', S.showSlice ? TX('แผ่น coverage: เปิด', 'Coverage slice: on') : TX('แผ่น coverage: ปิด', 'Coverage slice: off'), S.showSlice) + bt('slicemode', '', S.sliceMode === 'err' ? TX('สี slice: error 3D', 'Slice colour: 3D error') : TX('สี slice: จำนวนกล้อง', 'Slice colour: camera count'), S.sliceMode === 'err')
     + bt('resetview', '', TX('รีเซ็ตมุมมอง', 'Reset view'), false)
-    + (S.cov3d ? bt('gap', '', S.cov3dGap ? TX('แสดง: จุดบอด (< ' + P.k + ' กล้อง)', 'Show: blind spots (< ' + P.k + ' cameras)') : TX('แสดง: ถึงเกณฑ์ (≥ ' + P.k + ' กล้อง)', 'Show: meets threshold (≥ ' + P.k + ' cameras)'), S.cov3dGap) : '')
     + '<button class="btn" data-act="resetman"' + (sim.man ? '' : ' disabled') + '>' + TX('ย้อนกลับเป็นตำแหน่งที่ปรับแล้ว', 'Revert to optimised positions') + '</button>';
+  $('modeBtns').querySelectorAll('button').forEach((b) => { if (b.dataset.act !== 'resetview') b.classList.add('adv'); });
+  $('voxBtns').innerHTML = '<span class="note">' + TX('แสดง voxel 3D:', '3D voxels:') + '</span>' + bt('vox', 'off', TX('ปิด', 'Off'), S.vox === 'off') + bt('vox', 'all', TX('ทั้งหมด', 'All voxels'), S.vox === 'all')
+    + bt('vox', 'ok', TX('ถึงเกณฑ์ ≥ ' + P.k + ' กล้อง', 'Meets ≥ ' + P.k + ' cameras'), S.vox === 'ok') + bt('vox', 'weak', TX('เฉพาะจุดอ่อน (< ' + P.k + ' กล้อง)', 'Weak spots only (< ' + P.k + ' cameras)'), S.vox === 'weak');
   const k = P.k; let lg;
   if (S.sliceMode === 'err') {
     const m = (es.n ? es.med : 0.001) * sigPx * 1000, e = ERRE.map((x) => (x * m).toFixed(2));
@@ -932,8 +1308,9 @@ function render() {
     if (k >= 2) lg.push([k === 2 ? TX('1 กล้อง', '1 camera') : '1–' + (k - 1) + TX(' กล้อง', ' cameras'), cellColor(1, k)]);
     lg.push([k + TX(' กล้อง (ถึงเกณฑ์)', ' cameras (meets threshold)'), cellColor(k, k)], [(k + 1) + TX(' กล้อง', ' cameras'), cellColor(k + 1, k)], [(k + 2) + TX('+ กล้อง', '+ cameras'), cellColor(k + 3, k)]);
   }
-  if (S.ancOn && S.brand === 'optitrack') lg.push([TX('anchor marker ที่แนะนำ (วงแหวน = ตัวที่เลือก)', 'Suggested anchor marker (ring = selected)'), '#ab1d79']);
-  lg.push([TX('รังสีที่เห็น marker', 'Ray to a camera that sees the marker'), '#C2410C'], [TX('กล้องที่ไม่เห็น', 'Camera that does not see it'), '#9AA3AB']);
+  if (S.vox === 'weak') lg.push([TX('จุดอ่อน: 0 กล้อง', 'Weak spot: 0 cameras'), '#9A3412'], [TX('จุดอ่อน: 1 ถึง k−1 กล้อง', 'Weak spot: 1 to k−1 cameras'), '#E3A53B']);
+  if (S.adv && S.ancOn && S.brand === 'optitrack') lg.push([TX('anchor marker ที่แนะนำ (วงแหวน = ตัวที่เลือก)', 'Suggested anchor marker (ring = selected)'), '#ab1d79']);
+  if (S.adv) lg.push([TX('รังสีที่เห็น marker', 'Ray to a camera that sees the marker'), '#C2410C'], [TX('กล้องที่ไม่เห็น', 'Camera that does not see it'), '#9AA3AB']);
   $('legend').innerHTML = lg.map((g) => '<div><span class="sw" style="background:' + g[1] + '"></span>' + g[0] + '</div>').join('');
   const sl = $('slice'); sl.max = G.th.toFixed(2);
   const sliceZ = Math.min(G.th, Math.max(0, parseFloat(S.sliceZ) || 0));
@@ -944,10 +1321,13 @@ function render() {
   $('mkStale').hidden = sim.sig === sigOf(parse());
   const ancAvail = S.brand === 'optitrack';
   $('ancPanel').hidden = !ancAvail;
-  const anc = (ancAvail && S.ancOn) ? getAnchors(res, Pm, G, sigPx) : null;
+  const anc = (ancAvail && S.ancOn && S.adv) ? getAnchors(res, Pm, G, sigPx) : null;
   if (anc) renderAnchorUI(anc, res, Pm); else { $('ancCards').innerHTML = ''; $('ancTable').innerHTML = ''; $('ancNote').textContent = ''; $('ancSelRow').innerHTML = ''; $('ancDetail').textContent = ''; }
   res.anc = anc && !anc.none ? anc.set : null;
   if (res.anc) { const a = res.anc[Math.min(S.ancSel, res.anc.length - 1)]; res.ancOk = prepCams(res.cams, Pm).map((pc) => visCode(pc, Pm, a.x, a.y, a.z) === 0); }
+  lastDraw = { res, P, G, sliceZ, mk, ma, Pm };
+  if (S.mq.on) { mqSeq = mqRun(res, Pm); S.mq.f = Math.max(0, Math.min(mqSeq.nf - 1, S.mq.f | 0)); curMQ = mqFrameDraw(mqSeq, S.mq.f); } else { curMQ = null; mqStop(); }
+  renderMQUI(mqSeq, curMQ, Pm);
   renderStage(res, P, G, sliceZ, mk, ma);
   renderPlan(res, P, G, sliceZ, mk, ma);
   const rows = res.cams.map((c, i) => '<div class="tr"><span style="font-weight:600">' + (i + 1) + '</span><span>' + f2(c.x) + '</span><span>' + f2(c.y) + '</span><span>' + f2(c.z) + '</span><span>' + (((c.yaw * 180 / Math.PI) % 360 + 360) % 360).toFixed(0) + '</span><span>' + (c.pitch * 180 / Math.PI).toFixed(0) + '</span><span>' + (c.roll ? 90 : 0) + '</span></div>').join('');
@@ -1036,19 +1416,21 @@ function renderStage(res, P, G, sliceZ, mk, ma) {
   }
   // coverage point cloud
   let ptsHtml = '';
-  if (S.cov3d) {
+  if (S.vox !== 'off') {
     const step = Math.max(1, Math.ceil(Math.cbrt(G.n / 1800))), sz = Math.max(0.3, Math.min(G.cx, G.cy, G.cz) * step * 0.6 * kk).toFixed(3) + 'cqw';
     const rot = ' rotateZ(calc(var(--az) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)';
     let shown = 0, total = 0;
     for (let kz2 = 0; kz2 < G.nz; kz2 += step) for (let j = 0; j < G.ny; j += step) for (let i = 0; i < G.nx; i += step) {
       const idx = (kz2 * G.ny + j) * G.nx + i, c = res.cov[idx]; total++;
-      if (S.cov3dGap ? c >= P.k : c < P.k) continue;
-      const color = S.cov3dGap ? (c === 0 ? '#9A3412' : '#E3A53B') : cellColor(c, P.k);
+      if (S.vox === 'ok' ? c < P.k : S.vox === 'weak' ? c >= P.k : false) continue;
+      const color = S.vox === 'weak' ? (c === 0 ? '#9A3412' : '#E3A53B') : cellColor(c, P.k);
       ptsHtml += '<div class="e" style="width:' + sz + ';height:' + sz + ';opacity:.7;background:' + color + ';transform:' + T(G.xs[idx], G.ys[idx], G.zs[idx]) + rot + '"></div>'; shown++;
     }
     $('covInfo').hidden = false;
-    $('covInfo').textContent = TX((S.cov3dGap ? 'จุดบอด (เห็น < ' + P.k + ' กล้อง): ' : 'บริเวณที่เห็น ≥ ' + P.k + ' กล้อง: ') + shown + ' จุด จากตัวอย่าง ' + total + ' จุด (สุ่มทุก ' + step + ' voxel ต่อแกน) · ถ้าไม่มีจุดแสดงว่าไม่มีบริเวณนั้นเลย',
-      (S.cov3dGap ? 'Blind spots (seen by < ' + P.k + ' cameras): ' : 'Region seen by ≥ ' + P.k + ' cameras: ') + shown + ' points out of ' + total + ' sampled (every ' + step + ' voxel(s) per axis) · if no points are shown, that region does not exist');
+    const lbT = S.vox === 'weak' ? 'จุดอ่อน (เห็น < ' + P.k + ' กล้อง): ' : S.vox === 'ok' ? 'บริเวณที่เห็น ≥ ' + P.k + ' กล้อง: ' : 'voxel ทั้งหมด: ';
+    const lbE = S.vox === 'weak' ? 'Weak spots (seen by < ' + P.k + ' cameras): ' : S.vox === 'ok' ? 'Region seen by ≥ ' + P.k + ' cameras: ' : 'All voxels: ';
+    $('covInfo').textContent = TX(lbT + shown + ' จุด จากตัวอย่าง ' + total + ' จุด (สุ่มทุก ' + step + ' voxel ต่อแกน)' + (shown ? '' : ' · ไม่มีจุดในหมวดนี้เลย'),
+      lbE + shown + ' points out of ' + total + ' sampled (every ' + step + ' voxel(s) per axis)' + (shown ? '' : ' · none in this category'));
   } else $('covInfo').hidden = true;
   $('pts').innerHTML = ptsHtml;
   // lines + dots
@@ -1060,7 +1442,7 @@ function renderStage(res, P, G, sliceZ, mk, ma) {
   };
   const tH = Math.tan(P.hfov * Math.PI / 360), tV = Math.tan(P.vfov * Math.PI / 360), selIdx = Math.min(S.selected, res.cams.length - 1);
   let lines = '', dots = '';
-  if (S.showRays) ma.rows.forEach((r) => {
+  if (S.adv && S.showRays) ma.rows.forEach((r) => {
     const c = res.cams[r.i];
     lines += seg([c.x, c.y, c.z], [mk.x, mk.y, mk.z], r.code === 0 ? '#C2410C' : '#9AA3AB', r.code === 0 ? 1.6 : 1, r.code === 0 ? 'solid' : 'dashed');
   });
@@ -1079,8 +1461,8 @@ function renderStage(res, P, G, sliceZ, mk, ma) {
     dots += '<div class="dot" data-cam="' + idx + '" style="transform:' + T(c.x, c.y, c.z) + ' rotateZ(calc(var(--az) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%);'
       + (isSel ? 'background:' + ACC + ';box-shadow:0 0 0 3px ' + ACC : '') + '">' + (idx + 1) + '</div>';
   });
-  if (mk.z > 0.02) lines += '<div class="e" style="width:1px;height:' + cq(mk.z) + ';background:rgba(194,65,12,0.5);transform:' + T(mk.x, mk.y, mk.z) + ' rotateX(-90deg)"></div>';
-  dots += '<div class="dot" data-mk="1" title="' + TX('marker ทดสอบ', 'Test marker') + '" style="width:20px;height:20px;line-height:16px;background:#C2410C;transform:' + T(mk.x, mk.y, mk.z) + ' rotateZ(calc(var(--az) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">M</div>';
+  if (S.adv && mk.z > 0.02) lines += '<div class="e" style="width:1px;height:' + cq(mk.z) + ';background:rgba(194,65,12,0.5);transform:' + T(mk.x, mk.y, mk.z) + ' rotateX(-90deg)"></div>';
+  if (S.adv) dots += '<div class="dot" data-mk="1" title="' + TX('marker ทดสอบ', 'Test marker') + '" style="width:20px;height:20px;line-height:16px;background:#C2410C;transform:' + T(mk.x, mk.y, mk.z) + ' rotateZ(calc(var(--az) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">M</div>';
   if (res.anc && S.ancRays) {
     const a = res.anc[Math.min(S.ancSel, res.anc.length - 1)], pcs = prepCams(res.cams, P);
     pcs.forEach((pc, i) => { const ok = res.ancOk[i]; lines += seg([pc.x, pc.y, pc.z], [a.x, a.y, a.z], ok ? '#ab1d79' : '#9AA3AB', ok ? 1.6 : 1, ok ? 'solid' : 'dashed'); });
@@ -1090,6 +1472,13 @@ function renderStage(res, P, G, sliceZ, mk, ma) {
     lines += '<div class="e" style="width:1px;height:' + cq(a.z) + ';background:rgba(171,29,121,0.45);transform:' + T(a.x, a.y, a.z) + ' rotateX(-90deg)"></div>';
     dots += '<div class="dot" data-anc="' + i + '" title="' + TX('anchor marker ที่แนะนำ', 'Suggested anchor marker') + ' A' + (i + 1) + '" style="width:22px;height:22px;line-height:18px;background:#ab1d79;' + (sel ? 'box-shadow:0 0 0 3px #ef94ca;' : '') + 'transform:' + T(a.x, a.y, a.z) + ' rotateZ(calc(var(--az) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">A' + (i + 1) + '</div>';
   });
+  if (curMQ) {
+    const ppm = kk * $('stage').getBoundingClientRect().width / 100, bb = ' rotateZ(calc(var(--az) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)';
+    let bd = '';
+    curMQ.draw.forEach((d) => { const px = Math.max(3, d.d * ppm).toFixed(1); bd += '<div class="e" style="width:' + px + 'px;height:' + px + 'px;border-radius:50%;background:rgba(98,88,120,0.30);transform:' + T(d.p[0], d.p[1], d.p[2]) + bb + '"></div>'; });
+    curMQ.markers.forEach((m) => { bd += '<div class="e" title="' + m.n + ': ' + m.nU + '/' + m.nF + '" style="width:9px;height:9px;border-radius:50%;background:' + MQC[m.st] + ';border:1.5px solid #fff;box-sizing:border-box;transform:' + T(m.w[0], m.w[1], m.w[2]) + bb + '"></div>'; });
+    dots = bd + dots;
+  }
   $('lines').innerHTML = lines; $('dots').innerHTML = dots;
 }
 
@@ -1110,7 +1499,7 @@ function renderPlan(res, P, G, sliceZ, mk, ma) {
     ctx.beginPath(); ctx.moveTo(c.x * s, c.y * s); ctx.arc(c.x * s, c.y * s, wr, c.yaw - span / 2, c.yaw + span / 2); ctx.closePath();
     ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill();
   });
-  if (S.showRays) ma.rows.forEach((r) => {
+  if (S.adv && S.showRays) ma.rows.forEach((r) => {
     const c = res.cams[r.i];
     ctx.beginPath(); ctx.moveTo(c.x * s, c.y * s); ctx.lineTo(mk.x * s, mk.y * s);
     ctx.setLineDash(r.code === 0 ? [] : [5, 4]); ctx.lineWidth = r.code === 0 ? 1.8 : 1; ctx.strokeStyle = r.code === 0 ? '#C2410C' : 'rgba(90,100,112,0.6)'; ctx.stroke();
@@ -1132,9 +1521,20 @@ function renderPlan(res, P, G, sliceZ, mk, ma) {
     if (sel) { ctx.beginPath(); ctx.arc(a.x * s, a.y * s, 14, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = '#ef94ca'; ctx.stroke(); }
     ctx.fillStyle = '#fff'; ctx.font = '600 10px IBM Plex Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('A' + (i + 1), a.x * s, a.y * s + 0.5);
   });
+  if (curMQ) {
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(98,88,120,0.35)'; ctx.fillStyle = 'rgba(98,88,120,0.35)';
+    curMQ.caps.forEach((c) => { ctx.beginPath(); ctx.moveTo(c.a[0] * s, c.a[1] * s); ctx.lineTo(c.b[0] * s, c.b[1] * s); ctx.lineWidth = Math.max(2, 2 * c.r * s); ctx.stroke(); });
+    curMQ.ells.forEach((e) => { ctx.beginPath(); ctx.ellipse(e.c[0] * s, e.c[1] * s, Math.max(2, e.sx * s), Math.max(2, e.sy * s), curMQ.yaw, 0, 2 * Math.PI); ctx.fill(); });
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(curMQ.bx * s, curMQ.by * s); ctx.lineTo((curMQ.bx + 0.45 * Math.cos(curMQ.yaw)) * s, (curMQ.by + 0.45 * Math.sin(curMQ.yaw)) * s); ctx.lineWidth = 2; ctx.strokeStyle = '#4d2994'; ctx.stroke();
+    if (curMQ.path) { ctx.save(); ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(curMQ.path.a[0] * s, curMQ.path.a[1] * s); ctx.lineTo(curMQ.path.b[0] * s, curMQ.path.b[1] * s); ctx.lineWidth = 1.5; ctx.strokeStyle = '#4d2994'; ctx.stroke(); ctx.restore(); }
+    curMQ.markers.forEach((m) => { ctx.beginPath(); ctx.arc(m.w[0] * s, m.w[1] * s, 4.5, 0, 2 * Math.PI); ctx.fillStyle = MQC[m.st]; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#fff'; ctx.stroke(); });
+  }
+  if (S.adv) {
   ctx.beginPath(); ctx.arc(mk.x * s, mk.y * s, 9, 0, 2 * Math.PI); ctx.fillStyle = '#C2410C'; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.font = '600 11px IBM Plex Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('M', mk.x * s, mk.y * s + 0.5);
+  }
 }
 
 /* ======================= 3D interaction ======================= */
@@ -1180,6 +1580,47 @@ function processMove() {
   }
 }
 
+/* ======================= presets + shareable link ======================= */
+const PRESETS = {
+  gait: { inW: '10', inL: '5', inH: '3', inCapH: '2', inN: '12', inTiers: '1' },
+  sports: { inW: '12', inL: '8', inH: '4', inCapH: '2.5', inN: '16', inTiers: '2' },
+  studio: { inW: '5', inL: '4', inH: '3', inCapH: '2', inN: '8', inTiers: '1' },
+  robot: { inW: '8', inL: '6', inH: '4', inCapH: '3', inN: '12', inTiers: '2' }
+};
+function syncPresets() {
+  document.querySelectorAll('#presets button').forEach((b) => {
+    const p = PRESETS[b.dataset.preset];
+    b.classList.toggle('on', !!p && Object.keys(p).every((k) => String(S[k]).trim() === p[k]));
+  });
+}
+const URLK = { w: 'inW', l: 'inL', h: 'inH', ch: 'inCapH', mg: 'inMargin', n: 'inN', k: 'inK', rg: 'inRange', chf: 'cHF', cvf: 'cVF', chr: 'cHR', cvr: 'cVR', tr: 'inTiers', zh: 'inZHigh', zl: 'inZLow', mk: 'inMk', mp: 'inMinPx', sg: 'inSig', ed: 'inEdge', an: 'inAncN', am: 'inAncMin', ac: 'inAncClr' };
+function stateToQuery() {
+  const q = new URLSearchParams();
+  Object.keys(URLK).forEach((k) => { const v = String(S[URLK[k]]).trim(); if (v !== '') q.set(k, v); });
+  q.set('br', S.brand); q.set('md', S.model); q.set('ln', String(S.lens)); q.set('mt', S.marker); q.set('pm', S.pixMode);
+  q.set('up', S.usePix !== false ? '1' : '0'); q.set('st', S.stagger !== false ? '1' : '0'); q.set('wo', S.wallOnly ? '1' : '0');
+  q.set('adv', S.adv ? '1' : '0'); q.set('lang', S.lang);
+  q.set('mq', S.mq.on ? '1' : '0'); q.set('mqp', S.mq.pose); q.set('mqm', S.mq.mode); q.set('mqj', S.mq.jh); q.set('mqh', S.mq.h); q.set('mqa', S.mq.yaw); if (S.mq.x !== '') q.set('mqx', S.mq.x); if (S.mq.y !== '') q.set('mqy', S.mq.y);
+  return q.toString();
+}
+function applyQuery(str) {
+  const q = new URLSearchParams(str); if (![...q.keys()].length) return;
+  Object.keys(URLK).forEach((k) => { const v = q.get(k); if (v !== null && /^[0-9.,]{1,8}$/.test(v)) S[URLK[k]] = v; });
+  const br = BRANDS.find((b) => b.key === q.get('br'));
+  if (br) { S.brand = br.key; const m = br.models.find((x) => x.key === q.get('md')); S.model = (m || br.models[0]).key; const ln = parseInt(q.get('ln'), 10); const mm = m || br.models[0]; S.lens = ln >= 0 && ln < mm.lenses.length ? ln : 0; }
+  if (q.get('mt') === 'passive' || q.get('mt') === 'active') S.marker = q.get('mt');
+  if (q.get('pm') === 'cal' || q.get('pm') === 'geo') S.pixMode = q.get('pm');
+  if (q.get('up') === '0' || q.get('up') === '1') S.usePix = q.get('up') === '1';
+  if (q.get('st') === '0' || q.get('st') === '1') S.stagger = q.get('st') === '1';
+  if (q.get('wo') === '0' || q.get('wo') === '1') S.wallOnly = q.get('wo') === '1';
+  if (q.get('adv') === '0' || q.get('adv') === '1') S.adv = q.get('adv') === '1';
+  if (q.get('lang') === 'en' || q.get('lang') === 'th') S.lang = q.get('lang');
+  if (q.get('mq') === '0' || q.get('mq') === '1') S.mq.on = q.get('mq') === '1';
+  if (q.get('mqp') === 'A' || q.get('mqp') === 'T') S.mq.pose = q.get('mqp');
+  if (['static', 'cmj', 'walk'].includes(q.get('mqm'))) S.mq.mode = q.get('mqm');
+  [['mqh', 'h'], ['mqa', 'yaw'], ['mqx', 'x'], ['mqy', 'y'], ['mqj', 'jh']].forEach((a) => { const v = q.get(a[0]); if (v !== null && /^[0-9.]{1,6}$/.test(v)) S.mq[a[1]] = v; });
+}
+
 /* ======================= wiring ======================= */
 function captureStatic() { document.querySelectorAll('[data-en]').forEach((el) => { if (el.dataset.th === undefined) el.dataset.th = el.textContent; }); }
 function applyLang() {
@@ -1187,13 +1628,35 @@ function applyLang() {
   document.querySelectorAll('[data-en]').forEach((el) => { el.textContent = S.lang === 'en' ? el.dataset.en : el.dataset.th; });
   document.title = 'Prima Motion Capture Volume Planner';
   const md = document.querySelector('meta[name=description]');
-  if (md) md.content = TX('Prima Motion Capture Volume Planner — เครื่องมือฟรีแบบ open source จากบริษัท พริมา โมชั่น จำกัด สำหรับช่วยวางแผนตำแหน่งกล้อง optical motion capture (OptiTrack, Qualisys, Vicon) ยินดีให้คำปรึกษาเพิ่มเติมสำหรับโครงการจริงที่ hello@primamotion.tech', 'Prima Motion Capture Volume Planner — a free, open-source tool from Prima Motion Co., Ltd. for planning optical motion capture camera placement (OptiTrack, Qualisys, Vicon). For advice on a real project, contact hello@primamotion.tech');
+  if (md) md.content = TX('Prima Motion Capture Volume Planner — เครื่องมือฟรีแบบ open source จากบริษัท พริมา โมชั่น จำกัด สำหรับช่วยวางแผนตำแหน่งกล้อง optical motion capture (OptiTrack) ยินดีให้คำปรึกษาเพิ่มเติมสำหรับโครงการจริงที่ hello@primamotion.tech', 'Prima Motion Capture Volume Planner — a free, open-source tool from Prima Motion Co., Ltd. for planning optical motion capture camera placement (OptiTrack). For advice on a real project, contact hello@primamotion.tech');
   $('lang').value = S.lang;
   selKey = '';
   updateSpec(); updateRunUI();
   if (sim) render();
 }
+const STEP = { inW: 0.5, inL: 0.5, inH: 0.5, inCapH: 0.1, inMargin: 0.1, inEdge: 0.1, cHF: 1, cVF: 1, cHR: 1, cVR: 1, inN: 1, inK: 1, inRange: 1, inMk: 1, inMinPx: 1, inZHigh: 0.1, inZLow: 0.1, inSig: 0.1, inAncN: 1, inAncMin: 1, inAncClr: 0.1 };
+function addSteppers() {
+  document.querySelectorAll('input[data-k]').forEach((el) => {
+    const st = STEP[el.id]; if (!st || el.parentNode.classList.contains('stp')) return;
+    const w = document.createElement('div'); w.className = 'stp'; el.parentNode.insertBefore(w, el); w.appendChild(el);
+    const dec = st < 1 ? 1 : 0;
+    const bump = (d) => {
+      const v = parseFloat(String(el.value).replace(',', '.')), b = isFinite(v) ? v : 0;
+      el.value = Math.max(0, Math.round((b + d * st) / st) * st).toFixed(dec).replace(/\.0+$/, '');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    [['dn', '\u2212', -1, 'decrease'], ['up', '+', 1, 'increase']].forEach((a) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sb ' + a[0]; b.textContent = a[1]; b.tabIndex = -1; b.setAttribute('aria-label', a[3]);
+      let t = null, iv = null; const stop = () => { clearTimeout(t); clearInterval(iv); };
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); bump(a[2]); t = setTimeout(() => { iv = setInterval(() => bump(a[2]), 90); }, 450); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, stop));
+      w.appendChild(b);
+    });
+    el.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp') { e.preventDefault(); bump(1); } else if (e.key === 'ArrowDown') { e.preventDefault(); bump(-1); } });
+  });
+}
 function wire() {
+  addSteppers();
   captureStatic();
   $('lang').addEventListener('change', (e) => { S.lang = e.target.value === 'en' ? 'en' : 'th'; try { localStorage.setItem('pm_lang', S.lang); } catch (err) { /* ignore */ } applyLang(); });
   document.querySelectorAll('input[data-k]').forEach((el) => el.addEventListener('input', () => { S[el.dataset.k] = el.value; updateSpec(); if (el.dataset.live && sim) render(); }));
@@ -1207,10 +1670,45 @@ function wire() {
   $('pixMode').addEventListener('change', (e) => { S.pixMode = e.target.value; updateSpec(); if (sim) render(); });
   $('usePix').addEventListener('change', (e) => { S.usePix = e.target.checked; updateSpec(); if (sim) render(); });
   $('mkPanel').addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.mksl; if (k && sim) setMk({ [k]: parseFloat(e.target.value) }); });
-  const planPt = (e) => { const r = $('plan').getBoundingClientRect(); setMk({ x: (e.clientX - r.left) / r.width * sim.P.W, y: (e.clientY - r.top) / r.height * sim.P.L }); };
-  $('plan').addEventListener('pointerdown', (e) => { if (!sim || (e.pointerType === 'mouse' && e.button !== 0)) return; planPt(e); });
-  $('plan').addEventListener('pointermove', (e) => { if (sim && e.pointerType === 'mouse' && e.buttons === 1) planPt(e); });
+  const planPt = (e) => { const r = $('plan').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * sim.P.W, y = (e.clientY - r.top) / r.height * sim.P.L; if (S.mq.on) { S.mq.x = f2(Math.min(sim.P.W, Math.max(0, x))); S.mq.y = f2(Math.min(sim.P.L, Math.max(0, y))); render(); } else setMk({ x, y }); };
+  $('plan').addEventListener('pointerdown', (e) => { if (!sim || !(S.adv || S.mq.on) || (e.pointerType === 'mouse' && e.button !== 0)) return; planPt(e); });
+  $('plan').addEventListener('pointermove', (e) => { if (sim && (S.adv || S.mq.on) && e.pointerType === 'mouse' && e.buttons === 1) planPt(e); });
   $('ancOn').addEventListener('change', (e) => { S.ancOn = e.target.checked; if (sim) render(); });
+  $('advMode').addEventListener('change', (e) => { S.adv = e.target.checked; document.body.classList.toggle('adv-on', S.adv); try { localStorage.setItem('pm_adv', S.adv ? '1' : '0'); } catch (err) { /* ignore */ } if (sim) render(); });
+  $('presets').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-preset]'); if (!b || !PRESETS[b.dataset.preset]) return;
+    Object.assign(S, PRESETS[b.dataset.preset], { inZHigh: '', mk: null, selected: 0 });
+    syncInputs(); updateSpec(); run();
+  });
+  $('copyLink').addEventListener('click', () => {
+    const url = location.href.split(/[?#]/)[0] + '?' + stateToQuery(), box = $('linkBox');
+    $('linkMsg').hidden = false; box.value = url; box.focus(); box.select();
+    $('linkTxt').textContent = TX('คัดลอกลิงก์ไม่สำเร็จอัตโนมัติ กดคัดลอกจากช่องด้านล่าง', 'Could not copy automatically; copy the link below');
+    try { navigator.clipboard.writeText(url).then(() => { $('linkTxt').textContent = TX('คัดลอกลิงก์แล้ว (ผลที่ปรับด้วยมืออาจไม่ถูกบันทึกในลิงก์)', 'Link copied (manual camera edits are not stored in the link)'); }, () => {}); } catch (err) { /* keep fallback text */ }
+  });
+  $('pinA').addEventListener('click', () => { if (curM) { pinA = Object.assign({}, curM); renderAB(); } });
+  $('pinB').addEventListener('click', () => { if (curM) { pinB = Object.assign({}, curM); renderAB(); } });
+  $('swapAB').addEventListener('click', () => { const t = pinA; pinA = pinB; pinB = t; renderAB(); });
+  $('clearAB').addEventListener('click', () => { pinA = pinB = null; renderAB(); });
+  $('mqOn').addEventListener('change', (e) => { S.mq.on = e.target.checked; if (!S.mq.on) mqStop(); if (sim) render(); });
+  $('mqMode').addEventListener('change', (e) => { mqStop(); S.mq.mode = e.target.value; S.mq.f = 0; if (sim) render(); });
+  $('mq-f').addEventListener('input', (e) => { mqStop(); S.mq.f = parseInt(e.target.value, 10) || 0; mqRedraw(); });
+  $('mqPlay').addEventListener('click', () => { if (mqTimer) { mqStop(); return; } if (!mqSeq || mqSeq.nf < 2) return; $('mqPlay').textContent = TX('หยุด', 'Pause'); mqTimer = setInterval(() => { S.mq.f = (S.mq.f + 1) % mqSeq.nf; $('mq-f').value = S.mq.f; mqRedraw(); }, 1000 / MQ_FPS); });
+  $('mqChart').addEventListener('click', (e) => { if (!mqSeq || mqSeq.nf < 2) return; mqStop(); const r = e.currentTarget.getBoundingClientRect(); S.mq.f = Math.max(0, Math.min(mqSeq.nf - 1, Math.round(((e.clientX - r.left - 6) / (r.width - 12)) * (mqSeq.nf - 1)))); mqRedraw(); });
+  $('mqPose').addEventListener('change', (e) => { S.mq.pose = e.target.value === 'T' ? 'T' : 'A'; if (sim) render(); });
+  $('mqPanel').addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.mq; if (k && sim) { S.mq[k] = e.target.value; if (k === 'jh' || k === 'h') S.mq.f = 0; render(); } });
+  $('pmOn').addEventListener('change', (e) => {
+    if (e.target.checked) { $('pmForm').hidden = false; $('pmMsg').textContent = ''; $('pmPass').value = ''; $('pmPass').focus(); }
+    else { $('pmForm').hidden = true; $('pmMsg').textContent = ''; pmRemove(); applyLang(); syncInputs(); updateSpec(); run(); }
+  });
+  const pmTry = async () => {
+    try {
+      const key = await pmKeyFromPass($('pmPass').value), d = pmValid(await pmDecrypt(key));
+      pmApply(d); try { localStorage.setItem('pm_key', b64e(new Uint8Array(await crypto.subtle.exportKey('raw', key)))); } catch (e) {}
+      $('pmForm').hidden = true; $('pmMsg').textContent = 'Prima Motion Mode: ON'; applyLang(); syncInputs(); updateSpec();
+    } catch (e) { $('pmMsg').textContent = e && e.message === 'nofile' ? TX('ไม่พบไฟล์ข้อมูล', 'Data file not found') : TX('รหัสไม่ถูกต้อง', 'Incorrect'); $('pmPass').value = ''; }
+  };
+  $('pmGo').addEventListener('click', pmTry); $('pmPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') pmTry(); });
   $('run').addEventListener('click', run);
   $('slice').addEventListener('input', (e) => { S.sliceZ = e.target.value; render(); });
   $('selPanel').addEventListener('input', (e) => {
@@ -1222,10 +1720,10 @@ function wire() {
     const act = b.dataset.act, v = b.dataset.v;
     if (act === 'view') { if (v === 'man') { if (!ensureManual()) return; } S.view = v; render(); }
     else if (act === 'mode') { S.dragMode = v; render(); }
-    else if (act === 'cov3d') { S.cov3d = !S.cov3d; render(); }
+    else if (act === 'vox') { S.vox = v; render(); }
     else if (act === 'slicetog') { S.showSlice = !S.showSlice; render(); }
-    else if (act === 'gap') { S.cov3dGap = !S.cov3dGap; render(); }
     else if (act === 'slicemode') { S.sliceMode = S.sliceMode === 'err' ? 'cov' : 'err'; render(); }
+    else if (act === 'mqcenter') { S.mq.x = ''; S.mq.y = ''; render(); }
     else if (act === 'mkreset') { S.mk = null; render(); }
     else if (act === 'rays') { S.showRays = !S.showRays; render(); }
     else if (act === 'anc') { S.ancSel = parseInt(v, 10) || 0; render(); }
@@ -1257,6 +1755,18 @@ function wire() {
 }
 
 /* ======================= boot ======================= */
+try { applyQuery(location.search); } catch (e) { /* ignore bad link */ }
+(async () => {
+  let kb = null; try { kb = localStorage.getItem('pm_key'); } catch (e) {}
+  if (!kb) return;
+  try {
+    const key = await crypto.subtle.importKey('raw', b64d(kb), 'AES-GCM', true, ['decrypt']), d = pmValid(await pmDecrypt(key));
+    pmApply(d); $('pmOn').checked = true; $('pmMsg').textContent = 'Prima Motion Mode: ON';
+    try { applyQuery(location.search); } catch (e) {}
+    applyLang(); syncInputs(); updateSpec(); run();
+  } catch (e) { try { localStorage.removeItem('pm_key'); } catch (x) {} }
+})();
+document.body.classList.toggle('adv-on', !!S.adv);
 wire(); syncInputs(); applyLang(); run();
 </script>
 </body>

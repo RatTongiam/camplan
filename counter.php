@@ -1,7 +1,7 @@
 <?php
 // CamPlan public usage counter.
 // GET  -> {"count": N, "since": "YYYY-MM-DD"}
-// POST -> adds 1 (one per IP every 15 s, at most 100 per IP per day) and returns the new count.
+// POST -> adds 1 (one per IP every 5 s, at most 300 per IP per day) and returns the new count.
 // No personal data is kept: IPs are stored only as salted hashes for rate limiting and dropped after one day.
 
 header('Content-Type: application/json; charset=utf-8');
@@ -9,8 +9,8 @@ header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
 const SINCE = '2026-11-29';
-const MIN_GAP = 15;      // seconds between counts from one IP
-const DAY_CAP = 100;     // counts per IP per day
+const MIN_GAP = 5;       // seconds between counts from one IP
+const DAY_CAP = 300;     // counts per IP per day (offices may share one IP)
 
 $dir = dirname(__DIR__) . '/camplan-data';
 if (!is_dir($dir) && !@mkdir($dir, 0700, true)) {

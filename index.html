@@ -168,6 +168,13 @@ select:disabled,input:disabled{background:#f2f2f7;color:var(--muted)}
 .tb-icon.on,.seg .btn.ib.on,.seg .btn.ib.on:hover:not(:disabled){background:#fff;color:var(--acc);box-shadow:0 1px 2px rgba(0,0,0,0.1)}
 .seg .btn.ib:disabled{opacity:.35}
 .tb-seg .btn.ib{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.cmp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cmp-in{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}.cmp-in input{width:150px}
+.run-sm{background:var(--acc);border-color:var(--acc);color:#fff}.run-sm:hover{background:var(--acc-hover)}.run-sm:disabled{opacity:.55;cursor:default}
+#cmpView{margin-left:auto}
+.cmp-t{width:100%;border-collapse:collapse;font-size:13px}.cmp-t th{font-weight:600;font-size:12px;color:var(--muted);text-align:right;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:bottom}.cmp-t th:first-child,.cmp-t td:first-child{text-align:left}
+.cmp-t td{font-family:var(--mono);text-align:right;padding:9px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}.cmp-t td small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.cmp-t td.n{font-weight:600}.cmp-t tr.cur td{background:var(--acc-soft)}.cmp-t td:last-child{font-family:'IBM Plex Sans Thai',-apple-system,BlinkMacSystemFont,system-ui,sans-serif}.cmp-t .btn{min-height:28px;padding:0 10px;font-size:12px;font-family:inherit}
+.cmp-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}.cmp-ch{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.cmp-ch h3{margin:0 0 2px;font-size:12.5px;font-weight:600;color:var(--ink)}.cmp-ch .sub{font-size:11px;color:var(--muted);margin-bottom:6px;min-height:2.7em}.cmp-ch svg{width:100%;height:auto;display:block}
 .usage[hidden]{display:none}.usage{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);white-space:nowrap;cursor:default}.usage b{color:var(--ink,inherit);font-variant-numeric:tabular-nums}.usage-ic svg{width:15px;height:15px;display:block}.usage-ic{color:var(--acc)}.usage-lb:empty{display:none}@media(max-width:900px){.usage-lb{display:none}}
 .tgl{position:relative}.tgl input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
 .tgl:has(input:checked){background:var(--acc);color:#fff}
@@ -381,7 +388,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <button type="button" class="tb-icon ws-tab on" data-tab="overview" data-icon="layout" data-tip-th="ผลลัพธ์และกล้องแต่ละตัว" data-tip-en="Results and individual cameras"></button>
 <button type="button" class="tb-icon ws-tab" data-tab="occlusion" data-icon="person" data-tip-th="ทดสอบการบดบังด้วยหุ่นคน (39 จุด)" data-tip-en="Person occlusion test (39 markers)"></button>
 <button type="button" class="tb-icon ws-tab adv" data-tab="marker" data-icon="crosshair" data-tip-th="ทดสอบ marker และ anchor" data-tip-en="Marker and anchor test"></button>
-<button type="button" class="tb-icon ws-tab" data-tab="compare" data-icon="table" data-tip-th="เทียบ A/B และตารางตำแหน่งกล้อง" data-tip-en="Compare A/B and camera table"></button>
+<button type="button" class="tb-icon ws-tab" data-tab="compare" data-icon="table" data-tip-th="เทียบจำนวนกล้อง, เทียบ A/B และตารางตำแหน่งกล้อง" data-tip-en="Compare camera counts, A/B and camera table"></button>
 </div>
 </div>
 <div class="tb-right">
@@ -497,6 +504,20 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="tbl"><div id="ancTable" style="min-width:700px"></div></div>
 <div class="mono-box" id="ancDetail" style="font-size:12px"></div>
 <div class="note" id="ancNote"></div>
+</div>
+
+<!-- TAB: COMPARE CAMERA COUNTS -->
+<div class="panel" id="cmpPanel" hidden>
+<div class="hrow"><h2 data-en="Compare camera counts">เทียบจำนวนกล้อง</h2><span class="info" tabindex="0" data-tip-th="ใช้ห้องและการตั้งค่าเดิมทุกอย่าง เปลี่ยนเฉพาะจำนวนกล้อง แต่ละจำนวนถูกจัดตำแหน่งด้วย optimizer ตัวเดียวกับปุ่มคำนวณ ผลจึงตรงกับการกดคำนวณทีละจำนวน" data-tip-en="Same room and settings, only the camera count changes. Each count is placed by the same optimizer as the Optimise button, so results match running each count on its own.">i</span></div>
+<div class="cmp-bar">
+<label class="cmp-in"><span data-en="Camera counts">จำนวนกล้อง</span><input type="text" id="cmpNs" value="6, 8, 10" inputmode="numeric" aria-label="Camera counts"></label>
+<button class="btn run-sm" id="cmpGo" data-en="Compare">เทียบ</button>
+<div class="seg" id="cmpView"></div>
+</div>
+<div class="bar" id="cmpBar" hidden><div id="cmpProg"></div></div>
+<div class="note" id="cmpMsg"></div>
+<div id="cmpOut"></div>
+<div class="note" id="cmpFoot" hidden></div>
 </div>
 
 <!-- TAB: COMPARE A/B & CAMERA TABLE -->
@@ -1172,30 +1193,37 @@ function run() {
     S.running = false; S.progress = 1; updateRunUI(); render();
     if (sim.user) countPlan(sim.sig);
   };
-  // Simulated annealing; in wall-only mode it starts from the best symmetric wall template (p0 = progress already used)
+  optimize(P, G, sig, { alive: () => id === runId, prog: (f) => { S.progress = f; updateRunUI(); }, done: finish, onTimer: (t) => { timer = t; } });
+}
+// Camera-placement optimizer shared by the main run and the camera-count comparison.
+// Simulated annealing; in wall-only mode it starts from the best symmetric wall template (p0 = progress already used).
+// Deterministic for a given sig, so the comparison gives exactly the same layout as a single run with the same inputs.
+function optimize(P, G, sig, h) {
+  const sched = (fn) => { const t = setTimeout(fn, 0); if (h.onTimer) h.onTimer(t); };
+  const baseCams = baselineCams(P);
   const anneal = (seed, p0) => {
     const st = makeState(P, G, seed.map((c) => Object.assign({}, c)));
     st.bestScore = st.score; st.bestCams = st.cams.map((c) => Object.assign({}, c));
     const total = 700 * P.N + 6000, T0 = G.n * 0.0025 * (p0 ? 0.3 : 1), T1 = G.n * 0.00008, rnd = rng(20261022 + hashStr(sig));
     let it = 0, chunks = 0;
     const step = () => {
-      if (id !== runId) return;
+      if (!h.alive()) return;
       const end = Math.min(total, it + 250);
       for (; it < end; it++) { const f = it / total; annealStep(st, P, G, f, T0 * Math.pow(T1 / T0, f), rnd); }
       chunks++;
       if (it < total) {
-        if (chunks % 4 === 0) { S.progress = p0 + (1 - p0) * it / total; updateRunUI(); }
-        timer = setTimeout(step, 0);
-      } else finish(st.bestCams);
+        if (chunks % 4 === 0) h.prog(p0 + (1 - p0) * it / total);
+        sched(step);
+      } else h.done(st.bestCams);
     };
-    timer = setTimeout(step, 0);
+    sched(step);
   };
   if (!(P.wallOnly && P.N >= 4)) { anneal(baseCams, 0); return; }
   const { cfgs } = symWallSearch(P, G);
   const baseSt = makeState(P, G, baseCams);
   let bestScore = baseSt.score + 0.85 * G.n * trueOccScore(baseSt), bestCams = baseCams, idx = 0;
   const stepSym = () => {
-    if (id !== runId) return;
+    if (!h.alive()) return;
     const end = Math.min(cfgs.length, idx + 12);
     for (; idx < end; idx++) {
       const cams = buildSymWallCams(P, cfgs[idx]);
@@ -1209,10 +1237,97 @@ function run() {
       const tot = st.score + 0.85 * G.n * trueOccScore(st);
       if (tot > bestScore) { bestScore = tot; bestCams = cams; }
     }
-    if (idx < cfgs.length) { S.progress = 0.3 * idx / cfgs.length; updateRunUI(); timer = setTimeout(stepSym, 0); }
+    if (idx < cfgs.length) { h.prog(0.3 * idx / cfgs.length); sched(stepSym); }
     else anneal(bestCams, 0.3);
   };
-  timer = setTimeout(stepSym, 0);
+  sched(stepSym);
+}
+/* ======================= camera-count comparison ======================= */
+let cmp = null, cmpId = 0, cmpTimer = null;
+S.cmpView = 'table';
+function parseWithN(n) { const keep = S.inN; S.inN = String(n); const P = parse(); S.inN = keep; return P; }
+function cmpKey(P) { return sigOf(Object.assign({}, P, { N: 0, k: 0, tiers: 0 })) + '|' + S.inK + '|' + S.inTiers + '|' + S.inSig; }
+function cmpParseNs() {
+  const ns = String($('cmpNs').value).split(/[^0-9]+/).filter(Boolean).map(Number).filter((n) => n >= 2 && n <= 64);
+  return [...new Set(ns)].sort((a, b) => a - b).slice(0, 5);
+}
+// Lost markers for a person standing at the centre in A-pose (same model as the occlusion tab), without touching the tab's own state.
+function cmpPerson(res, Pm) {
+  const keepMq = S.mq, keepSeq = mqSeq, keepKey = mqKey;
+  S.mq = Object.assign({}, keepMq, { mode: 'static', pose: 'A', h: '1.70', yaw: 0, x: '', y: '' });
+  const q = mqRun(res, Pm), out = { ok: q.stats.okTot, lost: q.stats.lostTot, n: q.nm };
+  S.mq = keepMq; mqSeq = keepSeq; mqKey = keepKey;
+  return out;
+}
+function cmpRun() {
+  const ns = cmpParseNs();
+  if (ns.length < 2) { $('cmpMsg').textContent = TX('ใส่จำนวนกล้องอย่างน้อย 2 ค่า ระหว่าง 2 ถึง 64 เช่น 6, 8, 10', 'Enter at least 2 camera counts between 2 and 64, e.g. 6, 8, 10'); return; }
+  $('cmpNs').value = ns.join(', ');
+  const id = ++cmpId, P0 = parse(), sigPx = num(S.inSig, 0.1, 0.005, 5);
+  if (cmpTimer) clearTimeout(cmpTimer);
+  cmp = { ns, rows: [], key: cmpKey(P0), sigPx, running: true, P0 };
+  $('cmpBar').hidden = false; $('cmpProg').style.width = '0%'; cmpRender();
+  let i = 0;
+  const next = () => {
+    if (id !== cmpId) return;
+    if (i >= ns.length) { cmp.running = false; $('cmpBar').hidden = true; cmpRender(); return; }
+    const N = ns[i], P = parseWithN(N), G = makeGrid(P), sig = sigOf(P);
+    optimize(P, G, sig, {
+      alive: () => id === cmpId,
+      prog: (f) => { $('cmpProg').style.width = Math.round((i + f) / ns.length * 100) + '%'; },
+      onTimer: (t) => { cmpTimer = t; },
+      done: (cams) => {
+        const res = summarize(makeState(P, G, cams), P, G), es = errStats(res, P, G), Pm = livePix(P);
+        cmp.rows.push({ N, k: P.k, sig, volK: res.volK, fracK: res.fracK * 100, volTotal: res.volTotal,
+          mean: res.mean, err: es.n ? es.mean * sigPx * 1000 : null, p95: es.n ? es.p95 * sigPx * 1000 : null, person: cmpPerson(res, Pm) });
+        i++; cmpRender(); cmpTimer = setTimeout(next, 0);
+      }
+    });
+  };
+  next();
+}
+function cmpRender() {
+  const go = $('cmpGo'); go.disabled = !!(cmp && cmp.running);
+  go.textContent = cmp && cmp.running ? TX('กำลังเทียบ…', 'Comparing…') : TX('เทียบ', 'Compare');
+  $('cmpView').innerHTML = ib('cmpview', 'table', 'table', 'แสดงเป็นตาราง', 'Show as table', S.cmpView !== 'chart') + ib('cmpview', 'chart', 'bars', 'แสดงเป็นกราฟ', 'Show as charts', S.cmpView === 'chart');
+  const out = $('cmpOut'), foot = $('cmpFoot');
+  if (!cmp) { $('cmpMsg').textContent = TX('ใส่จำนวนกล้องที่ต้องการเทียบ (2–5 ค่า) แล้วกดเทียบ', 'Enter the camera counts to compare (2–5 values) and press Compare'); out.innerHTML = ''; foot.hidden = true; return; }
+  const P0 = parse(), stale = cmpKey(P0) !== cmp.key;
+  const r0 = cmp.rows[0], k = cmp.P0.k;
+  $('cmpMsg').textContent = (stale ? TX('ค่าห้องหรือการตั้งค่าเปลี่ยนแล้ว ผลด้านล่างเป็นของค่าเดิม กดเทียบอีกครั้งเพื่ออัปเดต · ', 'Room or settings changed; the results below are for the previous inputs. Press Compare again to update · ') : '')
+    + TX('ห้อง ', 'Room ') + f1(cmp.P0.W) + '×' + f1(cmp.P0.L) + '×' + f1(cmp.P0.H) + ' m · ' + tt(cmp.P0.model.name) + ' · ' + TX('เกณฑ์ ', 'threshold ') + k + TX(' กล้อง', ' cameras')
+    + (cmp.running ? TX(' · คำนวณแล้ว ', ' · done ') + cmp.rows.length + '/' + cmp.ns.length : '');
+  if (!cmp.rows.length) { out.innerHTML = ''; foot.hidden = true; return; }
+  const errRel = (r) => (r.err != null && r0.err) ? (r === r0 ? TX('ฐาน', 'base') : ((r.err / r0.err - 1) * 100 >= 0 ? '+' : '−') + Math.abs((r.err / r0.err - 1) * 100).toFixed(0) + '%') : '—';
+  const curN = parse().N;
+  if (S.cmpView === 'chart') {
+    const chart = (title, sub, vals, fmt, max, lowerBetter) => {
+      const W = 300, H = 150, pl = 6, pb = 22, pt = 18, bw = Math.min(46, (W - pl * 2) / vals.length * 0.6), gap = (W - pl * 2) / vals.length;
+      const m = max || Math.max(...vals.map((v) => v.v || 0)) || 1;
+      const bars = vals.map((v, j) => {
+        const x = pl + gap * j + (gap - bw) / 2, h = v.v == null ? 0 : (H - pb - pt) * v.v / m, y = H - pb - h;
+        return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, h).toFixed(1) + '" rx="3" fill="var(--acc)" fill-opacity="0.85"/>'
+          + '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="var(--ink)">' + (v.v == null ? '—' : fmt(v.v)) + '</text>'
+          + '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11" fill="var(--muted)">' + v.N + TX(' ตัว', ' cams') + '</text>';
+      }).join('');
+      return '<div class="cmp-ch"><h3>' + title + '</h3><div class="sub">' + sub + (lowerBetter ? TX(' · ต่ำกว่าดีกว่า', ' · lower is better') : TX(' · สูงกว่าดีกว่า', ' · higher is better')) + '</div><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + title + '"><line x1="0" x2="' + W + '" y1="' + (H - pb) + '" y2="' + (H - pb) + '" stroke="var(--line)"/>' + bars + '</svg></div>';
+    };
+    const rows = cmp.rows;
+    out.innerHTML = '<div class="cmp-charts">'
+      + chart('Capture volume', TX('m³ ที่เห็นครบ ', 'm³ seen by ≥ ') + k + TX(' กล้อง', ' cameras'), rows.map((r) => ({ N: r.N, v: r.volK })), f1, r0.volTotal)
+      + chart(TX('ความครอบคลุม', 'Coverage'), TX('% ของพื้นที่ที่ต้องการ', '% of the required area'), rows.map((r) => ({ N: r.N, v: r.fracK })), (v) => f1(v) + '%', 100)
+      + chart(TX('Error 3D คาดการณ์', 'Predicted 3D error'), TX('mm เฉลี่ย · ใช้เทียบเท่านั้น', 'mean mm · for comparison only'), rows.map((r) => ({ N: r.N, v: r.err })), f2, 0, true)
+      + chart(TX('กล้องที่เห็นแต่ละจุด', 'Cameras per point'), TX('เฉลี่ย · ยิ่งมากยิ่งทนต่อการบัง', 'mean · more = more robust to occlusion'), rows.map((r) => ({ N: r.N, v: r.mean })), f1, 0)
+      + chart(TX('Marker ที่หลุด (หุ่นยืน)', 'Lost markers (standing person)'), TX('จาก ', 'of ') + r0.person.n + TX(' จุด เมื่อมีคนยืนกลางห้อง', ' markers, person at the centre'), rows.map((r) => ({ N: r.N, v: r.person.lost })), (v) => String(v), r0.person.n, true)
+      + '</div>';
+  } else {
+    out.innerHTML = '<div class="tbl"><table class="cmp-t" style="min-width:720px"><thead><tr><th>' + TX('กล้อง', 'Cameras') + '</th><th>Capture volume<br>(m³, ≥ ' + k + TX(' กล้อง)', ' cams)') + '</th><th>' + TX('ครอบคลุม', 'Coverage') + '<br>' + TX('(% ของพื้นที่)', '(% of area)') + '</th><th>' + TX('Error 3D คาดการณ์', 'Predicted 3D error') + '<br>' + TX('(mm เฉลี่ย)', '(mean mm)') + '</th><th>' + TX('Error เทียบ', 'Error vs') + '<br>' + r0.N + TX(' ตัว', ' cams') + '</th><th>' + TX('กล้องที่เห็น', 'Cameras per') + '<br>' + TX('แต่ละจุด (เฉลี่ย)', 'point (mean)') + '</th><th>' + TX('Marker หลุด', 'Lost markers') + '<br>' + TX('(หุ่นยืน)', '(standing person)') + '</th><th></th></tr></thead><tbody>'
+      + cmp.rows.map((r) => '<tr' + (r.N === curN ? ' class="cur"' : '') + '><td class="n">' + r.N + TX(' ตัว', ' cams') + '</td><td>' + f1(r.volK) + '</td><td>' + f1(r.fracK) + '%</td><td>' + (r.err == null ? '—' : f2(r.err) + '<small>p95 ' + f2(r.p95) + '</small>') + '</td><td>' + errRel(r) + '</td><td>' + f1(r.mean) + '</td><td>' + r.person.lost + ' / ' + r.person.n + '</td><td><button class="btn" data-act="cmpopen" data-v="' + r.N + '">' + TX('เปิดแผนนี้', 'Open plan') + '</button></td></tr>').join('')
+      + '</tbody></table></div>';
+  }
+  foot.hidden = false;
+  foot.textContent = TX('ทุกแถวใช้ห้องและการตั้งค่าเดียวกัน เปลี่ยนเฉพาะจำนวนกล้อง · Error 3D มาจากแบบจำลองโดยสมมติ σ centroid ' + cmp.sigPx + ' px ใช้เทียบระหว่างตัวเลือกเท่านั้น ไม่ใช่ความแม่นยำที่รับประกันหลังติดตั้ง · กล้องที่เห็นแต่ละจุด = ค่าเฉลี่ยทั้งพื้นที่ ยิ่งมากยิ่งมีกล้องสำรองเมื่อมีการบัง · Marker หลุด = จุดที่เห็นไม่ถึง ' + k + ' กล้องเมื่อหุ่นสูง 1.7 m ยืนท่า A กลางห้อง (39 จุด) · ไม่รวมแสงสะท้อน โครงยึดกล้อง และคุณภาพการ calibrate',
+    'Every row uses the same room and settings; only the camera count changes · 3D error is a model estimate with an assumed centroid σ of ' + cmp.sigPx + ' px, for comparing options only, not a guaranteed accuracy after installation · Cameras per point = mean over the area; more means more backup cameras when markers are occluded · Lost markers = markers seen by fewer than ' + k + ' cameras with a 1.7 m person standing in A-pose at the centre (39 markers) · Reflections, mounting structures and calibration quality are not modelled');
 }
 function updateRunUI() {
   $('run').disabled = S.running;
@@ -1323,6 +1438,7 @@ function updateSpec() {
     if (!pw.hidden) pw.textContent = TX('โหมดเรขาคณิตล้วนให้ระยะ ' + f1(P.zPix) + ' m สั้นกว่าสเปก ' + f1(P.range) + ' m เพราะไม่รวม bloom ของ marker สะท้อนแสง ใช้โหมดสอบเทียบกับสเปกเพื่อให้ตรงกับเงื่อนไขทดสอบของผู้ผลิต', 'Pure-geometry mode gives a range of ' + f1(P.zPix) + ' m, shorter than the spec ' + f1(P.range) + ' m, because it ignores the bloom of reflective markers. Use the calibrated mode to match the manufacturer\'s test conditions.');
   }
   $('stale').hidden = !(sim && sim.sig !== sigOf(P));
+  if (cmp && S.tab === 'compare') cmpRender();
   syncPresets();
   if (curM) renderAB();
 }
@@ -2018,6 +2134,9 @@ function setTab(tab) {
   $('mkPanel').hidden = tab !== 'marker';
   $('ancPanel').hidden = tab !== 'marker' || S.brand !== 'optitrack';
   $('abPanel').hidden = tab !== 'compare';
+  $('cmpPanel').hidden = tab !== 'compare';
+  $('cards').hidden = tab === 'compare';
+  if (tab === 'compare') cmpRender();
   $('camTablePanel').hidden = tab !== 'compare';
   if (tab === 'occlusion' && mqSeq && mqSeq.nf > 1 && S.mq.on) mqChartDraw(mqSeq, S.mq.f | 0);
 }
@@ -2120,6 +2239,8 @@ function wire() {
   };
   $('pmGo').addEventListener('click', pmTry); $('pmPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') pmTry(); });
   $('run').addEventListener('click', () => { userRun = true; run(); });
+  $('cmpGo').addEventListener('click', cmpRun);
+  $('cmpNs').addEventListener('keydown', (e) => { if (e.key === 'Enter') cmpRun(); });
   $('slice').addEventListener('input', (e) => { S.sliceZ = e.target.value; render(); });
   $('selPanel').addEventListener('input', (e) => {
     const k = e.target.dataset && e.target.dataset.sl; if (!k) return; const v = parseFloat(e.target.value);
@@ -2130,6 +2251,8 @@ function wire() {
     const act = b.dataset.act, v = b.dataset.v;
     if (act === 'view') { if (v === 'man') { if (!ensureManual()) return; } S.view = v; render(); }
     else if (act === 'mode') { S.dragMode = v; render(); }
+    else if (act === 'cmpview') { S.cmpView = v === 'chart' ? 'chart' : 'table'; cmpRender(); }
+    else if (act === 'cmpopen') { S.inN = v; syncInputs(); updateSpec(); setTab('overview'); userRun = true; run(); }
     else if (act === 'dim') { S.dim = v === '2d' ? '2d' : '3d'; render(); }
     else if (act === 'vox') { S.vox = v; render(); }
     else if (act === 'togmq') { S.mq.on = !S.mq.on; if (!S.mq.on) mqStop(); $('mqOn').checked = S.mq.on; render(); }
@@ -2189,7 +2312,7 @@ function wire() {
   });
 }
 
-const ICONS = {chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',opt: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/>',base: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="2.5 3"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="4" cy="20" r="1.6"/>',man: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',cube: '<path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 21.5V12M20.5 7.3L12 12 3.5 7.3"/>',plan: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',move: '<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>',height: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',gauge: '<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/>',eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2.5 12s3.5 6 9.5 6a9.6 9.6 0 0 0 4.4-1"/>',grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',alert: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',person: '<circle cx="12" cy="4.5" r="2.3"/><path d="M12 8v6.5M6.5 10.5h11M9 21.5l3-7 3 7"/>',crosshair: '<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.3"/>',anchor: '<circle cx="12" cy="5" r="2.3"/><path d="M12 7.3V21M5 13a7 7 0 0 0 14 0M8.5 11h7"/>',home: '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/>',undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>',layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',zslice: '<path d="M3 15l9 4 9-4"/><path d="M3 10l9 4 9-4-9-4z"/>'};
+const ICONS = {bars: '<path d="M3 21h18"/><rect x="5" y="11" width="3.5" height="7" rx=".6"/><rect x="10.25" y="6" width="3.5" height="12" rx=".6"/><rect x="15.5" y="13" width="3.5" height="5" rx=".6"/>',chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',opt: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/>',base: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="2.5 3"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="4" cy="20" r="1.6"/>',man: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',cube: '<path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 21.5V12M20.5 7.3L12 12 3.5 7.3"/>',plan: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',move: '<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>',height: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',gauge: '<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/>',eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2.5 12s3.5 6 9.5 6a9.6 9.6 0 0 0 4.4-1"/>',grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',alert: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',person: '<circle cx="12" cy="4.5" r="2.3"/><path d="M12 8v6.5M6.5 10.5h11M9 21.5l3-7 3 7"/>',crosshair: '<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.3"/>',anchor: '<circle cx="12" cy="5" r="2.3"/><path d="M12 7.3V21M5 13a7 7 0 0 0 14 0M8.5 11h7"/>',home: '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/>',undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>',layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',zslice: '<path d="M3 15l9 4 9-4"/><path d="M3 10l9 4 9-4-9-4z"/>'};
 const icon = (n) => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>';
 // icon button with a TH/EN tooltip
 const ib = (act, val, ic, th, en, on, dis) => '<button type="button" class="btn ib' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + val + '" data-tip-th="' + th + '" data-tip-en="' + en + '" aria-label="' + (S.lang === 'en' ? en : th) + '"' + (dis ? ' disabled' : '') + '>' + icon(ic) + '</button>';

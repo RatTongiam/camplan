@@ -1527,8 +1527,8 @@ function mqBody(h, pose) {
     seg['fa' + sd] = { t: 'cap', a: el, b: wr, r: 0.028 * h, rot: sg * ab };
     seg['hd' + sd] = { t: 'cap', a: wr, b: hd, r: 0.022 * h, rot: sg * ab };
     seg['th' + sd] = { t: 'cap', a: [0, sg * hipY, 0.53 * h], b: [0, sg * kneeY, 0.285 * h], r: 0.055 * h, rot: 0 };
-    seg['sk' + sd] = { t: 'cap', a: [0, sg * kneeY, 0.285 * h], b: [0, sg * ankY, 0.039 * h], r: 0.04 * h, rot: 0 };
-    seg['ft' + sd] = { t: 'cap', a: [-0.045 * h, sg * ankY, 0.03 * h], b: [0.115 * h, sg * ankY, 0.02 * h], r: 0.022 * h, rot: 0 };
+    seg['sk' + sd] = { t: 'cap', a: [0, sg * kneeY, 0.285 * h], b: [0, sg * ankY, 0.039 * h], r: 0.04 * h, rb: 0.021 * h, rot: 0 };
+    seg['ft' + sd] = { t: 'cap', a: [-0.02 * h, sg * ankY, 0.03 * h], b: [0.092 * h, sg * ankY, 0.02 * h], r: 0.02 * h, rot: 0 };
   });
   return seg;
 }
@@ -1546,11 +1546,12 @@ const MQ_SPEC = (() => {
   one('SJN', 'torso', 'thx', [0.55, 0, 0.83]); one('SXS', 'torso', 'thx', [1, 0, -0.05]); one('CV7', 'torso', 'thx', [-0.5, 0, 0.87]); one('TV2', 'torso', 'thx', [-0.67, 0, 0.74]); one('TV7', 'torso', 'thx', [-1, 0, 0]);
   pair('IAS', 'pelvis', 'pel', [0.6, 0.75, 0.25]); pair('IPS', 'pelvis', 'pel', [-0.9, 0.3, 0.3]);
   pair('CAJ', 'arm', 'ua', [0, 0, 0.25, 1, 1]); pair('UA', 'arm', 'ua', [0.5, -0.7, 0.7, 0]); pair('HLE', 'arm', 'ua', [1, 0, 1, 0]);
-  pair('HM2', 'hand', 'hd', [0.15, 0.3, 0.95, 0]); pair('USP', 'hand', 'fa', [1, 0, 1, 0]); pair('RSP', 'hand', 'fa', [1, 0, 1, 0], true);
+  pair('HM2', 'hand', 'hd', [0.15, 0.3, 0.95, 0]); pair('USP', 'hand', 'fa', [1, -1, 0, 0]); pair('RSP', 'hand', 'fa', [1, 1, 0, 0]); // forearm neutral: radial styloid on the thumb (anterior) side, ulnar styloid posterior
   pair('FLE', 'leg', 'th', [1, 0, 1, 0]); pair('TH', 'leg', 'th', [0.5, 1, 0, 0]); pair('SK', 'leg', 'sk', [0.5, 1, 0, 0]); pair('TTC', 'leg', 'sk', [0.22, 1, 0, 0]);
-  pair('FAL', 'foot', 'sk', [1, 0, 1, 0]); pair('FM2', 'foot', 'ft', [0.7, 0, 0, 1]); pair('FCC', 'foot', 'ft', [0, -1, 0, 0.2]);
+  pair('FAL', 'foot', 'sk', [1, 0, 1, 0]); pair('FM2', 'foot', 'ft', [0.7, 0, 0, 1]); pair('FCC', 'foot', 'ft', [0, -1, 0, 0.15, 1]);
   return out;
 })();
+const capR = (p, t) => p.rb == null ? p.r : p.r + (p.rb - p.r) * Math.min(1, Math.max(0, t));
 function mqMarkerLocal(sp, seg, mr) {
   const p = seg[sp.seg];
   if (p.t === 'ell') {
@@ -1562,7 +1563,7 @@ function mqMarkerLocal(sp, seg, mr) {
   const ref = rotX([g[1], g[2], g[3]], p.rot);
   let perp = vsub(ref, vmul(au, vdot(ref, au)));
   if (vlen(perp) < 1e-6) perp = vsub([1, 0, 0], vmul(au, au[0]));
-  return vadd(base, vmul(vunit(perp), p.r + mr));
+  return vadd(base, vmul(vunit(perp), capR(p, g[0]) + mr));
 }
 // ---- rigid transforms (row-major 3x3 R, translation t); sagittal-plane rotations about the body's lateral (y) axis
 const rY = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; };
@@ -1588,7 +1589,13 @@ function mqPosed(base, h, q) {
 }
 function mqPrims(base, T) {
   const out = [];
-  for (const k in base) { const o = base[k], X = T[k]; out.push(o.t === 'cap' ? { t: 'cap', a: tAp(X, o.a), b: tAp(X, o.b), r: o.r } : { t: 'ell', c: tAp(X, o.c), s: o.s, R: X.R }); }
+  for (const k in base) {
+    const o = base[k], X = T[k];
+    if (o.t !== 'cap') { out.push({ t: 'ell', c: tAp(X, o.c), s: o.s, R: X.R, k }); continue; }
+    const a = tAp(X, o.a), b = tAp(X, o.b);
+    if (o.rb == null) { out.push({ t: 'cap', a, b, r: o.r, k }); continue; }
+    const n = 4; for (let i = 0; i < n; i++) out.push({ t: 'cap', a: vadd(a, vmul(vsub(b, a), i / n)), b: vadd(a, vmul(vsub(b, a), (i + 1) / n)), r: capR(o, (i + 0.5) / n), k });
+  }
   return out;
 }
 // true if the segment c->p passes through any body primitive (c, p in body coordinates)
@@ -1679,7 +1686,7 @@ function mqFrameDraw(seq, f) {
   const toW = (l) => [seq.ox + seq.cs * l[0] - seq.sn * l[1], seq.oy + seq.sn * l[0] + seq.cs * l[1], l[2]];
   const draw = [], caps = [], ells = [];
   prims.forEach((o, k) => {
-    if (o.t === 'cap') { const L = vlen(vsub(o.b, o.a)), n = Math.max(2, Math.ceil(L / (o.r * 0.9)) + 1); for (let i = 0; i < n; i++) draw.push({ p: toW(vadd(o.a, vmul(vsub(o.b, o.a), i / (n - 1)))), d: 2 * o.r }); caps.push({ a: toW(o.a), b: toW(o.b), r: o.r }); }
+    if (o.t === 'cap') { const L = vlen(vsub(o.b, o.a)), n = Math.max(2, Math.ceil(L / (o.r * 0.9)) + 1); for (let i = 0; i < n; i++) draw.push({ p: toW(vadd(o.a, vmul(vsub(o.b, o.a), i / (n - 1)))), d: 2 * capR(o, i / (n - 1)) }); caps.push({ a: toW(o.a), b: toW(o.b), r: o.rb == null ? o.r : (o.r + o.rb) / 2 }); }
     else { const big = o.s[2] > 0.08 * seq.h; if (!big) draw.push({ p: toW(o.c), d: 2 * Math.max(o.s[1], o.s[2]) }); else for (const z of [-0.6, 0, 0.6]) draw.push({ p: toW(vadd(o.c, rAp(o.R, [0, 0, z * o.s[2]]))), d: 1.9 * o.s[1] }); ells.push({ c: toW(o.c), sx: o.s[0], sy: o.s[1] }); }
   });
   const hp = toW(tAp(T.pel, [0, 0, 0.53 * seq.h]));

@@ -167,6 +167,8 @@ select:disabled,input:disabled{background:#f2f2f7;color:var(--muted)}
 .tb-icon:hover,.seg .btn.ib:hover:not(:disabled){background:rgba(0,0,0,0.06)}
 .tb-icon.on,.seg .btn.ib.on,.seg .btn.ib.on:hover:not(:disabled){background:#fff;color:var(--acc);box-shadow:0 1px 2px rgba(0,0,0,0.1)}
 .seg .btn.ib:disabled{opacity:.35}
+.snapsel{width:auto;flex:0 0 auto;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink2);font:inherit;font-size:13px;cursor:pointer}
+.snapsel[hidden]{display:none}
 .tb-seg .btn.ib{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .cmp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cmp-in{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}.cmp-in input{width:150px}
 .run-sm{background:var(--acc);border-color:var(--acc);color:#fff}.run-sm:hover{background:var(--acc-hover)}.run-sm:disabled{opacity:.55;cursor:default}
@@ -413,6 +415,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="viewer-bar">
 <div class="seg" id="dimBtns"></div>
 <div class="seg" id="modeBtns"></div>
+<select id="snapSel" class="snapsel" aria-label="Snap" data-tip-th="ตัวช่วยจัดตำแหน่ง: ลากกล้องแล้วตำแหน่งและความสูงจะเข้ากริดตามระยะที่เลือก" data-tip-en="Snap: dragged cameras jump to a grid of the chosen spacing (position and height)"><option value="0" data-en="No snap">ไม่ snap</option><option value="0.1" data-en="Snap 10 cm">Snap 10 cm</option><option value="0.2" data-en="Snap 20 cm">Snap 20 cm</option><option value="0.5" data-en="Snap 50 cm">Snap 50 cm</option></select>
 <div class="seg" id="voxBtns"></div>
 <div class="seg" id="layerBtns"></div>
 <span class="info" tabindex="0" id="viewInfo">i</span>
@@ -600,7 +603,7 @@ const S = {
   inW: '8', inL: '6', inH: '3.5', inCapH: '2.2', inMargin: '0.3',
   inN: '12', inK: '3', inRange: '', cHF: '56', cVF: '46', cHR: '1280', cVR: '1024',
   inTiers: '1', inZHigh: '', inZLow: '1.2', stagger: true, wallOnly: true, allowRoll: false,
-  view: 'base', dim: '3d', sliceZ: '1.0', az: -35, tilt: 58, panX: 0, panY: 0, zoom: 1, selected: 0, dragMode: 'plane',
+  snap: 0, view: 'base', dim: '3d', sliceZ: '1.0', az: -35, tilt: 58, panX: 0, panY: 0, zoom: 1, selected: 0, dragMode: 'plane',
   lang: 'th', pm: false, adv: false, vox: 'off', inEdge: '1.0', mq: { on: false, x: '', y: '', yaw: '0', pose: 'A', h: '1.70', mode: 'static', jh: '0.35', f: 0 }, showSlice: true, running: false, progress: 0,
   inMk: '14', inMinPx: '4', pixMode: 'cal', inSig: '0.1', usePix: true, mk: null, showMk: false, showRays: true, sliceMode: 'cov',
   inAncN: '4', inAncMin: '3', inAncClr: '0.15', ancOn: false, ancSel: 0, ancRays: true
@@ -1774,6 +1777,7 @@ function render() {
     + (S.adv ? ib('slicemode', '', 'gauge', S.sliceMode === 'err' ? 'สีแผ่น: error 3D (กดเพื่อกลับเป็นจำนวนกล้อง)' : 'สีแผ่น: จำนวนกล้อง (กดเพื่อดู error 3D)', S.sliceMode === 'err' ? 'Slice colour: 3D error (click for camera count)' : 'Slice colour: camera count (click for 3D error)', S.sliceMode === 'err') : '')
     + (S.dim !== '2d' ? ib('resetview', '', 'home', 'รีเซ็ตมุมมอง', 'Reset view', false) : '')
     + (S.adv ? ib('resetman', '', 'undo', 'ย้อนกลับเป็นตำแหน่งที่ปรับแล้ว', 'Revert to optimised positions', false, !sim.man) : '');
+  $('snapSel').hidden = S.dim === '2d'; $('snapSel').value = String(S.snap);
   $('voxBtns').hidden = S.dim === '2d';
   $('voxBtns').innerHTML = ib('vox', 'off', 'eyeoff', 'ซ่อน voxel 3D', 'Hide 3D voxels', S.vox === 'off') + ib('vox', 'all', 'grid', 'แสดง voxel ทั้งหมด', 'Show all voxels', S.vox === 'all')
     + ib('vox', 'ok', 'check', 'แสดงเฉพาะ voxel ที่ถึงเกณฑ์ ≥ ' + P.k + ' กล้อง', 'Show voxels that meet ≥ ' + P.k + ' cameras', S.vox === 'ok') + ib('vox', 'weak', 'alert', 'แสดงเฉพาะจุดอ่อน (< ' + P.k + ' กล้อง)', 'Show weak spots only (< ' + P.k + ' cameras)', S.vox === 'weak');
@@ -2056,6 +2060,8 @@ function onWinMove(e) {
   if (rafId) return;
   rafId = requestAnimationFrame(() => { rafId = 0; processMove(); });
 }
+// snap a coordinate (m) to the chosen grid measured from the room corner; 0 = off. Room bounds are applied afterwards in applyCam.
+const snapV = (v) => S.snap > 0 ? Math.round(v / S.snap) * S.snap : v;
 function processMove() {
   const d = drag, m = lastPtr; if (!d || !m) return;
   if (d.type === 'orbit') {
@@ -2076,10 +2082,10 @@ function processMove() {
   }
   if (d.mode === 'height') {
     const ppm = (kk * rectNow.width / 100) * zoom, sinT = Math.sin(S.tilt * Math.PI / 180);
-    applyCam(d.i, { z: d.z0 - (m.y - d.y) / (ppm * sinT) });
+    applyCam(d.i, { z: snapV(d.z0 - (m.y - d.y) / (ppm * sinT)) });
   } else {
     const p = pointerToWorld(m, rectNow, d.z0);
-    applyCam(d.i, { x: p.x - d.offx, y: p.y - d.offy });
+    applyCam(d.i, { x: snapV(p.x - d.offx), y: snapV(p.y - d.offy) });
   }
 }
 
@@ -2102,7 +2108,7 @@ function stateToQuery() {
   Object.keys(URLK).forEach((k) => { const v = String(S[URLK[k]]).trim(); if (v !== '') q.set(k, v); });
   q.set('br', S.brand); q.set('md', S.model); q.set('ln', String(S.lens)); q.set('mt', S.marker); q.set('pm', S.pixMode);
   q.set('up', S.usePix !== false ? '1' : '0'); q.set('st', S.stagger !== false ? '1' : '0'); q.set('wo', S.wallOnly ? '1' : '0'); q.set('ar', S.allowRoll ? '1' : '0');
-  q.set('adv', S.adv ? '1' : '0'); q.set('lang', S.lang);
+  if (S.snap > 0) q.set('sn', String(S.snap)); q.set('adv', S.adv ? '1' : '0'); q.set('lang', S.lang);
   q.set('mq', S.mq.on ? '1' : '0'); q.set('mqp', S.mq.pose); q.set('mqm', S.mq.mode); q.set('mqj', S.mq.jh); q.set('mqh', S.mq.h); q.set('mqa', S.mq.yaw); if (S.mq.x !== '') q.set('mqx', S.mq.x); if (S.mq.y !== '') q.set('mqy', S.mq.y);
   return q.toString();
 }
@@ -2117,6 +2123,7 @@ function applyQuery(str) {
   if (q.get('st') === '0' || q.get('st') === '1') S.stagger = q.get('st') === '1';
   if (q.get('wo') === '0' || q.get('wo') === '1') S.wallOnly = q.get('wo') === '1';
   if (q.get('ar') === '0' || q.get('ar') === '1') S.allowRoll = q.get('ar') === '1';
+  if (['0.1', '0.2', '0.5'].includes(q.get('sn'))) S.snap = +q.get('sn');
   if (q.get('adv') === '0' || q.get('adv') === '1') S.adv = q.get('adv') === '1';
   if (q.get('lang') === 'en' || q.get('lang') === 'th') S.lang = q.get('lang');
   if (q.get('mq') === '0' || q.get('mq') === '1') S.mq.on = q.get('mq') === '1';
@@ -2200,6 +2207,7 @@ function wire() {
   $('marker').addEventListener('change', (e) => { S.marker = e.target.value; S.inRange = ''; syncInputs(); updateSpec(); });
   $('inTiers').addEventListener('change', (e) => { S.inTiers = e.target.value; updateSpec(); });
   $('stagger').addEventListener('change', (e) => { S.stagger = e.target.checked; updateSpec(); });
+  $('snapSel').addEventListener('change', (e) => { S.snap = +e.target.value || 0; render(); });
   $('wallOnly').addEventListener('change', (e) => { S.wallOnly = e.target.checked; updateSpec(); });
   $('allowRoll').addEventListener('change', (e) => { S.allowRoll = e.target.checked; updateSpec(); });
   $('pixMode').addEventListener('change', (e) => { S.pixMode = e.target.value; updateSpec(); if (sim) render(); });

@@ -188,6 +188,19 @@ select:disabled,input:disabled{background:#f2f2f7;color:var(--muted)}
 .tour-pop .do{font-size:12.5px;font-weight:600;color:var(--pink)}
 .tour-toast{position:fixed;right:16px;bottom:16px;z-index:70;max-width:340px;background:#fff;border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.2);padding:14px 16px;font-size:14px}
 .tour-toast p{margin:0 0 10px}
+.ins-panel{margin:10px 0 12px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:13px}
+.ins-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.ins-head b{font-size:13.5px}
+.ins-meta{color:var(--ink2);font-family:var(--mono);font-size:12px}
+.ins-close{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:7px;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink2)}
+.ins-close:hover{background:var(--acc-soft);color:var(--acc)}
+.ins-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.ins-row{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#faf9fc;font-size:12px}
+.ins-row.ok{border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.06)}
+.ins-cam{font-family:var(--mono);font-weight:600;min-width:28px}
+.ins-st{flex:1;color:var(--ink2)}
+.ins-row.ok .ins-st{color:#047857;font-weight:600}
+.ins-sug{font-family:var(--mono);font-size:11.5px;color:var(--acc);font-weight:600;white-space:nowrap}
 .tour-toast .act{display:flex;gap:6px;justify-content:flex-end}
 .tb-seg .btn.ib{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .cmp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cmp-in{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}.cmp-in input{width:150px}
@@ -464,6 +477,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 </div>
 <div class="note" id="covInfo" hidden></div>
 </div>
+<div class="ins-panel" id="insPanel" hidden></div>
 
 <!-- TAB: OVERVIEW (Camera Inspector in Advanced Mode) -->
 <div class="panel adv" id="camSelPanel">
@@ -626,7 +640,7 @@ const S = {
   inTiers: '1', inZHigh: '', inZLow: '1.2', stagger: true, wallOnly: true, allowRoll: false,
   snap: 0, view: 'base', dim: '3d', sliceZ: '1.0', az: -35, tilt: 58, panX: 0, panY: 0, zoom: 1, selected: 0, dragMode: 'plane',
   lang: 'th', pm: false, adv: false, vox: 'off', inEdge: '1.0', mq: { on: false, x: '', y: '', yaw: '0', pose: 'A', h: '1.70', mode: 'static', jh: '0.35', f: 0 }, showSlice: true, running: false, progress: 0,
-  inMk: '14', inMinPx: '4', pixMode: 'cal', inSig: '0.1', usePix: true, mk: null, showMk: false, showRays: true, sliceMode: 'cov',
+  inMk: '14', inMinPx: '4', pixMode: 'cal', inSig: '0.1', usePix: true, mk: null, showMk: false, showRays: true, sliceMode: 'cov', inspect: false, insPt: null,
   inAncN: '4', inAncMin: '3', inAncClr: '0.15', ancOn: false, ancSel: 0, ancRays: true
 };
 function TX(th, en) { return S.lang === 'en' ? en : th; }
@@ -842,17 +856,46 @@ function prepCams(cams, P) {
   const tH = Math.tan(P.hfov * Math.PI / 360), tV = Math.tan(P.vfov * Math.PI / 360);
   return cams.map((c) => ({ x: c.x, y: c.y, z: c.z, b: basis(c), tr: c.roll ? tV : tH, tu: c.roll ? tH : tV }));
 }
-// 0 = visible, 1 = behind / too close, 2 = outside FOV, 3 = beyond range, 4 = marker image below pixel threshold
+// 0 = visible, 1 = behind / too close, 2 = outside H-FOV, 3 = beyond range, 4 = marker image below pixel threshold, 5 = outside V-FOV, 6 = blocked by person
 function visCode(pc, P, x, y, z) {
   const b = pc.b, dx = x - pc.x, dy = y - pc.y, dz = z - pc.z;
   const d = dx * b.fx + dy * b.fy + dz * b.fz, r2 = dx * dx + dy * dy + dz * dz;
   VI.d = d; VI.r2 = r2; VI.dx = dx; VI.dy = dy; VI.dz = dz;
   if (d < 0.3) return 1;
   if (Math.abs(dx * b.rx + dy * b.ry) > d * pc.tr) return 2;
-  if (Math.abs(dx * b.ux + dy * b.uy + dz * b.uz) > d * pc.tu) return 2;
+  if (Math.abs(dx * b.ux + dy * b.uy + dz * b.uz) > d * pc.tu) return 5;
   if (r2 > P.rangeCap * P.rangeCap) return 3;
   if (d > P.zPix) return 4;
   return 0;
+}
+function mqBodyOcclusion(res, P) {
+  if (!S.mq.on) return null;
+  const seq = mqRun(res, P), f = Math.max(0, Math.min(seq.nf - 1, S.mq.f | 0));
+  const T = mqPosed(seq.base, seq.h, seq.poses[f]);
+  return { bx: seq.ox, by: seq.oy, cs: seq.cs, sn: seq.sn, prims: mqPrims(seq.base, T) };
+}
+function aimSuggest(cam, pc, P, mk, code) {
+  if (code !== 2 && code !== 5) return null;
+  const dx = mk.x - cam.x, dy = mk.y - cam.y, dz = mk.z - cam.z, m2 = 2 * Math.PI / 180;
+  const tLim = Math.tan(Math.max(0.01, (code === 2 ? (cam.roll ? P.vfov : P.hfov) : (cam.roll ? P.hfov : P.vfov)) * Math.PI / 360 - m2));
+  let dir, hi;
+  if (code === 2) {
+    let dw = (Math.atan2(dy, dx) - cam.yaw) % (2 * Math.PI);
+    if (dw > Math.PI) dw -= 2 * Math.PI; if (dw < -Math.PI) dw += 2 * Math.PI;
+    dir = dw >= 0 ? 1 : -1; hi = Math.abs(dw);
+  } else {
+    const dp = Math.atan2(-dz, dx * Math.cos(cam.yaw) + dy * Math.sin(cam.yaw)) - cam.pitch;
+    dir = dp >= 0 ? 1 : -1; hi = Math.abs(dp);
+  }
+  const test = (a) => {
+    const b = basis(code === 2 ? { yaw: cam.yaw + dir * a, pitch: cam.pitch } : { yaw: cam.yaw, pitch: cam.pitch + dir * a });
+    const d = dx * b.fx + dy * b.fy + dz * b.fz;
+    return d >= 0.3 && (code === 2 ? Math.abs(dx * b.rx + dy * b.ry) : Math.abs(dx * b.ux + dy * b.uy + dz * b.uz)) <= d * tLim;
+  };
+  let lo = 0;
+  if (!test(hi)) return null;
+  for (let k = 0; k < 16; k++) { const mid = (lo + hi) * 0.5; if (test(mid)) hi = mid; else lo = mid; }
+  return { axis: code === 2 ? 'pan' : 'tilt', delta: dir * Math.ceil((hi * 180 / Math.PI) * 10) / 10 };
 }
 // expected 3D RMS position error (m) for centroid noise of 1 px; -1 = fewer than 2 cameras; -2 = rays nearly parallel
 function errUnit(pcs, P, x, y, z) {
@@ -904,12 +947,18 @@ function errColor(v, med) {
 }
 // full analysis for the test marker: per-camera pixel size, triangulation error, expected residual
 function markerAnalysis(res, P, mk, sigPx) {
-  const pcs = prepCams(res.cams, P), rows = [], rays = [], sth = sigPx / P.fpx;
+  const pcs = prepCams(res.cams, P), rows = [], rays = [], sth = sigPx / P.fpx, occ = mqBodyOcclusion(res, P);
+  const ptBody = occ ? [occ.cs * (mk.x - occ.bx) + occ.sn * (mk.y - occ.by), -occ.sn * (mk.x - occ.bx) + occ.cs * (mk.y - occ.by), mk.z] : null;
   for (let i = 0; i < pcs.length; i++) {
-    const code = visCode(pcs[i], P, mk.x, mk.y, mk.z), d = VI.d, r = Math.sqrt(VI.r2);
+    let code = visCode(pcs[i], P, mk.x, mk.y, mk.z);
+    const d = VI.d, r = Math.sqrt(VI.r2);
+    if (code === 0 && occ) {
+      const dx = pcs[i].x - occ.bx, dy = pcs[i].y - occ.by;
+      if (mqBlocked([occ.cs * dx + occ.sn * dy, -occ.sn * dx + occ.cs * dy, pcs[i].z], ptBody, occ.prims)) code = 6;
+    }
     const px = d > 0.001 ? P.kb * P.fpx * P.mkD / d : 0;
     const off = r > 1e-6 ? Math.acos(Math.min(1, Math.max(-1, d / r))) * 180 / Math.PI : 0;
-    rows.push({ i, code, r, d, px, area: Math.PI * px * px / 4, off, sig: r * sth });
+    rows.push({ i, code, r, d, px, area: Math.PI * px * px / 4, off, sig: r * sth, suggest: aimSuggest(res.cams[i], pcs[i], P, mk, code) });
     if (code === 0) rays.push({ ux: VI.dx / r, uy: VI.dy / r, uz: VI.dz / r, r });
   }
   const out = { rows, n: rays.length, degenerate: false, maxAng: 0 };
@@ -1804,6 +1853,7 @@ function render() {
   $('voxBtns').innerHTML = ib('vox', 'off', 'eyeoff', 'ซ่อน voxel 3D', 'Hide 3D voxels', S.vox === 'off') + ib('vox', 'all', 'grid', 'แสดง voxel ทั้งหมด', 'Show all voxels', S.vox === 'all')
     + ib('vox', 'ok', 'check', 'แสดงเฉพาะ voxel ที่ถึงเกณฑ์ ≥ ' + P.k + ' กล้อง', 'Show voxels that meet ≥ ' + P.k + ' cameras', S.vox === 'ok') + ib('vox', 'weak', 'alert', 'แสดงเฉพาะจุดอ่อน (< ' + P.k + ' กล้อง)', 'Show weak spots only (< ' + P.k + ' cameras)', S.vox === 'weak');
   $('layerBtns').innerHTML = ib('togmq', '', 'person', S.mq.on ? 'ซ่อนหุ่นคน' : 'แสดงหุ่นคน (39 จุด)', S.mq.on ? 'Hide person' : 'Show person (39 markers)', !!S.mq.on)
+    + (!S.adv ? ib('togins', '', 'inspect', 'ตรวจจุดบอด', 'Inspect point', !!S.inspect) : '')
     + (S.adv ? ib('togmk', '', 'crosshair', S.showMk ? 'ซ่อน marker ทดสอบ M' : 'แสดง marker ทดสอบ M', S.showMk ? 'Hide test marker M' : 'Show test marker M', !!S.showMk) : '')
     + (S.adv && S.brand === 'optitrack' ? ib('toganc', '', 'anchor', S.ancOn ? 'ซ่อน anchor' : 'แสดง anchor ที่แนะนำ', S.ancOn ? 'Hide anchors' : 'Show suggested anchors', !!S.ancOn) : '');
   {
@@ -1849,9 +1899,38 @@ function render() {
   syncSelPanel(res, P, sel);
   $('stale').hidden = !(sim.sig !== sigOf(parse()));
   syncStatusStrip();
+  renderInspectUI(res, Pm, sigPx);
 }
 
-const stat = (c) => [TX('เห็น', 'Visible'), TX('อยู่หลัง/ใกล้กล้องเกินไป', 'Behind / too close'), TX('นอก FOV', 'Outside FOV'), TX('ไกลเกินระยะผู้ผลิต', 'Beyond manufacturer range'), TX('pixel ต่ำกว่าเกณฑ์', 'Below pixel threshold')][c];
+const stat = (c) => [TX('เห็น', 'Visible'), TX('อยู่หลัง/ใกล้กล้องเกินไป', 'Behind / too close'), TX('นอก FOV แนวนอน', 'Outside H-FOV'), TX('ไกลเกินระยะผู้ผลิต', 'Beyond manufacturer range'), TX('pixel ต่ำกว่าเกณฑ์', 'Below pixel threshold'), TX('นอก FOV แนวตั้ง', 'Outside V-FOV'), TX('ถูกตัวหุ่นคนบัง', 'Blocked by person')][c];
+let insLogged = false;
+function setInspectPt(x, y, z) {
+  if (!sim) return;
+  const P = sim.P, t0 = performance.now();
+  S.insPt = { x: Math.min(P.W, Math.max(0, x)), y: Math.min(P.L, Math.max(0, y)), z: Math.min(P.H, Math.max(0, z)) };
+  render();
+  const dt = performance.now() - t0;
+  if (!insLogged) { insLogged = true; console.log('[F1 inspect]', dt.toFixed(2) + ' ms'); }
+}
+function renderInspectUI(res, P, sigPx) {
+  const box = $('insPanel'); if (!box) return;
+  if (S.adv || !S.inspect) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  if (!S.insPt) {
+    box.innerHTML = '<div class="ins-head"><b>' + TX('ตรวจจุดบอด', 'Blind-spot inspector') + '</b><span class="ins-meta">' + TX('คลิกบนแผนผัง 2D หรือแผ่น slice ใน 3D เพื่อเลือกจุดที่ความสูง z ปัจจุบัน', 'Click a point on the 2D plan or 3D slice to inspect at the current z') + '</span><button class="ins-close" data-act="insclose">' + TX('ปิด', 'Close') + '</button></div>';
+    return;
+  }
+  const pt = S.insPt, ma = markerAnalysis(res, P, pt, sigPx);
+  const errTxt = ma.rms ? f2(ma.rms * 1000) + ' mm' : '—';
+  const angTxt = ma.n >= 2 ? f1(ma.maxAng) + '°' : '—';
+  const rowsHtml = ma.rows.map((r) => {
+    const sug = r.suggest ? '<span class="ins-sug">' + TX('แนะนำปรับ ', 'Suggest ') + (r.suggest.axis === 'pan' ? 'pan ' : 'tilt ') + (r.suggest.delta > 0 ? '+' : '') + r.suggest.delta.toFixed(1) + '°</span>' : '';
+    return '<div class="ins-row' + (r.code === 0 ? ' ok' : '') + '"><span class="ins-cam">#' + (r.i + 1) + '</span><span class="ins-st">' + stat(r.code) + '</span>' + sug + '</div>';
+  }).join('');
+  box.innerHTML = '<div class="ins-head"><b>' + TX('จุดที่ตรวจ', 'Inspected point') + '</b>'
+    + '<span class="ins-meta">(' + f2(pt.x) + ', ' + f2(pt.y) + ', ' + f2(pt.z) + ') m · ' + TX('เห็น ', 'Views ') + ma.n + ' / ' + P.N + ' · maxAng ' + angTxt + ' · RMS ' + errTxt + '</span>'
+    + '<button class="ins-close" data-act="insclose">' + TX('ปิด', 'Close') + '</button></div><div class="ins-list">' + rowsHtml + '</div>';
+}
 function renderMarkerUI(P, mk, ma, sigPx) {
   [['x', P.W, mk.x], ['y', P.L, mk.y], ['z', P.H, mk.z]].forEach((a) => {
     const el = $('mk-' + a[0]); el.max = a[1].toFixed(2); if (document.activeElement !== el) el.value = a[2];
@@ -1976,6 +2055,12 @@ function renderStage(res, P, G, sliceZ, mk, ma) {
   });
   if (S.adv && S.showMk && mk.z > 0.02) lines += '<div class="e" style="width:1px;height:' + cq(mk.z) + ';background:rgba(194,65,12,0.5);transform:' + T(mk.x, mk.y, mk.z) + ' rotateX(-90deg)"></div>';
   if (S.adv && S.showMk) dots += '<div class="dot" data-mk="1" title="' + TX('marker ทดสอบ', 'Test marker') + '" style="width:20px;height:20px;line-height:16px;background:#C2410C;transform:' + T(mk.x, mk.y, mk.z) + ' rotateZ(calc(var(--az) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">M</div>';
+  if (!S.adv && S.inspect && S.insPt) {
+    const pt = S.insPt, ima = markerAnalysis(res, livePix(P), pt, num(S.inSig, 0.1, 0.005, 5));
+    if (S.showRays) ima.rows.forEach((r) => { if (r.code === 0) { const c = res.cams[r.i]; lines += seg([c.x, c.y, c.z], [pt.x, pt.y, pt.z], '#0D9488', 1.6, 'solid'); } });
+    if (pt.z > 0.02) lines += '<div class="e" style="width:1px;height:' + cq(pt.z) + ';background:rgba(13,148,136,0.5);transform:' + T(pt.x, pt.y, pt.z) + ' rotateX(-90deg)"></div>';
+    dots += '<div class="dot" data-ins="1" title="' + TX('จุดที่ตรวจ', 'Inspected point') + '" style="width:18px;height:18px;line-height:14px;background:#0D9488;transform:' + T(pt.x, pt.y, pt.z) + ' rotateZ(calc(var(--az) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">+</div>';
+  }
   if (res.anc && S.ancRays) {
     const a = res.anc[Math.min(S.ancSel, res.anc.length - 1)], pcs = prepCams(res.cams, P);
     pcs.forEach((pc, i) => { const ok = res.ancOk[i]; lines += seg([pc.x, pc.y, pc.z], [a.x, a.y, a.z], ok ? '#ab1d79' : '#9AA3AB', ok ? 1.6 : 1, ok ? 'solid' : 'dashed'); });
@@ -1999,7 +2084,7 @@ function renderStage(res, P, G, sliceZ, mk, ma) {
 function renderPlan(res, P, G, sliceZ, mk, ma) {
   const cv = $('plan'), pad = 20, W = 900, s = (W - 2 * pad) / P.W, H = Math.round(P.L * s + 2 * pad);
   const px = (x) => pad + x * s, py = (y) => pad + y * s, ds = Math.min(2.6, Math.max(1, W / (cv.clientWidth || W)));
-  cv.style.cursor = ((S.adv && S.showMk) || S.mq.on) ? 'crosshair' : 'default';
+  cv.style.cursor = ((S.adv && S.showMk) || S.mq.on || (!S.adv && S.inspect)) ? 'crosshair' : 'default';
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const ctx = cv.getContext('2d'), kz = Math.min(G.nz - 1, Math.max(0, Math.floor(sliceZ / G.cz)));
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
@@ -2051,6 +2136,18 @@ function renderPlan(res, P, G, sliceZ, mk, ma) {
   ctx.lineWidth = 2 * ds; ctx.strokeStyle = '#fff'; ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.round(11 * ds) + 'px IBM Plex Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('M', px(mk.x), py(mk.y) + 0.5);
   }
+  if (!S.adv && S.inspect && S.insPt) {
+    const pt = S.insPt, ima = markerAnalysis(res, livePix(P), pt, num(S.inSig, 0.1, 0.005, 5));
+    if (S.showRays) ima.rows.forEach((r) => {
+      if (r.code !== 0) return;
+      const c = res.cams[r.i];
+      ctx.beginPath(); ctx.moveTo(px(c.x), py(c.y)); ctx.lineTo(px(pt.x), py(pt.y));
+      ctx.setLineDash([]); ctx.lineWidth = 1.8; ctx.strokeStyle = '#0D9488'; ctx.stroke();
+    });
+    ctx.beginPath(); ctx.arc(px(pt.x), py(pt.y), 8 * ds, 0, 2 * Math.PI); ctx.fillStyle = '#0D9488'; ctx.fill();
+    ctx.lineWidth = 2 * ds; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.round(11 * ds) + 'px IBM Plex Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+', px(pt.x), py(pt.y) + 0.5);
+  }
 }
 
 /* ======================= 3D interaction ======================= */
@@ -2072,10 +2169,16 @@ function startDrag(d) {
   endDrag(); drag = d;
   window.addEventListener('pointermove', onWinMove); window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
 }
-function endDrag() {
+function endDrag(e) {
+  const d = drag;
   window.removeEventListener('pointermove', onWinMove); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', endDrag);
   drag = null; if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
   $('stage').style.cursor = 'grab';
+  if (d && d.type === 'orbit' && e && e.type === 'pointerup' && sim && !S.adv && S.inspect && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) {
+    const sliceZ = Math.min(sim.G.th, Math.max(0, parseFloat(S.sliceZ) || 0));
+    const p = pointerToWorld({ x: e.clientX, y: e.clientY }, $('stage').getBoundingClientRect(), sliceZ);
+    setInspectPt(p.x, p.y, sliceZ);
+  }
 }
 function onWinMove(e) {
   if (!drag) return; lastPtr = { x: e.clientX, y: e.clientY };
@@ -2242,9 +2345,9 @@ function wire() {
   $('usePix').addEventListener('change', (e) => { S.usePix = e.target.checked; updateSpec(); if (sim) render(); });
   $('mkPanel').addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.mksl; if (k && sim) setMk({ [k]: parseFloat(e.target.value) }); });
   let planMq = false;
-  const planPt = (e) => { const cv = $('plan'), r = cv.getBoundingClientRect(), pad = 20, x = Math.min(sim.P.W, Math.max(0, ((e.clientX - r.left) / r.width * cv.width - pad) / (cv.width - 2 * pad) * sim.P.W)), y = Math.min(sim.P.L, Math.max(0, ((e.clientY - r.top) / r.height * cv.height - pad) / (cv.height - 2 * pad) * sim.P.L)); if (planMq) { S.mq.x = f2(x); S.mq.y = f2(y); render(); } else setMk({ x, y }); };
-  $('plan').addEventListener('pointerdown', (e) => { if (!sim || !((S.adv && S.showMk) || S.mq.on) || (e.pointerType === 'mouse' && e.button !== 0)) return; planMq = S.mq.on && (e.shiftKey || !(S.adv && S.showMk)); planPt(e); });
-  $('plan').addEventListener('pointermove', (e) => { if (sim && ((S.adv && S.showMk) || S.mq.on) && e.pointerType === 'mouse' && e.buttons === 1) planPt(e); });
+  const planPt = (e) => { const cv = $('plan'), r = cv.getBoundingClientRect(), pad = 20, x = Math.min(sim.P.W, Math.max(0, ((e.clientX - r.left) / r.width * cv.width - pad) / (cv.width - 2 * pad) * sim.P.W)), y = Math.min(sim.P.L, Math.max(0, ((e.clientY - r.top) / r.height * cv.height - pad) / (cv.height - 2 * pad) * sim.P.L)); if (planMq) { S.mq.x = f2(x); S.mq.y = f2(y); render(); } else if (!S.adv && S.inspect) setInspectPt(x, y, Math.min(sim.G.th, Math.max(0, parseFloat(S.sliceZ) || 0))); else setMk({ x, y }); };
+  $('plan').addEventListener('pointerdown', (e) => { const on = (S.adv && S.showMk) || S.mq.on || (!S.adv && S.inspect); if (!sim || !on || (e.pointerType === 'mouse' && e.button !== 0)) return; planMq = S.mq.on && (e.shiftKey || !((S.adv && S.showMk) || (!S.adv && S.inspect))); planPt(e); });
+  $('plan').addEventListener('pointermove', (e) => { const on = (S.adv && S.showMk) || S.mq.on || (!S.adv && S.inspect); if (sim && on && e.pointerType === 'mouse' && e.buttons === 1) planPt(e); });
   $('ancOn').addEventListener('change', (e) => { S.ancOn = e.target.checked; if (sim) render(); });
   $('advMode').addEventListener('change', (e) => { S.adv = e.target.checked; document.body.classList.toggle('adv-on', S.adv); try { localStorage.setItem('pm_adv', S.adv ? '1' : '0'); } catch (err) { /* ignore */ } if (!S.adv && S.tab === 'marker') setTab('overview'); if (sim) render(); });
   $('presets').addEventListener('click', (e) => {
@@ -2299,6 +2402,8 @@ function wire() {
     else if (act === 'dim') { S.dim = v === '2d' ? '2d' : '3d'; render(); }
     else if (act === 'vox') { S.vox = v; render(); }
     else if (act === 'togmq') { S.mq.on = !S.mq.on; if (!S.mq.on) mqStop(); $('mqOn').checked = S.mq.on; render(); }
+    else if (act === 'togins') { S.inspect = !S.inspect; if (!S.inspect) S.insPt = null; render(); }
+    else if (act === 'insclose') { S.inspect = false; S.insPt = null; render(); }
     else if (act === 'togmk') { S.showMk = !S.showMk; render(); }
     else if (act === 'toganc') { S.ancOn = !S.ancOn; $('ancOn').checked = S.ancOn; render(); }
     else if (act === 'slicetog') { S.showSlice = !S.showSlice; render(); }
@@ -2365,7 +2470,7 @@ function wire() {
   });
 }
 
-const ICONS = {book: '<path d="M2.5 5h6a3.5 3.5 0 0 1 3.5 3.5V20a3 3 0 0 0-3-3H2.5z"/><path d="M21.5 5h-6A3.5 3.5 0 0 0 12 8.5V20a3 3 0 0 1 3-3h6.5z"/>',aimc: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',rotate: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',bars: '<path d="M3 21h18"/><rect x="5" y="11" width="3.5" height="7" rx=".6"/><rect x="10.25" y="6" width="3.5" height="12" rx=".6"/><rect x="15.5" y="13" width="3.5" height="5" rx=".6"/>',chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',opt: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/>',base: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="2.5 3"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="4" cy="20" r="1.6"/>',man: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',cube: '<path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 21.5V12M20.5 7.3L12 12 3.5 7.3"/>',plan: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',move: '<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>',height: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',gauge: '<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/>',eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2.5 12s3.5 6 9.5 6a9.6 9.6 0 0 0 4.4-1"/>',grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',alert: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',person: '<circle cx="12" cy="4.5" r="2.3"/><path d="M12 8v6.5M6.5 10.5h11M9 21.5l3-7 3 7"/>',crosshair: '<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.3"/>',anchor: '<circle cx="12" cy="5" r="2.3"/><path d="M12 7.3V21M5 13a7 7 0 0 0 14 0M8.5 11h7"/>',home: '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/>',undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>',layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',zslice: '<path d="M3 15l9 4 9-4"/><path d="M3 10l9 4 9-4-9-4z"/>'};
+const ICONS = {book: '<path d="M2.5 5h6a3.5 3.5 0 0 1 3.5 3.5V20a3 3 0 0 0-3-3H2.5z"/><path d="M21.5 5h-6A3.5 3.5 0 0 0 12 8.5V20a3 3 0 0 1 3-3h6.5z"/>',aimc: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',rotate: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',bars: '<path d="M3 21h18"/><rect x="5" y="11" width="3.5" height="7" rx=".6"/><rect x="10.25" y="6" width="3.5" height="12" rx=".6"/><rect x="15.5" y="13" width="3.5" height="5" rx=".6"/>',chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',opt: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/>',base: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="2.5 3"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="4" cy="20" r="1.6"/>',man: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',cube: '<path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 21.5V12M20.5 7.3L12 12 3.5 7.3"/>',plan: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',move: '<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>',height: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',gauge: '<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/>',eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2.5 12s3.5 6 9.5 6a9.6 9.6 0 0 0 4.4-1"/>',grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',alert: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',person: '<circle cx="12" cy="4.5" r="2.3"/><path d="M12 8v6.5M6.5 10.5h11M9 21.5l3-7 3 7"/>',crosshair: '<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.3"/>',anchor: '<circle cx="12" cy="5" r="2.3"/><path d="M12 7.3V21M5 13a7 7 0 0 0 14 0M8.5 11h7"/>',home: '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/>',undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>',layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',inspect: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/><path d="M11 8v6M8 11h6"/>',zslice: '<path d="M3 15l9 4 9-4"/><path d="M3 10l9 4 9-4-9-4z"/>'};
 const icon = (n) => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>';
 // icon button with a TH/EN tooltip
 const ib = (act, val, ic, th, en, on, dis) => '<button type="button" class="btn ib' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + val + '" data-tip-th="' + th + '" data-tip-en="' + en + '" aria-label="' + (S.lang === 'en' ? en : th) + '"' + (dis ? ' disabled' : '') + '>' + icon(ic) + '</button>';

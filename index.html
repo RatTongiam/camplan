@@ -1903,14 +1903,11 @@ function render() {
 }
 
 const stat = (c) => [TX('เห็น', 'Visible'), TX('อยู่หลัง/ใกล้กล้องเกินไป', 'Behind / too close'), TX('นอก FOV แนวนอน', 'Outside H-FOV'), TX('ไกลเกินระยะผู้ผลิต', 'Beyond manufacturer range'), TX('pixel ต่ำกว่าเกณฑ์', 'Below pixel threshold'), TX('นอก FOV แนวตั้ง', 'Outside V-FOV'), TX('ถูกตัวหุ่นคนบัง', 'Blocked by person')][c];
-let insLogged = false;
 function setInspectPt(x, y, z) {
   if (!sim) return;
-  const P = sim.P, t0 = performance.now();
+  const P = sim.P;
   S.insPt = { x: Math.min(P.W, Math.max(0, x)), y: Math.min(P.L, Math.max(0, y)), z: Math.min(P.H, Math.max(0, z)) };
   render();
-  const dt = performance.now() - t0;
-  if (!insLogged) { insLogged = true; console.log('[F1 inspect]', dt.toFixed(2) + ' ms'); }
 }
 function renderInspectUI(res, P, sigPx) {
   const box = $('insPanel'); if (!box) return;
@@ -1927,8 +1924,9 @@ function renderInspectUI(res, P, sigPx) {
     const sug = r.suggest ? '<span class="ins-sug">' + TX('แนะนำปรับ ', 'Suggest ') + (r.suggest.axis === 'pan' ? 'pan ' : 'tilt ') + (r.suggest.delta > 0 ? '+' : '') + r.suggest.delta.toFixed(1) + '°</span>' : '';
     return '<div class="ins-row' + (r.code === 0 ? ' ok' : '') + '"><span class="ins-cam">#' + (r.i + 1) + '</span><span class="ins-st">' + stat(r.code) + '</span>' + sug + '</div>';
   }).join('');
+  const mqNote = S.mq.on ? ' · ' + TX('รวมการบังจากหุ่นคน — heatmap ไม่นับส่วนนี้', 'Includes body occlusion — the heatmap does not') : '';
   box.innerHTML = '<div class="ins-head"><b>' + TX('จุดที่ตรวจ', 'Inspected point') + '</b>'
-    + '<span class="ins-meta">(' + f2(pt.x) + ', ' + f2(pt.y) + ', ' + f2(pt.z) + ') m · ' + TX('เห็น ', 'Views ') + ma.n + ' / ' + P.N + ' · maxAng ' + angTxt + ' · RMS ' + errTxt + '</span>'
+    + '<span class="ins-meta">(' + f2(pt.x) + ', ' + f2(pt.y) + ', ' + f2(pt.z) + ') m · ' + TX('เห็น ', 'Views ') + ma.n + ' / ' + P.N + ' · ' + TX('มุมตัดกว้างสุด ', 'Widest ray angle ') + angTxt + ' · RMS ' + errTxt + mqNote + '</span>'
     + '<button class="ins-close" data-act="insclose">' + TX('ปิด', 'Close') + '</button></div><div class="ins-list">' + rowsHtml + '</div>';
 }
 function renderMarkerUI(P, mk, ma, sigPx) {
@@ -1951,7 +1949,8 @@ function renderMarkerUI(P, mk, ma, sigPx) {
   const hd = '<div class="tr tr7 h"><span>' + TX('กล้อง', 'Cam') + '</span><span>' + TX('สถานะ', 'Status') + '</span><span>' + TX('ระยะ (m)', 'Distance (m)') + '</span><span>marker (px)</span><span>' + TX('พื้นที่ (px)', 'Area (px)') + '</span><span>' + TX('มุมจากแกน (°)', 'Off-axis (°)') + '</span><span>σ⊥ (mm)</span></div>';
   $('mkTable').innerHTML = hd + ma.rows.map((r) => '<div class="tr tr7' + (r.code ? ' off' : '') + '"><span style="font-weight:600">' + (r.i + 1) + '</span><span class="' + (r.code ? 'noc' : 'okc') + '">' + stat(r.code) + '</span><span>' + f2(r.r) + '</span><span>' + (r.d > 0.001 ? f1(r.px) : '—') + '</span><span>' + (r.d > 0.001 ? f1(r.area) : '—') + '</span><span>' + f1(r.off) + '</span><span>' + f2(r.sig * 1000) + '</span></div>').join('');
   $('mkNote').textContent = TX('โมเดล: pinhole ขนาดภาพ = f × D ÷ ความลึก (f เฉลี่ยจาก FOV กับ resolution) · σ⊥ = ความไม่แน่นอนตั้งฉากรังสี = ระยะ × σ centroid ÷ f · Error 3D มาจาก least-squares triangulation ถ่วงน้ำหนักตามระยะ · Residual คาดการณ์ = √(σ⊥² เฉลี่ย × (2n−3)/n) ไม่ใช่ค่า calibration residual ของ Motive หรือ QTM และไม่รวม occlusion, reflection, ความคลาดเคลื่อนจากการ calibrate · σ centroid เป็นค่าสมมติของผู้ใช้ ผู้ผลิตไม่ได้ระบุ ใช้เปรียบเทียบ layout เท่านั้น',
-    'Model: pinhole, image size = f × D ÷ depth (f averaged from FOV and resolution) · σ⊥ = uncertainty perpendicular to the ray = distance × centroid σ ÷ f · 3D error comes from least-squares triangulation weighted by distance · Predicted residual = √(mean σ⊥² × (2n−3)/n) · This is not Motive\'s or QTM\'s calibration residual and ignores occlusion, reflection and calibration error · Centroid σ is a user assumption (manufacturers do not specify it); use for comparing layouts only');
+    'Model: pinhole, image size = f × D ÷ depth (f averaged from FOV and resolution) · σ⊥ = uncertainty perpendicular to the ray = distance × centroid σ ÷ f · 3D error comes from least-squares triangulation weighted by distance · Predicted residual = √(mean σ⊥² × (2n−3)/n) · This is not Motive\'s or QTM\'s calibration residual and ignores occlusion, reflection and calibration error · Centroid σ is a user assumption (manufacturers do not specify it); use for comparing layouts only')
+    + (S.mq.on ? TX(' · รวมการบังจากหุ่นคน (กล้องที่ถูกตัวหุ่นบังไม่นับในจำนวนกล้อง, 3D error และ residual)', ' · Includes body occlusion (cameras blocked by the person are excluded from camera count, 3D error and residual)') : '');
 }
 
 let selKey = '';

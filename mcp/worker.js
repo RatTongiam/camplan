@@ -1,5 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { loadCoreFromHtml, applyInputsToState, DISCLAIMER } from './core-loader.js';
+import { getCameraBodyMm } from './camera-bodies.js';
+import { COORDINATE_SYSTEM, enrichCamera, buildVolumeGeometry } from './geometry.js';
 
 function runOptimizeAsync(core, P, G, sig, deadline) {
   return new Promise((resolve) => {
@@ -40,18 +42,15 @@ async function computeSingle(core, inputs, budgetMs) {
   const zs = core.zoneStats(res, P, G);
   const es = core.errStats(res, P, G);
   const sigPx = core.num(core.S.inSig, 0.1, 0.005, 5);
+  const geom = buildVolumeGeometry(res, P, G);
 
-  const cameras = cams.map((c, i) => ({
-    index: i + 1,
-    x: +core.f2(c.x),
-    y: +core.f2(c.y),
-    z: +core.f2(c.z),
-    yaw_deg: Math.round(((c.yaw * 180 / Math.PI) % 360 + 360) % 360),
-    pitch_deg: Math.round(c.pitch * 180 / Math.PI),
-    roll_deg: c.roll ? 90 : 0
-  }));
+  const cameras = cams.map((c, i) => enrichCamera(core, c, i, P, inputs_used.model, inputs_used.lens));
+  const camera_body_mm = getCameraBodyMm(P.model.key);
 
   return {
+    ...geom,
+    coordinate_system: COORDINATE_SYSTEM,
+    camera_body_mm,
     capture_volume_m3: +core.f1(res.volK),
     required_volume_m3: +core.f1(res.volTotal),
     capture_pct: +core.f1(res.fracK * 100),
@@ -75,12 +74,68 @@ async function computeSingle(core, inputs, budgetMs) {
   };
 }
 
+async function computeExportLayout(core, inputs, budgetMs) {
+  let P, G, cams, modelLabel, lensLabel, share_url;
+  const camsParam = inputs.cams || (inputs.share_url ? new URL(inputs.share_url).searchParams.get('cams') : null);
+  if (inputs.share_url) {
+    Object.keys(core.S).forEach((k) => delete core.S[k]);
+    Object.assign(core.S, JSON.parse(JSON.stringify(core.defaultS)));
+    core.applyQuery(new URL(inputs.share_url).search);
+    P = core.parse();
+    G = core.makeGrid(P);
+    modelLabel = typeof P.model.name === 'object' ? (P.model.name.en || P.model.name.th) : P.model.name;
+    lensLabel = P.model.lenses[core.S.lens]?.label || String(core.S.lens);
+    if (camsParam) {
+      cams = core.decodeCams(camsParam, P);
+      if (!cams) throw new Error('Invalid or mismatched "cams" layout for the room/camera count in share_url.');
+    } else if (core.S.layoutPref === 'opt') {
+      const out = await runOptimizeAsync(core, P, G, core.sigOf(P), core.supportsDeadline ? Date.now() + budgetMs : undefined);
+      cams = out.cams;
+    } else {
+      cams = core.symmetricCams(P, G);
+    }
+    share_url = 'https://camplan.primamotion.tech/?' + core.stateToQuery(cams);
+  } else if (camsParam) {
+    const st = applyInputsToState(core, inputs);
+    P = st.P; G = st.G; modelLabel = st.inputs_used.model; lensLabel = st.inputs_used.lens;
+    cams = core.decodeCams(camsParam, P);
+    if (!cams) throw new Error('Invalid or mismatched "cams" layout for the provided room/camera count.');
+    share_url = 'https://camplan.primamotion.tech/?' + core.stateToQuery(cams);
+  } else {
+    const single = await computeSingle(core, inputs, budgetMs);
+    return {
+      room: single.room,
+      coordinate_system: single.coordinate_system,
+      camera_body_mm: single.camera_body_mm,
+      cameras: single.cameras,
+      capture_area: single.capture_area,
+      covered_footprint: single.covered_footprint,
+      covered_bbox: single.covered_bbox,
+      share_url: single.share_url,
+      coreHash: single.coreHash
+    };
+  }
+  const res = core.summarize(core.makeState(P, G, cams), P, G);
+  const geom = buildVolumeGeometry(res, P, G);
+  return {
+    ...geom,
+    coordinate_system: COORDINATE_SYSTEM,
+    camera_body_mm: getCameraBodyMm(P.model.key),
+    cameras: cams.map((c, i) => enrichCamera(core, c, i, P, modelLabel, lensLabel)),
+    share_url,
+    coreHash: core.coreHash
+  };
+}
+
 (async () => {
   try {
     const { html, source, kind, inputs, budgetMs = 15000, compareTotalMs = 40000 } = workerData;
     const core = loadCoreFromHtml(html, source);
     if (kind === 'plan_volume') {
       const result = await computeSingle(core, inputs, budgetMs);
+      parentPort.postMessage({ ok: true, result });
+    } else if (kind === 'export_layout') {
+      const result = await computeExportLayout(core, inputs, budgetMs);
       parentPort.postMessage({ ok: true, result });
     } else if (kind === 'compare_counts') {
       const rows = [];

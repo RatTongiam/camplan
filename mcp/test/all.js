@@ -83,7 +83,7 @@ async function rpc(url, method, params, id = 1, headers = {}) {
 
     const listRes = await rpc(mcpUrl, 'tools/list', {}, 2);
     const names = listRes.json.result.tools.map((t) => t.name).sort();
-    assert.deepEqual(names, ['compare_counts', 'list_cameras', 'plan_volume']);
+    assert.deepEqual(names, ['compare_counts', 'export_layout', 'list_cameras', 'plan_volume']);
 
     const camRes = await rpc(mcpUrl, 'tools/call', { name: 'list_cameras', arguments: {} }, 3);
     assert.ok(!camRes.json.result.isError);
@@ -170,6 +170,44 @@ async function rpc(url, method, params, id = 1, headers = {}) {
       assert.ok(!txt.includes('pm-data.enc') || f === 'core-loader.js' && !txt.includes('pmDecrypt'), `Unexpected pm-data reference in ${f}`);
     }
 
+    // F11: export_layout geometry, forward, aim_point, round-trip, footprint symmetry, 48-cam payload size
+    const pvRes = await rpc(mcpUrl, 'tools/call', {
+      name: 'plan_volume',
+      arguments: { room_w: 8, room_l: 6, room_h: 3.5, model: 'PrimeX 13', camera_count: 8, layout: 'symmetric' }
+    }, 300);
+    const pv = pvRes.json.result.structuredContent;
+    assert.ok(pv.coordinate_system && pv.camera_body_mm && pv.covered_footprint && pv.covered_bbox);
+    for (const c of pv.cameras) {
+      const b = core.basis({ yaw: c.yaw_deg * Math.PI / 180, pitch: c.pitch_deg * Math.PI / 180 });
+      assert.ok(Math.hypot(c.forward[0] - b.fx, c.forward[1] - b.fy, c.forward[2] - b.fz) < 2e-4);
+      const v = [c.aim_point[0] - c.x, c.aim_point[1] - c.y, c.aim_point[2] - c.z];
+      const proj = v[0] * b.fx + v[1] * b.fy + v[2] * b.fz;
+      const perp = Math.hypot(v[0] - proj * b.fx, v[1] - proj * b.fy, v[2] - proj * b.fz);
+      assert.ok(perp < 0.002, `aim_point off ray by ${perp} m`);
+    }
+    const expRes = await rpc(mcpUrl, 'tools/call', {
+      name: 'export_layout',
+      arguments: { share_url: pv.share_url }
+    }, 301);
+    const exp = expRes.json.result.structuredContent;
+    assert.equal(exp.capture_volume_m3, undefined);
+    assert.deepEqual(exp.cameras, pv.cameras);
+    // Footprint symmetry within 1 grid cell
+    const [cx, cy] = exp.covered_footprint.cell_size_m;
+    const s1 = exp.covered_footprint.slices.find((s) => s.z_m === 1);
+    for (const [[x0, y0], [x1, y1]] of s1.rectangles) {
+      const matchX = s1.rectangles.some(([[a0, b0], [a1, b1]]) => Math.abs(a0 - (8 - x1)) <= cx + 0.002 && Math.abs(a1 - (8 - x0)) <= cx + 0.002 && Math.abs(b0 - y0) <= cy + 0.002);
+      const matchY = s1.rectangles.some(([[a0, b0], [a1, b1]]) => Math.abs(b0 - (6 - y1)) <= cy + 0.002 && Math.abs(b1 - (6 - y0)) <= cy + 0.002 && Math.abs(a0 - x0) <= cx + 0.002);
+      assert.ok(matchX && matchY, 'Footprint not symmetric');
+    }
+    // 48-camera payload size (< 60 KB)
+    const exp48Res = await rpc(mcpUrl, 'tools/call', {
+      name: 'export_layout',
+      arguments: { room_w: 20, room_l: 20, room_h: 6, model: 'PrimeX 41', camera_count: 48, layout: 'symmetric' }
+    }, 302);
+    const payload48Bytes = Buffer.byteLength(JSON.stringify(exp48Res.json.result.structuredContent), 'utf8');
+    assert.ok(payload48Bytes < 60 * 1024, `48-cam payload too big: ${payload48Bytes}`);
+
     console.log(JSON.stringify({
       A3_model_match: true,
       A4_validation: true,
@@ -180,7 +218,8 @@ async function rpc(url, method, params, id = 1, headers = {}) {
       F9b_405: true,
       F9b_xff_spoof_blocked: limitedCount,
       F9b_deadline_complete: dlRes.optimizer.complete,
-      F9b_compare5_ms: Math.round(cmpMs)
+      F9b_compare5_ms: Math.round(cmpMs),
+      F11_payload48_bytes: payload48Bytes
     }, null, 2));
   } finally {
     srv.close();

@@ -213,11 +213,59 @@ function buildMcpServer(limiter, ip) {
         let result = limiter.getCached(cacheKey);
         if (!result) {
           console.log(JSON.stringify({ tool: 'compare_counts', room_w: inputs_used.room_w, room_l: inputs_used.room_l, room_h: inputs_used.room_h, counts }));
-          result = await limiter.runWorkerJob({ html: core.html, source: core.source, supportsDeadline: core.supportsDeadline, kind: 'compare_counts', inputs: { ...args, camera_counts: counts } });
+        result = await limiter.runWorkerJob({ html: core.html, source: core.source, supportsDeadline: core.supportsDeadline, kind: 'compare_counts', inputs: { ...args, camera_counts: counts } });
           limiter.setCached(cacheKey, result);
         }
         const text = `${summarizeCompareText(result)}\n\n${JSON.stringify(result, null, 2)}`;
         return { content: [{ type: 'text', text }], structuredContent: result };
+      } catch (err) {
+        return errRes(err.message);
+      }
+    }
+  );
+
+  server.tool(
+    'export_layout',
+    `Export CAD/3D-ready room, camera geometry (forward vector, aim_point, fov_deg, mount/wall, camera_body_mm), coordinate_system, and covered_footprint/bbox without coverage statistics. Accepts either plan_volume inputs or an existing share_url / cams string. ${NOTE_FOR_AI}`,
+    {
+      share_url: z.string().optional().describe('Existing camplan share_url (with or without cams)'),
+      cams: z.string().optional().describe('Optional encoded cams string (v1....)'),
+      room_w: z.number().optional().describe('Room width in meters (1–40)'),
+      room_l: z.number().optional().describe('Room length in meters (1–40)'),
+      room_h: z.number().optional().describe('Ceiling height in meters (2–15)'),
+      brand: z.string().optional().describe('Camera brand (default "optitrack")'),
+      model: z.string().optional().describe('Camera model name'),
+      lens: z.union([z.string(), z.number().int()]).optional().describe('Optional lens label or index'),
+      camera_count: z.number().int().optional().describe('Number of cameras (2–48)'),
+      capture_height_m: z.number().optional(),
+      edge_margin_m: z.number().optional(),
+      min_cameras: z.number().int().optional(),
+      marker_mm: z.number().optional(),
+      min_marker_px: z.number().optional(),
+      wall_only: z.boolean().optional(),
+      layout: z.enum(['symmetric', 'optimized']).optional()
+    },
+    async (args) => {
+      try {
+        const rl = limiter.checkRateLimit(ip);
+        if (!rl.allowed) return errRes(rl.reason);
+        if (!isCoreReady()) return errRes('Server starting, retry in a few seconds.');
+
+        const core = getCore();
+        if (!args.share_url) {
+          validateCommon(args);
+          if (!Number.isInteger(args.camera_count) || args.camera_count < 2 || args.camera_count > 48) {
+            throw new Error('camera_count must be an integer between 2 and 48');
+          }
+          resolveModel(core, args.brand || 'optitrack', args.model, args.lens);
+        }
+        const cacheKey = JSON.stringify({ kind: 'export_layout', args, coreHash: core.coreHash });
+        let result = limiter.getCached(cacheKey);
+        if (!result) {
+          result = await limiter.runWorkerJob({ html: core.html, source: core.source, supportsDeadline: core.supportsDeadline, kind: 'export_layout', inputs: args });
+          limiter.setCached(cacheKey, result);
+        }
+        return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], structuredContent: result };
       } catch (err) {
         return errRes(err.message);
       }

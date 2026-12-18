@@ -131,7 +131,7 @@ async function rpc(url, method, params, id = 1, headers = {}) {
       source: core.source,
       supportsDeadline: core.supportsDeadline,
       kind: 'plan_volume',
-      inputs: { room_w: 40, room_l: 40, room_h: 10, model: 'PrimeX 41', camera_count: 48 }
+      inputs: { room_w: 40, room_l: 40, room_h: 10, model: 'PrimeX 41', camera_count: 48, layout: 'optimized' }
     });
     assert.equal(dlRes.optimizer.complete, false);
     assert.ok(dlRes.capture_volume_m3 > 0 && dlRes.cameras.length === 48);

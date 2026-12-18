@@ -15,9 +15,22 @@ function runOptimizeAsync(core, P, G, sig, deadline) {
 }
 
 async function computeSingle(core, inputs, budgetMs) {
+  const layout = inputs.layout === 'optimized' ? 'optimized' : 'symmetric';
   const { P, G, sig, inputs_used } = applyInputsToState(core, inputs);
-  const deadline = core.supportsDeadline && budgetMs ? Date.now() + budgetMs : undefined;
-  const { cams, info } = await runOptimizeAsync(core, P, G, sig, deadline);
+  core.S.layoutPref = layout === 'optimized' ? 'opt' : 'sym';
+  let cams, optimizer = null;
+  if (layout === 'symmetric' && typeof core.symmetricCams === 'function') {
+    cams = core.symmetricCams(P, G);
+  } else {
+    const deadline = core.supportsDeadline && budgetMs ? Date.now() + budgetMs : undefined;
+    const out = await runOptimizeAsync(core, P, G, sig, deadline);
+    cams = out.cams;
+    optimizer = {
+      complete: Boolean(out.info.complete),
+      fraction: +Number(out.info.fraction ?? 1).toFixed(3),
+      budget_s: +((budgetMs || 15000) / 1000).toFixed(2)
+    };
+  }
   const share_url = 'https://camplan.primamotion.tech/?' + core.stateToQuery(cams);
   const res = core.summarize(core.makeState(P, G, cams), P, G);
   const zs = core.zoneStats(res, P, G);
@@ -48,13 +61,10 @@ async function computeSingle(core, inputs, budgetMs) {
       p95: +core.f2(es.p95 * sigPx * 1000)
     } : null,
     cameras,
-    inputs_used,
+    inputs_used: { ...inputs_used, layout },
+    layout,
     share_url,
-    optimizer: {
-      complete: Boolean(info.complete),
-      fraction: +Number(info.fraction ?? 1).toFixed(3),
-      budget_s: +((budgetMs || 8000) / 1000).toFixed(2)
-    },
+    optimizer,
     disclaimer: DISCLAIMER,
     coreHash: core.coreHash
   };
@@ -88,14 +98,18 @@ async function computeSingle(core, inputs, budgetMs) {
           share_url: single.share_url
         });
       }
-      const allComplete = rows.every((r) => r.optimizer.complete);
-      const minFrac = Math.min(...rows.map((r) => r.optimizer.fraction));
+      const optRows = rows.filter((r) => r.optimizer);
+      const cmpOpt = optRows.length
+        ? { complete: optRows.every((r) => r.optimizer.complete), fraction: Math.min(...optRows.map((r) => r.optimizer.fraction)), budget_s: +(perCountMs / 1000).toFixed(2) }
+        : null;
+      const layout = inputs.layout === 'optimized' ? 'optimized' : 'symmetric';
       parentPort.postMessage({
         ok: true,
         result: {
           rows,
-          optimizer: { complete: allComplete, fraction: minFrac, budget_s: +(perCountMs / 1000).toFixed(2) },
-          inputs_used: { ...baseMeta.inputs_used, camera_counts: inputs.camera_counts },
+          layout,
+          optimizer: cmpOpt,
+          inputs_used: { ...baseMeta.inputs_used, layout, camera_counts: inputs.camera_counts },
           disclaimer: baseMeta.disclaimer,
           coreHash: baseMeta.coreHash
         }

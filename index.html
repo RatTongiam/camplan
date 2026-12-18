@@ -404,6 +404,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 </div>
 <div class="sb-footer">
 <div class="runrow"><button class="run" id="run">คำนวณตำแหน่งกล้อง</button><button class="btn icon-only" id="copyLink" data-icon="link" data-tip-th="คัดลอกลิงก์แชร์การตั้งค่านี้" data-tip-en="Copy a shareable link to these settings"></button><button class="btn icon-only" id="copyLayout" data-icon="layout" data-tip-th="คัดลอกลิงก์พร้อม layout นี้" data-tip-en="Copy link with this exact layout"></button></div>
+<button class="btn" id="optBtn" style="width:100%;margin-top:6px" data-en="Optimize layout">หา layout ที่ดีกว่า (optimize)</button>
 <div class="bar"><div id="prog"></div></div>
 <div id="linkMsg" hidden><div class="note" id="linkTxt"></div><input type="text" class="linkbox" id="linkBox" readonly></div>
 </div>
@@ -554,6 +555,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="hrow"><h2 data-en="Compare camera counts">เทียบจำนวนกล้อง</h2><span class="info" tabindex="0" data-tip-th="ใช้ห้องและการตั้งค่าเดิมทุกอย่าง เปลี่ยนเฉพาะจำนวนกล้อง แต่ละจำนวนถูกจัดตำแหน่งด้วย optimizer ตัวเดียวกับปุ่มคำนวณ ผลจึงตรงกับการกดคำนวณทีละจำนวน" data-tip-en="Same room and settings, only the camera count changes. Each count is placed by the same optimizer as the Optimise button, so results match running each count on its own.">i</span></div>
 <div class="cmp-bar">
 <label class="cmp-in"><span data-en="Camera counts">จำนวนกล้อง</span><input type="text" id="cmpNs" value="6, 8, 10" inputmode="numeric" aria-label="Camera counts"></label>
+<label class="chk" style="margin:0"><input id="cmpOpt" type="checkbox"><span data-en="Compare optimised layouts">เปรียบเทียบแบบ optimize</span></label>
 <button class="btn run-sm" id="cmpGo" data-en="Compare">เทียบ</button>
 <div class="seg" id="cmpView"></div>
 </div>
@@ -643,7 +645,7 @@ const S = {
   inW: '8', inL: '6', inH: '3.5', inCapH: '2.2', inMargin: '0.3',
   inN: '12', inK: '3', inRange: '', cHF: '56', cVF: '46', cHR: '1280', cVR: '1024',
   inTiers: '1', inZHigh: '', inZLow: '1.2', stagger: true, wallOnly: true, allowRoll: false,
-  snap: 0, view: 'base', dim: '3d', sliceZ: '1.0', az: -35, tilt: 58, panX: 0, panY: 0, zoom: 1, selected: 0, dragMode: 'plane',
+  snap: 0, view: 'sym', layoutPref: 'sym', dim: '3d', sliceZ: '1.0', az: -35, tilt: 58, panX: 0, panY: 0, zoom: 1, selected: 0, dragMode: 'plane',
   lang: 'th', pm: false, adv: false, vox: 'off', inEdge: '1.0', mq: { on: false, x: '', y: '', yaw: '0', pose: 'A', h: '1.70', mode: 'static', jh: '0.35', f: 0, equip: true, treadSpd: '3.0', cycRpm: '90', cycTr: '45', golfHand: 'R', golfPel: '45', golfXf: '45' }, showSlice: true, running: false, progress: 0,
   inMk: '14', inMinPx: '4', pixMode: 'cal', inSig: '0.1', usePix: true, mk: null, showMk: false, showRays: true, sliceMode: 'cov', inspect: false, insPt: null,
   inAncN: '4', inAncMin: '3', inAncClr: '0.15', ancOn: false, ancSel: 0, ancRays: true
@@ -1256,11 +1258,50 @@ function countPlan(sig) {
   fetch(COUNTER_URL, { method: 'POST', cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((d) => d && showUsage(d.count)).catch(() => {});
 }
 
+function roundCamInstall(c, P) {
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const rSym = (v, mid) => { const d = v - mid; return Math.round((mid + Math.sign(d) * Math.round(Math.abs(d) * 100) / 100) * 100) / 100; };
+  const rYawSym = (deg) => {
+    const d = ((deg % 360) + 360) % 360, q = Math.round(d / 90) * 90, off = d - q;
+    return (q + Math.sign(off) * Math.round(Math.abs(off) * 2) / 2 + 360) % 360;
+  };
+  const yawDeg = rYawSym(c.yaw * 180 / Math.PI);
+  const pitchDeg = Math.round((c.pitch * 180 / Math.PI) * 2) / 2;
+  return {
+    x: Math.min(P.W, Math.max(0, rSym(c.x, P.W / 2))),
+    y: Math.min(P.L, Math.max(0, rSym(c.y, P.L / 2))),
+    z: Math.min(P.H, Math.max(0, r2(c.z))),
+    yaw: yawDeg * Math.PI / 180,
+    pitch: Math.min(1.48, Math.max(-1.05, pitchDeg * Math.PI / 180)),
+    roll: c.roll ? 1 : 0
+  };
+}
+function symmetricCams(P, G) {
+  const baseCams = baselineCams(P).map((c) => roundCamInstall(c, P));
+  if (P.N < 4) return baseCams;
+  const { cfgs } = symWallSearch(P, G);
+  const baseSt = makeState(P, G, baseCams);
+  let bestScore = baseSt.score + 0.85 * G.n * trueOccScore(baseSt), bestCams = baseCams;
+  for (let idx = 0; idx < cfgs.length; idx++) {
+    const cams = buildSymWallCams(P, cfgs[idx]).map((c) => roundCamInstall(c, P));
+    let ok = true;
+    for (let i = 0; i < cams.length && ok; i++) for (let j = i + 1; j < cams.length; j++) {
+      const dxy = Math.hypot(cams[i].x - cams[j].x, cams[i].y - cams[j].y), dz = Math.abs(cams[i].z - cams[j].z);
+      if ((P.tiers === 1 || dz < 0.7) && dxy < 0.8) { ok = false; break; }
+    }
+    if (!ok) continue;
+    const st = makeState(P, G, cams);
+    const tot = st.score + 0.85 * G.n * trueOccScore(st);
+    if (tot > bestScore + 1e-9 * Math.max(1, Math.abs(bestScore))) { bestScore = tot; bestCams = cams; }
+  }
+  return bestCams;
+}
 function run() {
   const P = parse(), G = makeGrid(P), sig = sigOf(P), id = ++runId;
   if (timer) clearTimeout(timer);
   const baseCams = baselineCams(P);
   const base = summarize(makeState(P, G, baseCams), P, G);
+  const sym = summarize(makeState(P, G, symmetricCams(P, G)), P, G);
   const linkNote = $('linkLayoutNote');
   if (S.linkCamsRaw) {
     const raw = S.linkCamsRaw; S.linkCamsRaw = '';
@@ -1268,24 +1309,33 @@ function run() {
     if (decoded) {
       live = { cams: decoded.map((c) => Object.assign({}, c)) };
       const man = summarize(makeState(P, G, decoded), P, G);
-      sim = { id: ++simSeq, P, G, sig, base, opt: base, pending: false, man, user: false, fromLink: true };
+      sim = { id: ++simSeq, P, G, sig, base, sym, opt: sym, hasOpt: false, pending: false, man, user: false, fromLink: true };
       S.running = false; S.progress = 1; S.view = 'man'; S.selected = Math.min(S.selected, P.N - 1);
       if (linkNote) { linkNote.hidden = false; linkNote.textContent = TX('แสดง layout จากลิงก์ (ไม่ได้คำนวณใหม่) · กด คำนวณ เพื่อหา layout ใหม่', 'Showing the layout from the link (not re-optimized) · press Run to optimize again'); }
       updateRunUI(); render();
       return;
     }
-    if (linkNote) { linkNote.hidden = false; linkNote.textContent = TX('ลิงก์มี layout ไม่ถูกต้องหรือไม่ตรงกับห้อง/จำนวนกล้อง — คำนวณใหม่แทน', 'Invalid or mismatched layout in link — optimizing instead'); }
+    if (linkNote) { linkNote.hidden = false; linkNote.textContent = TX('ลิงก์มี layout ไม่ถูกต้องหรือไม่ตรงกับห้อง/จำนวนกล้อง — ใช้เลย์เอาต์สมมาตรแทน', 'Invalid or mismatched layout in link — showing symmetric layout'); }
   } else if (linkNote) {
     linkNote.hidden = true; linkNote.textContent = '';
   }
   live = null;
-  sim = { id: ++simSeq, P, G, sig, base, opt: base, pending: true, man: null, user: userRun }; userRun = false;
-  S.running = true; S.progress = 0; S.view = 'base'; S.selected = Math.min(S.selected, P.N - 1);
+  const autoOpt = S.layoutPref === 'opt';
+  sim = { id: ++simSeq, P, G, sig, base, sym, opt: sym, hasOpt: false, pending: false, man: null, user: userRun }; userRun = false;
+  S.running = false; S.progress = 1; S.view = 'sym'; S.selected = Math.min(S.selected, P.N - 1);
+  updateRunUI(); render();
+  if (sim.user) { countPlan(sim.sig); tourEvent('done'); }
+  if (autoOpt) runOptimize(id);
+}
+function runOptimize(existingId) {
+  if (!sim) return;
+  const P = sim.P, G = sim.G, sig = sim.sig, id = existingId || ++runId;
+  if (timer) clearTimeout(timer);
+  sim.pending = true; S.running = true; S.progress = 0;
   updateRunUI(); render();
   const finish = (cams) => {
-    sim.opt = summarize(makeState(P, G, cams), P, G); sim.pending = false;
-    if (S.view === 'base') S.view = 'opt';
-    S.running = false; S.progress = 1; updateRunUI(); render();
+    sim.opt = summarize(makeState(P, G, cams), P, G); sim.hasOpt = true; sim.pending = false;
+    S.view = 'opt'; S.running = false; S.progress = 1; updateRunUI(); render();
     if (sim.user) { countPlan(sim.sig); tourEvent('done'); }
   };
   optimize(P, G, sig, { alive: () => id === runId, prog: (f) => { S.progress = f; updateRunUI(); }, done: finish, onTimer: (t) => { timer = t; } });
@@ -1361,25 +1411,30 @@ function cmpRun() {
   const ns = cmpParseNs();
   if (ns.length < 2) { $('cmpMsg').textContent = TX('ใส่จำนวนกล้องอย่างน้อย 2 ค่า ระหว่าง 2 ถึง 64 เช่น 6, 8, 10', 'Enter at least 2 camera counts between 2 and 64, e.g. 6, 8, 10'); return; }
   $('cmpNs').value = ns.join(', ');
-  const id = ++cmpId, P0 = parse(), sigPx = num(S.inSig, 0.1, 0.005, 5);
+  const id = ++cmpId, P0 = parse(), sigPx = num(S.inSig, 0.1, 0.005, 5), useOpt = !!($('cmpOpt') && $('cmpOpt').checked);
   if (cmpTimer) clearTimeout(cmpTimer);
-  cmp = { ns, rows: [], key: cmpKey(P0), sigPx, running: true, P0 };
-  $('cmpBar').hidden = false; $('cmpProg').style.width = '0%'; cmpRender();
+  cmp = { ns, rows: [], key: cmpKey(P0) + '|' + (useOpt ? 'opt' : 'sym'), sigPx, running: true, P0 };
+  $('cmpBar').hidden = !useOpt; $('cmpProg').style.width = '0%'; cmpRender();
   let i = 0;
+  const pushRow = (N, P, G, sig, cams) => {
+    const res = summarize(makeState(P, G, cams), P, G), es = errStats(res, P, G), Pm = livePix(P);
+    cmp.rows.push({ N, k: P.k, sig, volK: res.volK, fracK: res.fracK * 100, volTotal: res.volTotal,
+      mean: res.mean, err: es.n ? es.mean * sigPx * 1000 : null, p95: es.n ? es.p95 * sigPx * 1000 : null, person: cmpPerson(res, Pm) });
+  };
   const next = () => {
     if (id !== cmpId) return;
     if (i >= ns.length) { cmp.running = false; $('cmpBar').hidden = true; cmpRender(); return; }
     const N = ns[i], P = parseWithN(N), G = makeGrid(P), sig = sigOf(P);
+    if (!useOpt) {
+      pushRow(N, P, G, sig, symmetricCams(P, G));
+      i++; cmpRender(); cmpTimer = setTimeout(next, 0);
+      return;
+    }
     optimize(P, G, sig, {
       alive: () => id === cmpId,
       prog: (f) => { $('cmpProg').style.width = Math.round((i + f) / ns.length * 100) + '%'; },
       onTimer: (t) => { cmpTimer = t; },
-      done: (cams) => {
-        const res = summarize(makeState(P, G, cams), P, G), es = errStats(res, P, G), Pm = livePix(P);
-        cmp.rows.push({ N, k: P.k, sig, volK: res.volK, fracK: res.fracK * 100, volTotal: res.volTotal,
-          mean: res.mean, err: es.n ? es.mean * sigPx * 1000 : null, p95: es.n ? es.p95 * sigPx * 1000 : null, person: cmpPerson(res, Pm) });
-        i++; cmpRender(); cmpTimer = setTimeout(next, 0);
-      }
+      done: (cams) => { pushRow(N, P, G, sig, cams); i++; cmpRender(); cmpTimer = setTimeout(next, 0); }
     });
   };
   next();
@@ -1457,7 +1512,7 @@ function applyCam(i, patch) {
   render();
 }
 function editCam(patch) { if (!ensureManual()) return; applyCam(Math.min(S.selected, live.cams.length - 1), patch); }
-function currentRes() { return !sim ? null : (S.view === 'base' ? sim.base : (S.view === 'man' && sim.man ? sim.man : sim.opt)); }
+function currentRes() { return !sim ? null : (S.view === 'base' ? sim.base : (S.view === 'man' && sim.man ? sim.man : (S.view === 'opt' && sim.hasOpt ? sim.opt : sim.sym))); }
 
 /* ======================= colours ======================= */
 function cellColor(c, k) {
@@ -2040,12 +2095,15 @@ function renderMQUI(seq, mq, P) {
 /* ======================= UI: results ======================= */
 function render() {
   if (!sim) return;
-  const res = currentRes(), P = sim.P, G = sim.G;
-  const gain = sim.base.volK > 0 ? (sim.opt.volK / sim.base.volK - 1) * 100 : null;
-  const sigPx = num(S.inSig, 0.1, 0.005, 5), es = errStats(res, P, G), zs = zoneStats(res, P, G);
+  const res = currentRes(), P = sim.P, G = sim.G, sym = sim.sym || sim.base;
+  const gain = sym.volK > 0 ? (res.volK / sym.volK - 1) * 100 : null;
+  const sigPx = num(S.inSig, 0.1, 0.005, 5), es = errStats(res, P, G), esSym = errStats(sym, P, G), zs = zoneStats(res, P, G);
+  const symErrTxt = esSym.n ? f2(esSym.mean * sigPx * 1000) + ' mm' : '—';
+  const curErrTxt = es.n ? f2(es.mean * sigPx * 1000) + ' mm' : '—';
+  const wallNote = !P.wallOnly ? ' · ' + TX('เลย์เอาต์สมมาตรใช้ตำแหน่งบนผนัง', 'Symmetric layout uses wall templates') : '';
   const cards = [
-    ['Capture volume (' + TX('เห็น ≥ ', 'seen by ≥ ') + P.k + TX(' กล้อง)', ' cameras)'), f1(res.volK) + ' m³', f1(res.fracK * 100) + TX('% ของพื้นที่ที่ต้องการ (', '% of the required area (') + f1(res.volTotal) + ' m³)'],
-    [TX('เทียบกับวางเรียงรอบห้อง', 'Versus perimeter layout'), sim.pending ? TX('กำลังคำนวณ', 'Optimising') : (gain === null ? '—' : (gain >= 0 ? '+' : '') + f1(gain) + '%'), TX('วางเรียง: ', 'Perimeter: ') + f1(sim.base.volK) + ' m³ · ' + TX('ปรับแล้ว: ', 'Optimised: ') + f1(sim.opt.volK) + ' m³'],
+    ['Capture volume (' + TX('เห็น ≥ ', 'seen by ≥ ') + P.k + TX(' กล้อง)', ' cameras)'), f1(res.volK) + ' m³', f1(res.fracK * 100) + TX('% ของพื้นที่ที่ต้องการ (', '% of the required area (') + f1(res.volTotal) + ' m³)' + wallNote],
+    [TX('เทียบกับเลย์เอาต์สมมาตร', 'Versus symmetric layout'), sim.pending ? TX('กำลัง optimize', 'Optimising') : (gain === null ? '—' : (gain >= 0 ? '+' : '') + f1(gain) + '%'), TX('สมมาตร: ', 'Symmetric: ') + f1(sym.volK) + ' m³ (' + f1(sym.fracK * 100) + '%, ' + symErrTxt + ') · ' + TX('ปัจจุบัน: ', 'Active: ') + f1(res.volK) + ' m³ (' + curErrTxt + ')'],
     [TX('เห็น ≥ 2 กล้อง', 'Seen by ≥ 2 cameras'), f1(res.vol2) + ' m³', f1(res.atLeast[2] / G.n * 100) + TX('% ของพื้นที่ (ขั้นต่ำสำหรับ triangulation)', '% of the area (minimum for triangulation)')],
     [TX('จำนวนกล้องเฉลี่ยต่อจุด', 'Mean cameras per point'), f2(res.mean), P.N + TX(' ตัว · ', ' cameras · ') + tt(P.model.name) + TX(' · ระยะ ≤ ', ' · range ≤ ') + f1(Math.min(P.rangeCap, P.zPix)) + ' m'],
     [TX('Error 3D คาดการณ์ (เฉลี่ยใน capture volume)', 'Predicted 3D error (mean over capture volume)'), es.n ? f2(es.mean * sigPx * 1000) + ' mm' : '—', es.n ? 'p95 ' + f2(es.p95 * sigPx * 1000) + TX(' mm · สมมติ σ centroid ', ' mm · assumed centroid σ ') + sigPx + TX(' px · เปรียบเทียบ layout เท่านั้น', ' px · for comparing layouts only') : TX('ไม่มีบริเวณที่เห็น ≥ 2 กล้อง', 'No region seen by ≥ 2 cameras')]
@@ -2062,7 +2120,10 @@ function render() {
   const esc = (t) => String(t).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;');
   $('cards').innerHTML = cards.map((c, i) => '<div class="card' + (i >= 3 ? ' adv' : '') + '" title="' + esc(c[0] + ' — ' + c[2]) + '"><div class="lab">' + c[0] + '</div><div class="v">' + c[1] + '</div><div class="note">' + c[2] + '</div></div>').join('');
   const bt = (act, val, label, on) => '<button class="btn' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + val + '">' + label + '</button>';
-  $('viewBtns').innerHTML = ib('view', 'opt', 'opt', 'ตำแหน่งที่ปรับแล้ว (ผลจาก optimizer)', 'Optimised positions', S.view === 'opt') + ib('view', 'base', 'base', 'วางเรียงรอบห้อง (จุดเริ่มต้น)', 'Perimeter layout (starting point)', S.view === 'base') + ib('view', 'man', 'man', 'ตำแหน่งที่ปรับเอง (ลากกล้องเพื่อแก้)', 'Manual positions (drag cameras to edit)', S.view === 'man');
+  $('viewBtns').innerHTML = ib('view', 'sym', 'opt', 'เลย์เอาต์สมมาตร (ค่าเริ่มต้น)', 'Symmetric layout (default)', S.view === 'sym')
+    + ib('view', 'opt', 'sliders', 'เลย์เอาต์ที่ปรับแล้ว (optimize)', 'Optimised layout', S.view === 'opt', !sim.hasOpt)
+    + ib('view', 'man', 'man', 'ตำแหน่งที่ปรับเอง (ลากกล้องเพื่อแก้)', 'Manual positions (drag cameras to edit)', S.view === 'man')
+    + ib('view', 'base', 'base', 'วางเรียงระยะเท่ากัน (อ้างอิง)', 'Even spacing (reference)', S.view === 'base');
   $('dimBtns').innerHTML = ib('dim', '3d', 'cube', 'มุมมอง 3D', '3D view', S.dim !== '2d') + ib('dim', '2d', 'plan', 'แผนผังด้านบน ที่ระดับ z ของแผ่น coverage', 'Top-down plan at the coverage slice height', S.dim === '2d');
   $('box3d').hidden = S.dim === '2d'; $('box2d').hidden = S.dim !== '2d';
   $('modeBtns').innerHTML = (S.adv && S.dim !== '2d' ? ib('mode', 'plane', 'move', 'ลากกล้องบนระนาบพื้น', 'Drag cameras on the floor plane', S.dragMode === 'plane') + ib('mode', 'height', 'height', 'ลากกล้องเพื่อปรับความสูง', 'Drag cameras to change height', S.dragMode === 'height') + ib('mode', 'aim', 'rotate', 'ลากกล้องเพื่อหมุนทิศเล็ง (หรือกด Option/Alt ค้างแล้วลากในทุกโหมด)', 'Drag cameras to change where they aim (or hold Option/Alt while dragging in any mode)', S.dragMode === 'aim') : '')
@@ -2503,6 +2564,7 @@ function stateToQuery(cams) {
   if (S.snap > 0) q.set('sn', String(S.snap)); q.set('adv', S.adv ? '1' : '0'); q.set('lang', S.lang);
   q.set('mq', S.mq.on ? '1' : '0'); q.set('mqp', S.mq.pose); q.set('mqm', S.mq.mode); q.set('mqj', S.mq.jh); q.set('mqh', S.mq.h); q.set('mqa', S.mq.yaw); if (S.mq.x !== '') q.set('mqx', S.mq.x); if (S.mq.y !== '') q.set('mqy', S.mq.y);
   q.set('mqe', S.mq.equip !== false ? '1' : '0'); q.set('mqv', S.mq.treadSpd); q.set('mqr', S.mq.cycRpm); q.set('mqt', S.mq.cycTr); q.set('mqg', S.mq.golfHand); q.set('mqgp', S.mq.golfPel); q.set('mqgx', S.mq.golfXf);
+  q.set('ly', S.layoutPref === 'opt' ? 'opt' : 'sym');
   if (Array.isArray(cams) && cams.length) q.set('cams', encodeCams(cams));
   return q.toString();
 }
@@ -2526,6 +2588,7 @@ function applyQuery(str) {
   if (q.get('mqe') === '0' || q.get('mqe') === '1') S.mq.equip = q.get('mqe') === '1';
   if (q.get('mqg') === 'L' || q.get('mqg') === 'R') S.mq.golfHand = q.get('mqg');
   [['mqh', 'h'], ['mqa', 'yaw'], ['mqx', 'x'], ['mqy', 'y'], ['mqj', 'jh'], ['mqv', 'treadSpd'], ['mqr', 'cycRpm'], ['mqt', 'cycTr'], ['mqgp', 'golfPel'], ['mqgx', 'golfXf']].forEach((a) => { const v = q.get(a[0]); if (v !== null && /^[0-9.]{1,6}$/.test(v)) S.mq[a[1]] = v; });
+  S.layoutPref = q.get('ly') === 'opt' ? 'opt' : 'sym';
   S.linkCamsRaw = q.get('cams') || '';
 }
 
@@ -2659,7 +2722,9 @@ function wire() {
     } catch (e) { $('pmMsg').textContent = e && e.message === 'nofile' ? TX('ไม่พบไฟล์ข้อมูล', 'Data file not found') : TX('รหัสไม่ถูกต้อง', 'Incorrect'); $('pmPass').value = ''; }
   };
   $('pmGo').addEventListener('click', pmTry); $('pmPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') pmTry(); });
-  $('run').addEventListener('click', () => { userRun = true; run(); });
+  $('run').addEventListener('click', () => { S.layoutPref = 'sym'; userRun = true; run(); });
+  $('optBtn').addEventListener('click', () => { if (!sim) return; S.layoutPref = 'opt'; sim.user = true; runOptimize(); });
+  $('cmpOpt').addEventListener('change', () => { if (cmp && cmp.rows.length) cmpRun(); });
   $('cmpGo').addEventListener('click', cmpRun);
   $('cmpNs').addEventListener('keydown', (e) => { if (e.key === 'Enter') cmpRun(); });
   $('slice').addEventListener('input', (e) => { S.sliceZ = e.target.value; render(); });
@@ -2778,8 +2843,8 @@ const TOUR = [
     en: ['Choose the camera', 'Pick the brand and model you have or plan to buy; the app uses the manufacturer FOV, resolution and range'] },
   { sel: '#inN', th: ['จำนวนกล้อง', 'ใส่จำนวนกล้องที่จะติดตั้ง ถ้ายังไม่แน่ใจ ใช้ค่าเดิมไปก่อน ภายหลังเทียบหลายจำนวนได้ในแท็บเทียบ'],
     en: ['Number of cameras', 'Enter how many cameras you will install. Not sure yet? Keep the value; you can compare several counts later in the compare tab'] },
-  { sel: '#run', th: ['คำนวณตำแหน่งกล้อง', 'กดปุ่มนี้ แอปจะหาตำแหน่งและทิศของกล้องให้ ใช้เวลาไม่กี่วินาที'], en: ['Optimise', 'Press this; the app finds the camera positions and aim in a few seconds'],
-    wait: (e) => e.type === 'done', doTh: 'กดปุ่มคำนวณ แล้วรอจนเสร็จ', doEn: 'Press Optimise and wait until it finishes' },
+  { sel: '#run', th: ['คำนวณเลย์เอาต์สมมาตร', 'กดปุ่มนี้เพื่อสร้างเลย์เอาต์สมมาตรที่ติดตั้งง่ายทันที หรือกดปุ่ม Optimize ด้านล่างเพื่อค้นหาเลย์เอาต์ที่ครอบคลุมมากขึ้น'], en: ['Symmetric layout & Optimise', 'Press to compute the install-friendly symmetric layout immediately, or press Optimise below to search for higher coverage'],
+    wait: (e) => e.type === 'done', doTh: 'กดปุ่มคำนวณ', doEn: 'Press Run' },
   { sel: '#cards', th: ['อ่านผล', 'Capture volume = ปริมาตรที่กล้องเห็นครบเกณฑ์ (ค่าเริ่มต้น 3 กล้อง) ส่วนแกนกลางควรใกล้ 100% ตรงขอบมักได้น้อยกว่า'],
     en: ['Read the result', 'Capture volume = space seen by enough cameras (3 by default). Core coverage should be close to 100%; edges are usually lower'] },
   { sel: '.viewer-body', th: ['ดูภาพ 3D', 'ลากพื้นที่ว่างเพื่อหมุน ใช้ลูกกลิ้งเพื่อซูม สีม่วงเข้ม = เห็นหลายกล้อง สีเหลือง = ไม่ถึงเกณฑ์ ลากจุดกล้องเพื่อย้ายเองได้'],

@@ -7,7 +7,7 @@ import { createLimiter, PLAN_BUDGET_S, COMPARE_TOTAL_BUDGET_S } from './limiter.
 
 const MAX_BODY_BYTES = 32 * 1024;
 const TRUSTED_PROXY_HOPS = Math.max(1, parseInt(process.env.TRUSTED_PROXY_HOPS || '1', 10) || 1);
-const NOTE_FOR_AI = 'Geometric planning estimate only (ignores occlusion, reflections, mounting, and calibration quality). Always mention the assumptions (inputs_used) and share_url to the user. The optimizer is stochastic, so running the same inputs again in the web app (Run) may find a slightly different layout (typically within a few percent); the share_url reproduces the MCP result exactly.';
+const NOTE_FOR_AI = 'Geometric planning estimate only (ignores occlusion, reflections, mounting, and calibration quality). Always mention the assumptions (inputs_used) and share_url to the user. Default layout="symmetric" is easy to install and reproducible; layout="optimized" may cover more volume with an irregular layout (and is stochastic, so re-running Run in the web app may vary slightly, whereas share_url reproduces the MCP result).';
 let loggedFirstIp = false;
 
 function deriveClientIp(req) {
@@ -147,7 +147,8 @@ function buildMcpServer(limiter, ip) {
     min_cameras: z.number().int().optional().describe('Minimum cameras seeing each point (k)'),
     marker_mm: z.number().optional().describe('Marker diameter in mm'),
     min_marker_px: z.number().optional().describe('Minimum marker image area threshold in px²'),
-    wall_only: z.boolean().optional().describe('Mount cameras on walls only (default true)')
+    wall_only: z.boolean().optional().describe('Mount cameras on walls only (default true)'),
+    layout: z.enum(['symmetric', 'optimized']).optional().describe('Layout mode: "symmetric" (default, install-friendly & reproducible) or "optimized" (simulated annealing)')
   };
 
   server.tool(
@@ -167,7 +168,8 @@ function buildMcpServer(limiter, ip) {
         const core = getCore();
         resolveModel(core, args.brand || 'optitrack', args.model, args.lens);
         const { inputs_used } = applyInputsToState(core, args);
-        const cacheKey = JSON.stringify({ kind: 'plan_volume', inputs_used, coreHash: core.coreHash });
+        const layout = args.layout === 'optimized' ? 'optimized' : 'symmetric';
+        const cacheKey = JSON.stringify({ kind: 'plan_volume', layout, inputs_used, coreHash: core.coreHash });
         let result = limiter.getCached(cacheKey);
         if (!result) {
           console.log(JSON.stringify({ tool: 'plan_volume', room_w: inputs_used.room_w, room_l: inputs_used.room_l, room_h: inputs_used.room_h, n: inputs_used.camera_count }));
@@ -205,7 +207,8 @@ function buildMcpServer(limiter, ip) {
         const core = getCore();
         resolveModel(core, args.brand || 'optitrack', args.model, args.lens);
         const { inputs_used } = applyInputsToState(core, { ...args, camera_count: counts[0] });
-        const cacheKey = JSON.stringify({ kind: 'compare_counts', inputs_used: { ...inputs_used, camera_counts: counts }, coreHash: core.coreHash });
+        const layout = args.layout === 'optimized' ? 'optimized' : 'symmetric';
+        const cacheKey = JSON.stringify({ kind: 'compare_counts', layout, inputs_used: { ...inputs_used, camera_counts: counts }, coreHash: core.coreHash });
         let result = limiter.getCached(cacheKey);
         if (!result) {
           console.log(JSON.stringify({ tool: 'compare_counts', room_w: inputs_used.room_w, room_l: inputs_used.room_l, room_h: inputs_used.room_h, counts }));

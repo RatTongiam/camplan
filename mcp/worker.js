@@ -18,9 +18,13 @@ async function computeSingle(core, inputs, budgetMs) {
   const layout = inputs.layout === 'optimized' ? 'optimized' : 'symmetric';
   const { P, G, sig, inputs_used } = applyInputsToState(core, inputs);
   core.S.layoutPref = layout === 'optimized' ? 'opt' : 'sym';
-  let cams, optimizer = null;
+  let cams, optimizer = null, actualLayout = layout, layoutNote = null;
   if (layout === 'symmetric' && typeof core.symmetricCams === 'function') {
     cams = core.symmetricCams(P, G);
+    if (cams.isFallback) {
+      actualLayout = 'even_spacing';
+      layoutNote = { th: 'ไม่พบ layout สมมาตรสำหรับจำนวนกล้องนี้ แสดงแบบเว้นระยะเท่ากันแทน', en: 'No symmetric layout found for this camera count; showing even spacing instead' };
+    }
   } else {
     const deadline = core.supportsDeadline && budgetMs ? Date.now() + budgetMs : undefined;
     const out = await runOptimizeAsync(core, P, G, sig, deadline);
@@ -61,8 +65,9 @@ async function computeSingle(core, inputs, budgetMs) {
       p95: +core.f2(es.p95 * sigPx * 1000)
     } : null,
     cameras,
-    inputs_used: { ...inputs_used, layout },
-    layout,
+    inputs_used: { ...inputs_used, layout: actualLayout },
+    layout: actualLayout,
+    ...(layoutNote ? { note: layoutNote } : {}),
     share_url,
     optimizer,
     disclaimer: DISCLAIMER,

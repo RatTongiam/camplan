@@ -79,7 +79,8 @@ function summarizePlanText(r) {
   const early = r.optimizer && !r.optimizer.complete
     ? `\nEN Note: Optimizer stopped early (${Math.round(r.optimizer.fraction * 100)}%) to stay within the ${r.optimizer.budget_s}s server time limit; results may be slightly below what the web app reaches (the share_url runs full optimization in your browser).\nTH หมายเหตุ: ตัวคำนวณหยุดก่อนกำหนด (${Math.round(r.optimizer.fraction * 100)}%) เพื่อให้อยู่ในขีดจำกัดเวลา ${r.optimizer.budget_s} วินาทีของเซิร์ฟเวอร์ ผลลัพธ์อาจต่ำกว่าบนเว็บเล็กน้อย (ลิงก์ share_url จะคำนวณจนครบในเบราว์เซอร์)`
     : '';
-  return `${en}\n${th}${early}`;
+  const fb = r.layout === 'even_spacing' && r.note ? `\nEN Note: ${r.note.en}\nTH หมายเหตุ: ${r.note.th}` : '';
+  return `${en}\n${th}${early}${fb}`;
 }
 
 function summarizeCompareText(r) {

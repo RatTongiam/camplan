@@ -1180,19 +1180,34 @@ function buildSymWallCams(P, cfg) {
   }
   const padX = cfg.corners ? Math.max(0.8, 0.4 + P.W / (2 * (cfg.nx + 1))) : P.W / (2 * Math.max(1, cfg.nx));
   const padY = cfg.corners ? Math.max(0.8, 0.4 + P.L / (2 * (cfg.ny + 1))) : P.L / (2 * Math.max(1, cfg.ny));
-  for (let i = 0; i < cfg.nx; i++) {
-    const x = cfg.nx === 1 ? P.W / 2 : padX + (P.W - 2 * padX) * i / (cfg.nx - 1);
-    pushCam(x, 0, getZ(cams.length));
-    pushCam(P.W - x, P.L, getZ(cams.length));
+  const r2v = (v) => Math.round(v * 100) / 100;
+  for (let i = 0; i < Math.floor(cfg.nx / 2); i++) {
+    const x = r2v(padX + (P.W - 2 * padX) * i / (cfg.nx - 1));
+    const xm = r2v(P.W - x);
+    pushCam(x, 0, getZ(cams.length)); pushCam(xm, P.L, getZ(cams.length));
+    pushCam(xm, 0, getZ(cams.length)); pushCam(x, P.L, getZ(cams.length));
   }
-  for (let j = 0; j < cfg.ny; j++) {
-    const y = cfg.ny === 1 ? P.L / 2 : padY + (P.L - 2 * padY) * j / (cfg.ny - 1);
-    pushCam(P.W, y, getZ(cams.length));
-    pushCam(0, P.L - y, getZ(cams.length));
+  if (cfg.nx % 2 === 1) {
+    const xm = r2v(P.W / 2);
+    pushCam(xm, 0, getZ(cams.length)); pushCam(xm, P.L, getZ(cams.length));
   }
-  while (cams.length < P.N) {
-    if (P.W >= P.L) pushCam(P.W / 2, cams.length % 2 ? P.L : 0, getZ(cams.length));
-    else pushCam(cams.length % 2 ? P.W : 0, P.L / 2, getZ(cams.length));
+  for (let j = 0; j < Math.floor(cfg.ny / 2); j++) {
+    const y = r2v(padY + (P.L - 2 * padY) * j / (cfg.ny - 1));
+    const ym = r2v(P.L - y);
+    pushCam(P.W, y, getZ(cams.length)); pushCam(0, ym, getZ(cams.length));
+    pushCam(P.W, ym, getZ(cams.length)); pushCam(0, y, getZ(cams.length));
+  }
+  if (cfg.ny % 2 === 1) {
+    const ym = r2v(P.L / 2);
+    pushCam(P.W, ym, getZ(cams.length)); pushCam(0, ym, getZ(cams.length));
+  }
+  if (cams.length < P.N) {
+    const cands = P.W >= P.L ? [[P.W / 2, 0], [P.W / 2, P.L], [0, P.L / 2], [P.W, P.L / 2]] : [[0, P.L / 2], [P.W, P.L / 2], [P.W / 2, 0], [P.W / 2, P.L]];
+    while (cams.length < P.N) {
+      const z = getZ(cams.length);
+      const pick = cands.find(([cx, cy]) => cams.every((m) => (P.tiers > 1 && Math.abs(m.z - z) >= 0.7) || Math.hypot(m.x - cx, m.y - cy) >= 0.8)) || cands[cams.length % 4];
+      pushCam(pick[0], pick[1], z);
+    }
   }
   return cams.slice(0, P.N);
 }
@@ -1278,10 +1293,9 @@ function roundCamInstall(c, P) {
 }
 function symmetricCams(P, G) {
   const baseCams = baselineCams(P).map((c) => roundCamInstall(c, P));
-  if (P.N < 4) return baseCams;
+  if (P.N < 4) { baseCams.isFallback = true; return baseCams; }
   const { cfgs } = symWallSearch(P, G);
-  const baseSt = makeState(P, G, baseCams);
-  let bestScore = baseSt.score + 0.85 * G.n * trueOccScore(baseSt), bestCams = baseCams;
+  let bestScore = -Infinity, bestCams = null;
   for (let idx = 0; idx < cfgs.length; idx++) {
     const cams = buildSymWallCams(P, cfgs[idx]).map((c) => roundCamInstall(c, P));
     let ok = true;
@@ -1292,8 +1306,10 @@ function symmetricCams(P, G) {
     if (!ok) continue;
     const st = makeState(P, G, cams);
     const tot = st.score + 0.85 * G.n * trueOccScore(st);
-    if (tot > bestScore + 1e-9 * Math.max(1, Math.abs(bestScore))) { bestScore = tot; bestCams = cams; }
+    if (bestCams === null || tot > bestScore + 1e-9 * Math.max(1, Math.abs(bestScore))) { bestScore = tot; bestCams = cams; }
   }
+  if (!bestCams) { baseCams.isFallback = true; return baseCams; }
+  bestCams.isFallback = false;
   return bestCams;
 }
 function run() {
@@ -1301,7 +1317,9 @@ function run() {
   if (timer) clearTimeout(timer);
   const baseCams = baselineCams(P);
   const base = summarize(makeState(P, G, baseCams), P, G);
-  const sym = summarize(makeState(P, G, symmetricCams(P, G)), P, G);
+  const symCams = symmetricCams(P, G);
+  const sym = summarize(makeState(P, G, symCams), P, G);
+  const symFallback = !!symCams.isFallback;
   const linkNote = $('linkLayoutNote');
   if (S.linkCamsRaw) {
     const raw = S.linkCamsRaw; S.linkCamsRaw = '';
@@ -1321,7 +1339,7 @@ function run() {
   }
   live = null;
   const autoOpt = S.layoutPref === 'opt';
-  sim = { id: ++simSeq, P, G, sig, base, sym, opt: sym, hasOpt: false, pending: false, man: null, user: userRun }; userRun = false;
+  sim = { id: ++simSeq, P, G, sig, base, sym, symFallback, opt: sym, hasOpt: false, pending: false, man: null, user: userRun }; userRun = false;
   S.running = false; S.progress = 1; S.view = 'sym'; S.selected = Math.min(S.selected, P.N - 1);
   updateRunUI(); render();
   if (sim.user) { countPlan(sim.sig); tourEvent('done'); }
@@ -2101,8 +2119,9 @@ function render() {
   const symErrTxt = esSym.n ? f2(esSym.mean * sigPx * 1000) + ' mm' : '—';
   const curErrTxt = es.n ? f2(es.mean * sigPx * 1000) + ' mm' : '—';
   const wallNote = !P.wallOnly ? ' · ' + TX('เลย์เอาต์สมมาตรใช้ตำแหน่งบนผนัง', 'Symmetric layout uses wall templates') : '';
+  const fbNote = (S.view === 'sym' && sim.symFallback) ? ' · ' + TX('ไม่พบ layout สมมาตรสำหรับจำนวนกล้องนี้ แสดงแบบเว้นระยะเท่ากันแทน', 'No symmetric layout found for this camera count; showing even spacing instead') : '';
   const cards = [
-    ['Capture volume (' + TX('เห็น ≥ ', 'seen by ≥ ') + P.k + TX(' กล้อง)', ' cameras)'), f1(res.volK) + ' m³', f1(res.fracK * 100) + TX('% ของพื้นที่ที่ต้องการ (', '% of the required area (') + f1(res.volTotal) + ' m³)' + wallNote],
+    ['Capture volume (' + TX('เห็น ≥ ', 'seen by ≥ ') + P.k + TX(' กล้อง)', ' cameras)'), f1(res.volK) + ' m³', f1(res.fracK * 100) + TX('% ของพื้นที่ที่ต้องการ (', '% of the required area (') + f1(res.volTotal) + ' m³)' + wallNote + fbNote],
     [TX('เทียบกับเลย์เอาต์สมมาตร', 'Versus symmetric layout'), sim.pending ? TX('กำลัง optimize', 'Optimising') : (gain === null ? '—' : (gain >= 0 ? '+' : '') + f1(gain) + '%'), TX('สมมาตร: ', 'Symmetric: ') + f1(sym.volK) + ' m³ (' + f1(sym.fracK * 100) + '%, ' + symErrTxt + ') · ' + TX('ปัจจุบัน: ', 'Active: ') + f1(res.volK) + ' m³ (' + curErrTxt + ')'],
     [TX('เห็น ≥ 2 กล้อง', 'Seen by ≥ 2 cameras'), f1(res.vol2) + ' m³', f1(res.atLeast[2] / G.n * 100) + TX('% ของพื้นที่ (ขั้นต่ำสำหรับ triangulation)', '% of the area (minimum for triangulation)')],
     [TX('จำนวนกล้องเฉลี่ยต่อจุด', 'Mean cameras per point'), f2(res.mean), P.N + TX(' ตัว · ', ' cameras · ') + tt(P.model.name) + TX(' · ระยะ ≤ ', ' · range ≤ ') + f1(Math.min(P.rangeCap, P.zPix)) + ' m'],

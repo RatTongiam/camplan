@@ -207,6 +207,11 @@ async function rpc(url, method, params, id = 1, headers = {}) {
     }, 302);
     const payload48Bytes = Buffer.byteLength(JSON.stringify(exp48Res.json.result.structuredContent), 'utf8');
     assert.ok(payload48Bytes < 60 * 1024, `48-cam payload too big: ${payload48Bytes}`);
+    for (const r of [camRes, cmpRes, pvRes, expRes, exp48Res]) {
+      assert.ok(!r.json.result.content[0].text.includes('[object Object]'), 'Found [object Object] in tool output');
+    }
+    assert.equal(typeof pv.inputs_used.lens_label_en, 'string');
+    assert.equal(typeof pv.inputs_used.lens_label_th, 'string');
 
     console.log(JSON.stringify({
       A3_model_match: true,

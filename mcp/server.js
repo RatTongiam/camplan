@@ -74,8 +74,10 @@ function summarizePlanText(r) {
   const u = r.inputs_used;
   const errEn = r.error_3d_mm ? `mean 3D error ${r.error_3d_mm.mean} mm (p95 ${r.error_3d_mm.p95} mm)` : '3D error N/A (< 2 cameras)';
   const errTh = r.error_3d_mm ? `Error 3D เฉลี่ย ${r.error_3d_mm.mean} mm (p95 ${r.error_3d_mm.p95} mm)` : 'คำนวณ Error 3D ไม่ได้ (< 2 กล้อง)';
-  const en = `EN: ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.camera_count}× ${u.model} (${u.lens}): capture volume ${r.capture_volume_m3} m³ (${r.capture_pct}% of ${r.required_volume_m3} m³; core ${r.core_coverage_pct}%, edge ${r.edge_coverage_pct}%), ${errEn}. Share (opens this exact layout): ${r.share_url}`;
-  const th = `TH: ห้อง ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.model} (${u.lens}) ${u.camera_count} ตัว: ปริมาตรจับภาพ ${r.capture_volume_m3} m³ (${r.capture_pct}% จาก ${r.required_volume_m3} m³; แกนกลาง ${r.core_coverage_pct}%, ขอบ ${r.edge_coverage_pct}%), ${errTh}. ลิงก์ (เปิดแล้วได้ layout นี้ตรงกัน): ${r.share_url}`;
+  const lensEn = u.lens_label_en || (u.lens && typeof u.lens === 'object' ? (u.lens.en || u.lens.th) : u.lens);
+  const lensTh = u.lens_label_th || (u.lens && typeof u.lens === 'object' ? (u.lens.th || u.lens.en) : u.lens);
+  const en = `EN: ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.camera_count}× ${u.model} (${lensEn}): capture volume ${r.capture_volume_m3} m³ (${r.capture_pct}% of ${r.required_volume_m3} m³; core ${r.core_coverage_pct}%, edge ${r.edge_coverage_pct}%), ${errEn}. Share (opens this exact layout): ${r.share_url}`;
+  const th = `TH: ห้อง ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.model} (${lensTh}) ${u.camera_count} ตัว: ปริมาตรจับภาพ ${r.capture_volume_m3} m³ (${r.capture_pct}% จาก ${r.required_volume_m3} m³; แกนกลาง ${r.core_coverage_pct}%, ขอบ ${r.edge_coverage_pct}%), ${errTh}. ลิงก์ (เปิดแล้วได้ layout นี้ตรงกัน): ${r.share_url}`;
   const early = r.optimizer && !r.optimizer.complete
     ? `\nEN Note: Optimizer stopped early (${Math.round(r.optimizer.fraction * 100)}%) to stay within the ${r.optimizer.budget_s}s server time limit; results may be slightly below what the web app reaches (the share_url runs full optimization in your browser).\nTH หมายเหตุ: ตัวคำนวณหยุดก่อนกำหนด (${Math.round(r.optimizer.fraction * 100)}%) เพื่อให้อยู่ในขีดจำกัดเวลา ${r.optimizer.budget_s} วินาทีของเซิร์ฟเวอร์ ผลลัพธ์อาจต่ำกว่าบนเว็บเล็กน้อย (ลิงก์ share_url จะคำนวณจนครบในเบราว์เซอร์)`
     : '';

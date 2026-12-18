@@ -17,7 +17,7 @@ Important: the tool is for preliminary assessment and planning only. Camera spec
 
 ## MCP Endpoint
 
-- [Remote MCP server](https://mcp.primamotion.tech/mcp): stateless Streamable HTTP MCP connector (`list_cameras`, `plan_volume`, `compare_counts`) using camplan's own calculation engine and returning a `share_url` for the web app.
+- [Remote MCP server](https://mcp.primamotion.tech/mcp): stateless Streamable HTTP MCP connector (`list_cameras`, `plan_volume`, `compare_counts`, `export_layout`) using camplan's own calculation engine and returning a `share_url` for the web app; `export_layout` returns geometry only for CAD/3D tools and can decode an existing `share_url`.
 
 ## ภาษาไทย
 

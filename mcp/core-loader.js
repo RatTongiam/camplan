@@ -97,6 +97,11 @@ export function normalizeName(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 }
 
+export function lensLabelText(lbl, lang = 'en') {
+  if (lbl && typeof lbl === 'object') return String(lbl[lang] || lbl.en || lbl.th || '');
+  return String(lbl ?? '');
+}
+
 export function resolveModel(core, brandKey, modelQuery, lensQuery) {
   const bKey = String(brandKey || 'optitrack').trim().toLowerCase();
   const brand = core.BRANDS.find((b) => b.key.toLowerCase() === bKey || b.name.toLowerCase() === bKey);
@@ -128,9 +133,9 @@ export function resolveModel(core, brandKey, modelQuery, lensQuery) {
       lensIdx = lensQuery;
     } else {
       const lNorm = normalizeName(lensQuery);
-      const idx = model.lenses.findIndex((l) => normalizeName(l.label).includes(lNorm));
+      const idx = model.lenses.findIndex((l) => normalizeName(lensLabelText(l.label, 'en')).includes(lNorm) || normalizeName(lensLabelText(l.label, 'th')).includes(lNorm));
       if (idx < 0) {
-        throw new Error(`Lens "${lensQuery}" not found for ${modelName(model)}. Available: ${model.lenses.map((l) => l.label).join(', ')}`);
+        throw new Error(`Lens "${lensQuery}" not found for ${modelName(model)}. Available: ${model.lenses.map((l) => lensLabelText(l.label, 'en')).join(', ')}`);
       }
       lensIdx = idx;
     }
@@ -165,13 +170,17 @@ export function applyInputsToState(core, inputs) {
   const shareUrl = 'https://camplan.primamotion.tech/?' + core.stateToQuery();
 
   const mName = typeof model.name === 'object' ? (model.name.en || model.name.th) : model.name;
+  const lensObj = model.lenses[lensIdx];
+  const lensRaw = lensObj?.label ?? String(lensIdx);
   const inputsUsed = {
     room_w: P.W,
     room_l: P.L,
     room_h: P.H,
     brand: brand.key,
     model: mName,
-    lens: model.lenses[lensIdx]?.label || String(lensIdx),
+    lens: lensRaw,
+    lens_label_en: lensLabelText(lensRaw, 'en') || String(lensIdx),
+    lens_label_th: lensLabelText(lensRaw, 'th') || String(lensIdx),
     camera_count: P.N,
     capture_height_m: P.capH,
     edge_margin_m: P.margin,

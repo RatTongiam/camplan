@@ -1,5 +1,4 @@
 import http from 'node:http';
-import { pathToFileURL } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
@@ -266,12 +265,19 @@ export function createApp({ limiter = createLimiter() } = {}) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+export async function start({ port } = {}) {
   await initCore();
-  const port = Number(process.env.PORT) || 3000;
+  const raw = port !== undefined ? port : process.env.PORT;
+  const listenTarget = raw !== undefined && raw !== ''
+    ? (/^\d+$/.test(String(raw)) ? Number(raw) : String(raw))
+    : 3000;
   const srv = createApp();
-  srv.listen(port, () => {
-    const core = getCore();
-    console.log(`camplan-mcp listening on port ${port} (core=${core.source}, hash=${core.coreHash.slice(0, 12)})`);
+  await new Promise((resolve) => {
+    srv.listen(listenTarget, () => {
+      const core = getCore();
+      console.log(`camplan-mcp listening on ${listenTarget} (core=${core.source}, hash=${core.coreHash.slice(0, 12)})`);
+      resolve();
+    });
   });
+  return srv;
 }

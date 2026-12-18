@@ -4,9 +4,9 @@
   "description": "Stateless remote MCP server for Prima Motion Capture Volume Planner (camplan)",
   "private": true,
   "type": "module",
-  "main": "server.js",
+  "main": "app.cjs",
   "scripts": {
-    "start": "node server.js",
+    "start": "node app.cjs",
     "test": "node test/all.js",
     "test:parity": "node test/parity.js"
   },

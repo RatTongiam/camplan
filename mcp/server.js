@@ -228,7 +228,7 @@ function buildMcpServer(limiter, ip) {
 
   server.tool(
     'export_layout',
-    `Export CAD/3D-ready room, camera geometry (forward vector, aim_point, fov_deg, mount/wall, camera_body_mm), coordinate_system, and covered_footprint/bbox without coverage statistics. Accepts either plan_volume inputs or an existing share_url / cams string. ${NOTE_FOR_AI}`,
+    `Export CAD/3D-ready room, camera geometry (forward vector, aim_point, fov_deg, mount/wall, camera_body_mm with body parts and body_frame), coordinate_system, and covered_footprint/bbox without coverage statistics. Accepts either plan_volume inputs or an existing share_url / cams string. ${NOTE_FOR_AI}`,
     {
       share_url: z.string().optional().describe('Existing camplan share_url (with or without cams)'),
       cams: z.string().optional().describe('Optional encoded cams string (v1....)'),

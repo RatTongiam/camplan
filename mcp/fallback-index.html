@@ -2576,8 +2576,8 @@ function decodeCams(str, P) {
 }
 const URLK = { w: 'inW', l: 'inL', h: 'inH', ch: 'inCapH', mg: 'inMargin', n: 'inN', k: 'inK', rg: 'inRange', chf: 'cHF', cvf: 'cVF', chr: 'cHR', cvr: 'cVR', tr: 'inTiers', zh: 'inZHigh', zl: 'inZLow', mk: 'inMk', mp: 'inMinPx', sg: 'inSig', ed: 'inEdge', an: 'inAncN', am: 'inAncMin', ac: 'inAncClr' };
 function stateToQuery(cams) {
-  const q = new URLSearchParams();
-  Object.keys(URLK).forEach((k) => { const v = String(S[URLK[k]]).trim(); if (v !== '') q.set(k, v); });
+  const q = new URLSearchParams(), isCustom = !!curModel().custom;
+  Object.keys(URLK).forEach((k) => { if (!isCustom && (k === 'chf' || k === 'cvf' || k === 'chr' || k === 'cvr')) return; const v = String(S[URLK[k]]).trim(); if (v !== '') q.set(k, v); });
   q.set('br', S.brand); q.set('md', S.model); q.set('ln', String(S.lens)); q.set('mt', S.marker); q.set('pm', S.pixMode);
   q.set('up', S.usePix !== false ? '1' : '0'); q.set('st', S.stagger !== false ? '1' : '0'); q.set('wo', S.wallOnly ? '1' : '0'); q.set('ar', S.allowRoll ? '1' : '0');
   if (S.snap > 0) q.set('sn', String(S.snap)); q.set('adv', S.adv ? '1' : '0'); q.set('lang', S.lang);

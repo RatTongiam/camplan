@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initCore, getCore, refreshCore, resolveModel, stopCoreRefresh } from '../core-loader.js';
+import { initCore, getCore, refreshCore, resolveModel, applyInputsToState, stopCoreRefresh } from '../core-loader.js';
+import { CAMERA_BODY_MM } from '../camera-bodies.js';
 import { createLimiter } from '../limiter.js';
 import { createApp } from '../server.js';
 
@@ -213,6 +214,40 @@ async function rpc(url, method, params, id = 1, headers = {}) {
     assert.equal(typeof pv.inputs_used.lens_label_en, 'string');
     assert.equal(typeof pv.inputs_used.lens_label_th, 'string');
 
+    // F13: Custom-only FOV fields in share_url, PrimeX 41 depth (132 mm), and camera body parts
+    const f3Plan = await rpc(mcpUrl, 'tools/call', {
+      name: 'plan_volume',
+      arguments: { room_w: 5, room_l: 5, room_h: 3, model: 'Flex 3', camera_count: 6, layout: 'symmetric' }
+    }, 303);
+    const f3Url = f3Plan.json.result.structuredContent.share_url;
+    for (const k of ['chf=', 'cvf=', 'chr=', 'cvr=']) assert.ok(!f3Url.includes(k), `Catalog share_url should not have ${k}`);
+
+    const custState = applyInputsToState(core, { room_w: 6, room_l: 6, room_h: 3, brand: 'custom', model: 'Enter FOV', camera_count: 4 });
+    const custUrl = custState.share_url;
+    for (const k of ['chf=', 'cvf=', 'chr=', 'cvr=']) assert.ok(custUrl.includes(k), `Custom share_url should have ${k}`);
+
+    const f3Exp = await rpc(mcpUrl, 'tools/call', {
+      name: 'export_layout',
+      arguments: { share_url: f3Url }
+    }, 304);
+    const f3Body = f3Exp.json.result.structuredContent.camera_body_mm;
+    assert.ok(Array.isArray(f3Body.parts) && f3Body.parts.length === 2);
+    assert.ok(typeof f3Body.body_frame === 'string' && f3Body.optical_axis_up_mm === 14.8);
+    assert.equal(CAMERA_BODY_MM.x41.d, 132);
+    for (const [key, b] of Object.entries(CAMERA_BODY_MM)) {
+      if (!b.parts) continue;
+      for (const p of b.parts) {
+        if (p.type === 'box') {
+          assert.ok(p.w <= b.w + 0.5 && p.h <= b.h + 0.5, `${key} box exceeds w/h`);
+          assert.ok(p.f0 + p.d <= b.d + 0.5, `${key} box exceeds d`);
+        } else if (p.type === 'cyl') {
+          const isFlex = key === 'f3' || key === 'f13';
+          if (!isFlex) assert.ok(p.dia <= b.w + 0.5 && p.dia <= b.h + 0.5, `${key} cyl exceeds w/h`);
+          if (isFlex) assert.ok(p.f0 + p.len <= b.d + 0.6, `${key} flex cyl exceeds d`);
+        }
+      }
+    }
+
     console.log(JSON.stringify({
       A3_model_match: true,
       A4_validation: true,
@@ -224,7 +259,9 @@ async function rpc(url, method, params, id = 1, headers = {}) {
       F9b_xff_spoof_blocked: limitedCount,
       F9b_deadline_complete: dlRes.optimizer.complete,
       F9b_compare5_ms: Math.round(cmpMs),
-      F11_payload48_bytes: payload48Bytes
+      F11_payload48_bytes: payload48Bytes,
+      F13_flex3_share_url: f3Url,
+      F13_flex3_body: f3Body
     }, null, 2));
   } finally {
     srv.close();

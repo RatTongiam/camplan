@@ -11,9 +11,11 @@ const WIN_DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_10M = 20;
 const MAX_DAY = 100;
 const MAX_QUEUE_WAITING = 4;
-export const DEFAULT_TIMEOUT_MS = 8000;
+export const PLAN_BUDGET_S = Math.max(1, parseFloat(process.env.PLAN_BUDGET_S) || 15);
+export const COMPARE_TOTAL_BUDGET_S = Math.max(1, parseFloat(process.env.COMPARE_TOTAL_BUDGET_S) || 40);
+export const DEFAULT_TIMEOUT_MS = PLAN_BUDGET_S * 1000;
 
-export function createLimiter({ maxQueue = MAX_QUEUE_WAITING, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+export function createLimiter({ maxQueue = MAX_QUEUE_WAITING, timeoutMs = DEFAULT_TIMEOUT_MS, compareTotalMs = COMPARE_TOTAL_BUDGET_S * 1000 } = {}) {
   const cache = new Map();
   const ipBuckets = new Map();
   let active = false;
@@ -83,11 +85,12 @@ export function createLimiter({ maxQueue = MAX_QUEUE_WAITING, timeoutMs = DEFAUL
   function runWorkerJob(payload, overrideTimeoutMs) {
     const budgetMs = overrideTimeoutMs ?? timeoutMs;
     const nCounts = payload.kind === 'compare_counts' ? payload.inputs.camera_counts.length : 1;
-    const totalBudgetMs = payload.kind === 'compare_counts'
-      ? Math.min(budgetMs, Math.floor(24000 / nCounts)) * nCounts
+    const perCountMs = payload.kind === 'compare_counts'
+      ? Math.min(budgetMs, Math.floor(compareTotalMs / nCounts))
       : budgetMs;
+    const totalBudgetMs = payload.kind === 'compare_counts' ? perCountMs * nCounts : budgetMs;
     const capMs = payload.supportsDeadline ? totalBudgetMs + 4000 : totalBudgetMs;
-    const workerData = { ...payload, budgetMs };
+    const workerData = { ...payload, budgetMs, compareTotalMs };
     return enqueueJob(() => new Promise((resolve, reject) => {
       const worker = new Worker(WORKER_PATH, { workerData });
       let settled = false;

@@ -208,9 +208,13 @@ export async function refreshCore(fetcher = fetchRemoteHtml) {
   }
 }
 
-export async function initCore({ skipRemote = false, startTimer = true } = {}) {
+export function isCoreReady() {
+  return activeCore !== null;
+}
+
+export async function initCore({ skipRemote = false, startTimer = true, fastTimeoutMs = 2000 } = {}) {
   if (!skipRemote) {
-    const res = await refreshCore();
+    const res = await refreshCore(() => fetchRemoteHtml(fastTimeoutMs));
     if (res.updated) {
       if (startTimer && !refreshTimer) {
         refreshTimer = setInterval(() => { refreshCore(); }, REFRESH_MS);
@@ -221,6 +225,10 @@ export async function initCore({ skipRemote = false, startTimer = true } = {}) {
   }
   const fallbackHtml = fs.readFileSync(FALLBACK_HTML_PATH, 'utf8');
   activeCore = loadCoreFromHtml(fallbackHtml, 'fallback');
+  if (!skipRemote) {
+    // Swap to remote core in the background when it arrives
+    refreshCore(() => fetchRemoteHtml(15000)).catch(() => {});
+  }
   if (startTimer && !refreshTimer) {
     refreshTimer = setInterval(() => { refreshCore(); }, REFRESH_MS);
     refreshTimer.unref();

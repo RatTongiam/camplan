@@ -61,7 +61,7 @@ async function computeSingle(core, inputs, budgetMs) {
 
 (async () => {
   try {
-    const { html, source, kind, inputs, budgetMs = 8000 } = workerData;
+    const { html, source, kind, inputs, budgetMs = 15000, compareTotalMs = 40000 } = workerData;
     const core = loadCoreFromHtml(html, source);
     if (kind === 'plan_volume') {
       const result = await computeSingle(core, inputs, budgetMs);
@@ -69,7 +69,7 @@ async function computeSingle(core, inputs, budgetMs) {
     } else if (kind === 'compare_counts') {
       const rows = [];
       let baseMeta = null;
-      const perCountMs = Math.min(budgetMs, Math.floor(24000 / inputs.camera_counts.length));
+      const perCountMs = Math.min(budgetMs, Math.floor(compareTotalMs / inputs.camera_counts.length));
       for (const n of inputs.camera_counts) {
         const single = await computeSingle(core, { ...inputs, camera_count: n }, perCountMs);
         if (!baseMeta) baseMeta = { inputs_used: single.inputs_used, disclaimer: single.disclaimer, coreHash: single.coreHash };

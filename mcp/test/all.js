@@ -51,13 +51,19 @@ async function rpc(url, method, params, id = 1, headers = {}) {
   const healthUrl = `http://127.0.0.1:${port}/health`;
 
   try {
-    // Health check
+    // Health check + /whoami
     const hRes = await fetch(healthUrl);
     const hJson = await hRes.json();
     assert.equal(hJson.ok, true);
     assert.equal(hJson.coreHash, prevHash);
     assert.equal(hJson.coreSource, 'fallback');
     assert.equal(hJson.supportsDeadline, true);
+    assert.deepEqual(hJson.budgets, { plan_budget_s: 15, compare_total_budget_s: 40 });
+
+    const wRes = await fetch(`http://127.0.0.1:${port}/whoami`, { headers: { 'x-forwarded-for': '1.2.3.4, 198.51.100.55' } });
+    const wJson = await wRes.json();
+    assert.equal(wRes.status, 200);
+    assert.deepEqual(wJson, { ip: '198.51.100.55', hops: 1 });
 
     // F9b: GET /mcp and DELETE /mcp -> 405 with Allow: POST
     for (const m of ['GET', 'DELETE']) {

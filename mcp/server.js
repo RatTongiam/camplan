@@ -2,23 +2,25 @@ import http from 'node:http';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { initCore, getCore, applyInputsToState, resolveModel, DISCLAIMER } from './core-loader.js';
-import { createLimiter } from './limiter.js';
+import { initCore, getCore, isCoreReady, applyInputsToState, resolveModel, DISCLAIMER } from './core-loader.js';
+import { createLimiter, PLAN_BUDGET_S, COMPARE_TOTAL_BUDGET_S } from './limiter.js';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const TRUSTED_PROXY_HOPS = Math.max(1, parseInt(process.env.TRUSTED_PROXY_HOPS || '1', 10) || 1);
 const NOTE_FOR_AI = 'Geometric planning estimate only (ignores occlusion, reflections, mounting, and calibration quality). Always mention the assumptions (inputs_used) and share_url to the user.';
 let loggedFirstIp = false;
 
-function clientIp(req) {
+function deriveClientIp(req) {
   const fwd = req.headers['x-forwarded-for'];
-  let ip;
   if (typeof fwd === 'string' && fwd.trim()) {
     const parts = fwd.split(',').map((s) => s.trim()).filter(Boolean);
-    ip = parts.length ? parts[Math.max(0, parts.length - TRUSTED_PROXY_HOPS)] : (req.socket?.remoteAddress || 'unknown');
-  } else {
-    ip = req.socket?.remoteAddress || 'unknown';
+    return parts.length ? parts[Math.max(0, parts.length - TRUSTED_PROXY_HOPS)] : (req.socket?.remoteAddress || 'unknown');
   }
+  return req.socket?.remoteAddress || 'unknown';
+}
+
+function clientIp(req) {
+  const ip = deriveClientIp(req);
   if (!loggedFirstIp) { loggedFirstIp = true; console.log('Derived client IP (first request):', ip); }
   return ip;
 }
@@ -103,6 +105,7 @@ function buildMcpServer(limiter, ip) {
     { brand: z.string().optional().describe('Optional brand key/name filter, e.g. "optitrack"') },
     async ({ brand }) => {
       try {
+        if (!isCoreReady()) return errRes('Server starting, retry in a few seconds.');
         const core = getCore();
         let list = core.BRANDS;
         if (brand) {
@@ -155,6 +158,7 @@ function buildMcpServer(limiter, ip) {
       try {
         const rl = limiter.checkRateLimit(ip);
         if (!rl.allowed) return errRes(rl.reason);
+        if (!isCoreReady()) return errRes('Server starting, retry in a few seconds.');
 
         validateCommon(args);
         if (!Number.isInteger(args.camera_count) || args.camera_count < 2 || args.camera_count > 48) {
@@ -186,6 +190,7 @@ function buildMcpServer(limiter, ip) {
       try {
         const rl = limiter.checkRateLimit(ip);
         if (!rl.allowed) return errRes(rl.reason);
+        if (!isCoreReady()) return errRes('Server starting, retry in a few seconds.');
 
         validateCommon(args);
         if (!Array.isArray(args.camera_counts) || args.camera_counts.length < 2 || args.camera_counts.length > 5) {
@@ -224,11 +229,29 @@ export function createApp({ limiter = createLimiter() } = {}) {
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
     const url = new URL(req.url || '/', 'http://localhost');
+    if (req.method === 'GET' && url.pathname === '/whoami') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ip: deriveClientIp(req), hops: TRUSTED_PROXY_HOPS }));
+      return;
+    }
+
     if (req.method === 'GET' && url.pathname === '/health') {
+      if (!isCoreReady()) {
+        res.writeHead(503, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, starting: true }));
+        return;
+      }
       try {
         const core = getCore();
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true, coreHash: core.coreHash, coreFetchedAt: core.fetchedAt, coreSource: core.source, supportsDeadline: core.supportsDeadline }));
+        res.end(JSON.stringify({
+          ok: true,
+          coreHash: core.coreHash,
+          coreFetchedAt: core.fetchedAt,
+          coreSource: core.source,
+          supportsDeadline: core.supportsDeadline,
+          budgets: { plan_budget_s: PLAN_BUDGET_S, compare_total_budget_s: COMPARE_TOTAL_BUDGET_S }
+        }));
       } catch (err) {
         res.writeHead(503, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: err.message }));
@@ -265,8 +288,7 @@ export function createApp({ limiter = createLimiter() } = {}) {
   });
 }
 
-export async function start({ port } = {}) {
-  await initCore();
+export async function start({ port, skipRemote = false } = {}) {
   const raw = port !== undefined ? port : process.env.PORT;
   const listenTarget = raw !== undefined && raw !== ''
     ? (/^\d+$/.test(String(raw)) ? Number(raw) : String(raw))
@@ -274,10 +296,14 @@ export async function start({ port } = {}) {
   const srv = createApp();
   await new Promise((resolve) => {
     srv.listen(listenTarget, () => {
-      const core = getCore();
-      console.log(`camplan-mcp listening on ${listenTarget} (core=${core.source}, hash=${core.coreHash.slice(0, 12)})`);
+      console.log(`camplan-mcp listening on ${listenTarget} (loading core in background)`);
       resolve();
     });
+  });
+  initCore({ skipRemote }).then((core) => {
+    console.log(`camplan-mcp core ready (core=${core.source}, hash=${core.coreHash.slice(0, 12)})`);
+  }).catch((err) => {
+    console.error('camplan-mcp core init failed:', err);
   });
   return srv;
 }

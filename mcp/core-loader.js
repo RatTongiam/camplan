@@ -66,7 +66,7 @@ export function loadCoreFromHtml(html, source = 'unknown') {
   };
   vm.createContext(ctx);
   vm.runInContext(
-    code + '\nthis.__core = { BRANDS, S, parse, sigOf, makeGrid, baselineCams, makeState, summarize, optimize, zoneStats, errStats, livePix, tt, f1, f2, num, stateToQuery, applyQuery, cmpPerson };',
+    code + '\nthis.__core = { BRANDS, S, parse, sigOf, makeGrid, baselineCams, makeState, summarize, optimize, zoneStats, errStats, livePix, tt, f1, f2, num, stateToQuery, applyQuery, cmpPerson, OPTIMIZE_SUPPORTS_DEADLINE: typeof OPTIMIZE_SUPPORTS_DEADLINE !== "undefined" ? OPTIMIZE_SUPPORTS_DEADLINE : false };',
     ctx
   );
   const core = ctx.__core;
@@ -85,6 +85,7 @@ export function loadCoreFromHtml(html, source = 'unknown') {
     html,
     defaultS,
     coreHash,
+    supportsDeadline: Boolean(core.OPTIMIZE_SUPPORTS_DEADLINE),
     source,
     fetchedAt: new Date().toISOString()
   };

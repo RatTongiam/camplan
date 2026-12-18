@@ -81,9 +81,15 @@ export function createLimiter({ maxQueue = MAX_QUEUE_WAITING, timeoutMs = DEFAUL
   }
 
   function runWorkerJob(payload, overrideTimeoutMs) {
-    const capMs = overrideTimeoutMs ?? timeoutMs;
+    const budgetMs = overrideTimeoutMs ?? timeoutMs;
+    const nCounts = payload.kind === 'compare_counts' ? payload.inputs.camera_counts.length : 1;
+    const totalBudgetMs = payload.kind === 'compare_counts'
+      ? Math.min(budgetMs, Math.floor(24000 / nCounts)) * nCounts
+      : budgetMs;
+    const capMs = payload.supportsDeadline ? totalBudgetMs + 4000 : totalBudgetMs;
+    const workerData = { ...payload, budgetMs };
     return enqueueJob(() => new Promise((resolve, reject) => {
-      const worker = new Worker(WORKER_PATH, { workerData: payload });
+      const worker = new Worker(WORKER_PATH, { workerData });
       let settled = false;
       const timer = setTimeout(() => {
         if (settled) return;

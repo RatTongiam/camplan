@@ -7,12 +7,21 @@ import { initCore, getCore, applyInputsToState, resolveModel, DISCLAIMER } from 
 import { createLimiter } from './limiter.js';
 
 const MAX_BODY_BYTES = 32 * 1024;
+const TRUSTED_PROXY_HOPS = Math.max(1, parseInt(process.env.TRUSTED_PROXY_HOPS || '1', 10) || 1);
 const NOTE_FOR_AI = 'Geometric planning estimate only (ignores occlusion, reflections, mounting, and calibration quality). Always mention the assumptions (inputs_used) and share_url to the user.';
+let loggedFirstIp = false;
 
 function clientIp(req) {
   const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim();
-  return req.socket?.remoteAddress || 'unknown';
+  let ip;
+  if (typeof fwd === 'string' && fwd.trim()) {
+    const parts = fwd.split(',').map((s) => s.trim()).filter(Boolean);
+    ip = parts.length ? parts[Math.max(0, parts.length - TRUSTED_PROXY_HOPS)] : (req.socket?.remoteAddress || 'unknown');
+  } else {
+    ip = req.socket?.remoteAddress || 'unknown';
+  }
+  if (!loggedFirstIp) { loggedFirstIp = true; console.log('Derived client IP (first request):', ip); }
+  return ip;
 }
 
 function setCors(res) {
@@ -66,14 +75,20 @@ function summarizePlanText(r) {
   const errTh = r.error_3d_mm ? `Error 3D เฉลี่ย ${r.error_3d_mm.mean} mm (p95 ${r.error_3d_mm.p95} mm)` : 'คำนวณ Error 3D ไม่ได้ (< 2 กล้อง)';
   const en = `EN: ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.camera_count}× ${u.model} (${u.lens}): capture volume ${r.capture_volume_m3} m³ (${r.capture_pct}% of ${r.required_volume_m3} m³; core ${r.core_coverage_pct}%, edge ${r.edge_coverage_pct}%), ${errEn}. Share: ${r.share_url}`;
   const th = `TH: ห้อง ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.model} (${u.lens}) ${u.camera_count} ตัว: ปริมาตรจับภาพ ${r.capture_volume_m3} m³ (${r.capture_pct}% จาก ${r.required_volume_m3} m³; แกนกลาง ${r.core_coverage_pct}%, ขอบ ${r.edge_coverage_pct}%), ${errTh}. ลิงก์: ${r.share_url}`;
-  return `${en}\n${th}`;
+  const early = r.optimizer && !r.optimizer.complete
+    ? `\nEN Note: Optimizer stopped early (${Math.round(r.optimizer.fraction * 100)}%) to stay within the ${r.optimizer.budget_s}s server time limit; results may be slightly below what the web app reaches (the share_url runs full optimization in your browser).\nTH หมายเหตุ: ตัวคำนวณหยุดก่อนกำหนด (${Math.round(r.optimizer.fraction * 100)}%) เพื่อให้อยู่ในขีดจำกัดเวลา ${r.optimizer.budget_s} วินาทีของเซิร์ฟเวอร์ ผลลัพธ์อาจต่ำกว่าบนเว็บเล็กน้อย (ลิงก์ share_url จะคำนวณจนครบในเบราว์เซอร์)`
+    : '';
+  return `${en}\n${th}${early}`;
 }
 
 function summarizeCompareText(r) {
   const u = r.inputs_used;
   const linesEn = r.rows.map((row) => `  - ${row.camera_count} cams: ${row.capture_volume_m3} m³ (${row.capture_pct}%, core ${row.core_coverage_pct}%, edge ${row.edge_coverage_pct}%, mean err ${row.error_3d_mm ? row.error_3d_mm.mean + ' mm' : '—'})`).join('\n');
   const linesTh = r.rows.map((row) => `  - ${row.camera_count} กล้อง: ${row.capture_volume_m3} m³ (${row.capture_pct}%, แกนกลาง ${row.core_coverage_pct}%, ขอบ ${row.edge_coverage_pct}%, error เฉลี่ย ${row.error_3d_mm ? row.error_3d_mm.mean + ' mm' : '—'})`).join('\n');
-  return `EN: Comparison for ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.model}:\n${linesEn}\nTH: เปรียบเทียบจำนวนกล้องสำหรับห้อง ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.model}:\n${linesTh}`;
+  const early = r.optimizer && !r.optimizer.complete
+    ? `\nEN Note: Optimizer stopped early on at least one count to stay within the server time limit; results may be slightly below what the web app reaches (each share_url runs full optimization in your browser).\nTH หมายเหตุ: ตัวคำนวณหยุดก่อนกำหนดในบางจำนวนกล้องเพื่อให้อยู่ในขีดจำกัดเวลาของเซิร์ฟเวอร์ ผลลัพธ์อาจต่ำกว่าบนเว็บเล็กน้อย (ลิงก์ share_url จะคำนวณจนครบในเบราว์เซอร์)`
+    : '';
+  return `EN: Comparison for ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.model}:\n${linesEn}\nTH: เปรียบเทียบจำนวนกล้องสำหรับห้อง ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.model}:\n${linesTh}${early}`;
 }
 
 function errRes(msg) {
@@ -153,7 +168,7 @@ function buildMcpServer(limiter, ip) {
         let result = limiter.getCached(cacheKey);
         if (!result) {
           console.log(JSON.stringify({ tool: 'plan_volume', room_w: inputs_used.room_w, room_l: inputs_used.room_l, room_h: inputs_used.room_h, n: inputs_used.camera_count }));
-          result = await limiter.runWorkerJob({ html: core.html, source: core.source, kind: 'plan_volume', inputs: args });
+          result = await limiter.runWorkerJob({ html: core.html, source: core.source, supportsDeadline: core.supportsDeadline, kind: 'plan_volume', inputs: args });
           limiter.setCached(cacheKey, result);
         }
         const text = `${summarizePlanText(result)}\n\n${JSON.stringify(result, null, 2)}`;
@@ -190,7 +205,7 @@ function buildMcpServer(limiter, ip) {
         let result = limiter.getCached(cacheKey);
         if (!result) {
           console.log(JSON.stringify({ tool: 'compare_counts', room_w: inputs_used.room_w, room_l: inputs_used.room_l, room_h: inputs_used.room_h, counts }));
-          result = await limiter.runWorkerJob({ html: core.html, source: core.source, kind: 'compare_counts', inputs: { ...args, camera_counts: counts } });
+          result = await limiter.runWorkerJob({ html: core.html, source: core.source, supportsDeadline: core.supportsDeadline, kind: 'compare_counts', inputs: { ...args, camera_counts: counts } });
           limiter.setCached(cacheKey, result);
         }
         const text = `${summarizeCompareText(result)}\n\n${JSON.stringify(result, null, 2)}`;
@@ -214,11 +229,17 @@ export function createApp({ limiter = createLimiter() } = {}) {
       try {
         const core = getCore();
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true, coreHash: core.coreHash, coreFetchedAt: core.fetchedAt }));
+        res.end(JSON.stringify({ ok: true, coreHash: core.coreHash, coreFetchedAt: core.fetchedAt, coreSource: core.source, supportsDeadline: core.supportsDeadline }));
       } catch (err) {
         res.writeHead(503, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: err.message }));
       }
+      return;
+    }
+
+    if ((req.method === 'GET' || req.method === 'DELETE') && url.pathname === '/mcp') {
+      res.writeHead(405, { 'Content-Type': 'application/json', 'Allow': 'POST' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: 'Method Not Allowed' }, id: null }));
       return;
     }
 

@@ -46,7 +46,7 @@ curl -s -X POST https://mcp.primamotion.tech/mcp \
 
 - Optimizer time budget: **8 s** hard cap per job (worker thread termination on timeout).
 - Concurrency: **1** active optimizer job at a time, max **4** queued requests.
-- Rate limit: **20 calls / 10 min**, **100 calls / day** per client IP (in-memory only; no IPs persisted).
+- Rate limit: **20 calls / 10 min**, **100 calls / day** per client IP (in-memory only; no IPs persisted). Behind a reverse proxy, set `TRUSTED_PROXY_HOPS` (default `1`) so the server reads the entry appended by the hosting proxy (`TRUSTED_PROXY_HOPS` from the right of `X-Forwarded-For`) rather than a client-spoofable left-most entry. To verify after deploy, make one request and check the server stdout for `Derived client IP (first request): ...` (logged once at startup, never persisted).
 - Request body limit: **32 KB**; identical requests cached for **24 h**.
 
 ## Disclaimer & License (AGPL-3.0)

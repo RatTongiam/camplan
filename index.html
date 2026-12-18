@@ -1275,6 +1275,7 @@ function run() {
 // Camera-placement optimizer shared by the main run and the camera-count comparison.
 // Simulated annealing; in wall-only mode it starts from the best symmetric wall template (p0 = progress already used).
 // Deterministic for a given sig, so the comparison gives exactly the same layout as a single run with the same inputs.
+const OPTIMIZE_SUPPORTS_DEADLINE = true;
 function optimize(P, G, sig, h) {
   const sched = (fn) => { const t = setTimeout(fn, 0); if (h.onTimer) h.onTimer(t); };
   const baseCams = baselineCams(P);
@@ -1285,13 +1286,14 @@ function optimize(P, G, sig, h) {
     let it = 0, chunks = 0;
     const step = () => {
       if (!h.alive()) return;
+      if (h.deadline && Date.now() > h.deadline) { h.done(st.bestCams, { complete: false, fraction: p0 + (1 - p0) * (it / total) }); return; }
       const end = Math.min(total, it + 250);
       for (; it < end; it++) { const f = it / total; annealStep(st, P, G, f, T0 * Math.pow(T1 / T0, f), rnd); }
       chunks++;
       if (it < total) {
         if (chunks % 4 === 0) h.prog(p0 + (1 - p0) * it / total);
         sched(step);
-      } else h.done(st.bestCams);
+      } else h.done(st.bestCams, { complete: true, fraction: 1 });
     };
     sched(step);
   };
@@ -1301,6 +1303,7 @@ function optimize(P, G, sig, h) {
   let bestScore = baseSt.score + 0.85 * G.n * trueOccScore(baseSt), bestCams = baseCams, idx = 0;
   const stepSym = () => {
     if (!h.alive()) return;
+    if (h.deadline && Date.now() > h.deadline) { h.done(bestCams, { complete: false, fraction: 0.3 * (idx / cfgs.length) }); return; }
     const end = Math.min(cfgs.length, idx + 12);
     for (; idx < end; idx++) {
       const cams = buildSymWallCams(P, cfgs[idx]);

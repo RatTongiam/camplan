@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { initCore, getCore, refreshCore, resolveModel, stopCoreRefresh } from '../core-loader.js';
+import { createLimiter } from '../limiter.js';
+import { createApp } from '../server.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MCP_DIR = path.resolve(__dirname, '..');
+
+async function rpc(url, method, params, id = 1, headers = {}) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json, text/event-stream',
+      ...headers
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id, method, params })
+  });
+  const txt = await res.text();
+  if (res.headers.get('content-type')?.includes('text/event-stream')) {
+    const dataLine = txt.split('\n').find((l) => l.startsWith('data: '));
+    return { status: res.status, json: JSON.parse(dataLine.slice(6)) };
+  }
+  return { status: res.status, json: JSON.parse(txt) };
+}
+
+(async () => {
+  const core = await initCore({ skipRemote: true, startTimer: false });
+
+  // A3: Model name matching
+  assert.equal(resolveModel(core, 'optitrack', 'Flex 3').model.key, 'f3');
+  assert.equal(resolveModel(core, 'optitrack', 'flex3').model.key, 'f3');
+  assert.equal(resolveModel(core, 'optitrack', 'FLEX-3').model.key, 'f3');
+  assert.throws(() => resolveModel(core, 'optitrack', 'Prime'), /Ambiguous model.*Candidates:/);
+
+  // A6: Core refresh with broken HTML keeps previous coreHash
+  const prevHash = core.coreHash;
+  const r1 = await refreshCore(async () => '<html><body>broken</body></html>');
+  assert.equal(r1.updated, false);
+  assert.equal(getCore().coreHash, prevHash);
+
+  // Spin up HTTP server for A4, A5, A7
+  const limiter = createLimiter();
+  const srv = createApp({ limiter });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  const mcpUrl = `http://127.0.0.1:${port}/mcp`;
+  const healthUrl = `http://127.0.0.1:${port}/health`;
+
+  try {
+    // Health check
+    const hRes = await fetch(healthUrl);
+    const hJson = await hRes.json();
+    assert.equal(hJson.ok, true);
+    assert.equal(hJson.coreHash, prevHash);
+    assert.equal(hJson.coreSource, 'fallback');
+    assert.equal(hJson.supportsDeadline, true);
+
+    // F9b: GET /mcp and DELETE /mcp -> 405 with Allow: POST
+    for (const m of ['GET', 'DELETE']) {
+      const r405 = await fetch(mcpUrl, { method: m });
+      assert.equal(r405.status, 405);
+      assert.equal(r405.headers.get('allow'), 'POST');
+    }
+
+    // A7: initialize -> tools/list -> tools/call (list_cameras & plan_volume)
+    const initRes = await rpc(mcpUrl, 'initialize', {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1.0' }
+    }, 1);
+    assert.equal(initRes.status, 200);
+    assert.ok(initRes.json.result.serverInfo.name === 'camplan-mcp');
+
+    const listRes = await rpc(mcpUrl, 'tools/list', {}, 2);
+    const names = listRes.json.result.tools.map((t) => t.name).sort();
+    assert.deepEqual(names, ['compare_counts', 'list_cameras', 'plan_volume']);
+
+    const camRes = await rpc(mcpUrl, 'tools/call', { name: 'list_cameras', arguments: {} }, 3);
+    assert.ok(!camRes.json.result.isError);
+    assert.ok(camRes.json.result.structuredContent.brands.length >= 1);
+
+    // A4: Validation (out-of-range returns MCP error, not crash)
+    const badRes = await rpc(mcpUrl, 'tools/call', {
+      name: 'plan_volume',
+      arguments: { room_w: 100, room_l: 5, room_h: 3, model: 'Flex 3', camera_count: 6 }
+    }, 4);
+    assert.equal(badRes.json.result.isError, true);
+    assert.match(badRes.json.result.content[0].text, /room_w/);
+
+    // A5: Rate limit (21st call inside 10 min from one IP rejected with retry-after)
+    for (let i = 0; i < 20; i++) {
+      const ok = await rpc(mcpUrl, 'tools/call', {
+        name: 'plan_volume',
+        arguments: { room_w: 100, room_l: 5, room_h: 3, model: 'Flex 3', camera_count: 6 }
+      }, 10 + i, { 'x-forwarded-for': '203.0.113.9' });
+      assert.equal(ok.json.result.isError, true);
+    }
+    const rl21 = await rpc(mcpUrl, 'tools/call', {
+      name: 'plan_volume',
+      arguments: { room_w: 5, room_l: 5, room_h: 3, model: 'Flex 3', camera_count: 6 }
+    }, 99, { 'x-forwarded-for': '203.0.113.9' });
+    assert.equal(rl21.json.result.isError, true);
+    assert.match(rl21.json.result.content[0].text, /Retry after/i);
+
+    // A5 / F9b: XFF spoofing test (25 calls with randomized left-most XFF, same right-most proxy IP)
+    let limitedCount = 0;
+    for (let i = 0; i < 25; i++) {
+      const spoofLeft = `10.${i}.${(i * 7) % 255}.${(i * 13) % 255}`;
+      const res = await rpc(mcpUrl, 'tools/call', {
+        name: 'plan_volume',
+        arguments: { room_w: 100, room_l: 5, room_h: 3, model: 'Flex 3', camera_count: 6 }
+      }, 100 + i, { 'x-forwarded-for': `${spoofLeft}, 198.51.100.77` });
+      if (res.json.result.content[0].text.includes('Retry after')) limitedCount++;
+    }
+    assert.equal(limitedCount, 5);
+
+    // F9b: Deadline path (1s budget on 40x40x10 x48 -> returns layout with complete: false)
+    const dlLimiter = createLimiter({ timeoutMs: 1000 });
+    const dlRes = await dlLimiter.runWorkerJob({
+      html: core.html,
+      source: core.source,
+      supportsDeadline: core.supportsDeadline,
+      kind: 'plan_volume',
+      inputs: { room_w: 40, room_l: 40, room_h: 10, model: 'PrimeX 41', camera_count: 48 }
+    });
+    assert.equal(dlRes.optimizer.complete, false);
+    assert.ok(dlRes.capture_volume_m3 > 0 && dlRes.cameras.length === 48);
+
+    // F9b: compare_counts with 5 counts (8x6x3 PrimeX 13) finishes < 30s
+    const tCmp0 = performance.now();
+    const cmpRes = await rpc(mcpUrl, 'tools/call', {
+      name: 'compare_counts',
+      arguments: { room_w: 8, room_l: 6, room_h: 3, model: 'PrimeX 13', camera_counts: [6, 8, 10, 12, 14] }
+    }, 200);
+    const cmpMs = performance.now() - tCmp0;
+    assert.ok(!cmpRes.json.result.isError);
+    assert.equal(cmpRes.json.result.structuredContent.rows.length, 5);
+    assert.ok(cmpMs < 30000, `compare_counts took ${cmpMs} ms`);
+
+    // A5: Fallback hard-kill test when supportsDeadline is false
+    const shortLimiter = createLimiter({ timeoutMs: 30 });
+    await assert.rejects(
+      () => shortLimiter.runWorkerJob({
+        html: core.html,
+        source: core.source,
+        supportsDeadline: false,
+        kind: 'plan_volume',
+        inputs: { room_w: 12, room_l: 10, room_h: 4, model: 'PrimeX 13', camera_count: 16 }
+      }),
+      /timed out/i
+    );
+    // Process still alive after timeout
+    const h2 = await (await fetch(healthUrl)).json();
+    assert.equal(h2.ok, true);
+
+    // A8: No Prima Motion Mode data in mcp/
+    const files = ['core-loader.js', 'worker.js', 'limiter.js', 'server.js', 'README.md'];
+    for (const f of files) {
+      const txt = fs.readFileSync(path.join(MCP_DIR, f), 'utf8');
+      assert.ok(!txt.includes('pm-data.enc') || f === 'core-loader.js' && !txt.includes('pmDecrypt'), `Unexpected pm-data reference in ${f}`);
+    }
+
+    console.log(JSON.stringify({
+      A3_model_match: true,
+      A4_validation: true,
+      A5_rate_limit_and_timeout: true,
+      A6_core_refresh_fallback: true,
+      A7_jsonrpc_http: true,
+      A8_no_pm_data: true,
+      F9b_405: true,
+      F9b_xff_spoof_blocked: limitedCount,
+      F9b_deadline_complete: dlRes.optimizer.complete,
+      F9b_compare5_ms: Math.round(cmpMs)
+    }, null, 2));
+  } finally {
+    srv.close();
+    stopCoreRefresh();
+  }
+})();

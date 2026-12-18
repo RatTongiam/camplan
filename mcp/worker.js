@@ -15,9 +15,10 @@ function runOptimizeAsync(core, P, G, sig, deadline) {
 }
 
 async function computeSingle(core, inputs, budgetMs) {
-  const { P, G, sig, share_url, inputs_used } = applyInputsToState(core, inputs);
+  const { P, G, sig, inputs_used } = applyInputsToState(core, inputs);
   const deadline = core.supportsDeadline && budgetMs ? Date.now() + budgetMs : undefined;
   const { cams, info } = await runOptimizeAsync(core, P, G, sig, deadline);
+  const share_url = 'https://camplan.primamotion.tech/?' + core.stateToQuery(cams);
   const res = core.summarize(core.makeState(P, G, cams), P, G);
   const zs = core.zoneStats(res, P, G);
   const es = core.errStats(res, P, G);

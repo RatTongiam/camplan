@@ -403,7 +403,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 
 </div>
 <div class="sb-footer">
-<div class="runrow"><button class="run" id="run">คำนวณตำแหน่งกล้อง</button><button class="btn icon-only" id="copyLink" data-icon="link" data-tip-th="คัดลอกลิงก์แชร์การตั้งค่านี้" data-tip-en="Copy a shareable link to these settings"></button></div>
+<div class="runrow"><button class="run" id="run">คำนวณตำแหน่งกล้อง</button><button class="btn icon-only" id="copyLink" data-icon="link" data-tip-th="คัดลอกลิงก์แชร์การตั้งค่านี้" data-tip-en="Copy a shareable link to these settings"></button><button class="btn icon-only" id="copyLayout" data-icon="layout" data-tip-th="คัดลอกลิงก์พร้อม layout นี้" data-tip-en="Copy link with this exact layout"></button></div>
 <div class="bar"><div id="prog"></div></div>
 <div id="linkMsg" hidden><div class="note" id="linkTxt"></div><input type="text" class="linkbox" id="linkBox" readonly></div>
 </div>
@@ -441,6 +441,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 </div>
 
 <div class="workspace-stage">
+<div class="note" id="linkLayoutNote" hidden style="margin:0 0 8px"></div>
 <div class="cards" id="cards"></div>
 
 
@@ -498,11 +499,15 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="sl"><label for="mq-h" data-en="Height (m)">สูง (m)</label><input id="mq-h" type="range" data-mq="h" min="1.5" max="1.9" step="0.01"><span class="t" id="mqt-h"></span></div>
 </div>
 <div class="row" style="align-items:flex-end">
-<div class="fld" style="width:280px;max-width:100%"><label for="mqMode" data-en="Motion">การเคลื่อนไหว</label><select id="mqMode"><option value="static" data-en="Static pose">ท่านิ่ง</option><option value="cmj" data-en="Countermovement jump (CMJ)">กระโดด CMJ (countermovement jump)</option><option value="walk" data-en="Walk along the heading">เดินตามทิศที่หมุน</option></select></div>
+<div class="fld" style="width:280px;max-width:100%"><label for="mqMode" data-en="Motion">การเคลื่อนไหว</label><select id="mqMode"><option value="static" data-en="Static pose">ท่านิ่ง</option><option value="cmj" data-en="Countermovement jump (CMJ)">กระโดด CMJ (countermovement jump)</option><option value="walk" data-en="Walk along the heading">เดินตามทิศที่หมุน</option><option value="treadmill" data-en="Treadmill run">วิ่งบนลู่วิ่ง</option><option value="cycle" data-en="Cycling on trainer">ปั่นจักรยานบนเทรนเนอร์</option><option value="golf" data-en="Golf swing">สวิงกอล์ฟ</option></select></div>
 <div class="fld" style="width:200px" id="mqPoseWrap"><label for="mqPose" data-en="Pose">ท่า</label><select id="mqPose"><option value="A" data-en="A-pose (arms 25° out)">A-pose (แขนกางออก 25°)</option><option value="T" data-en="T-pose (arms horizontal)">T-pose (แขนกางระดับไหล่)</option></select></div>
 <button class="btn" data-act="mqcenter" data-en="Put it at the room centre">วางกลางห้อง</button>
+<label class="chk" id="mqEquipWrap" style="margin:0 0 4px" hidden><input id="mqEquip" type="checkbox" checked><span data-en="Show equipment">แสดงอุปกรณ์</span></label>
 </div>
 <div class="slgrid" id="mqJWrap"><div class="sl"><label for="mq-jh" data-en="Jump height (m)">สูงกระโดด (m)</label><input id="mq-jh" type="range" data-mq="jh" min="0.2" max="0.6" step="0.01"><span class="t" id="mqt-jh"></span></div></div>
+<div class="slgrid" id="mqTmWrap" hidden><div class="sl"><label for="mq-tspd" data-en="Belt speed (m/s)">ความเร็วสายพาน (m/s)</label><input id="mq-tspd" type="range" data-mq="treadSpd" min="2.0" max="5.0" step="0.1"><span class="t" id="mqt-tspd"></span></div></div>
+<div class="slgrid" id="mqCycWrap" hidden><div class="sl"><label for="mq-crpm" data-en="Cadence (rpm)">รอบขา (rpm)</label><input id="mq-crpm" type="range" data-mq="cycRpm" min="60" max="120" step="2"><span class="t" id="mqt-crpm"></span></div><div class="sl"><label for="mq-ctr" data-en="Trunk angle (°)">มุมลำตัว (°)</label><input id="mq-ctr" type="range" data-mq="cycTr" min="30" max="60" step="1"><span class="t" id="mqt-ctr"></span></div></div>
+<div class="slgrid" id="mqGolfWrap" hidden><div class="fld" style="width:170px"><label for="mqGolfHand" data-en="Handedness">ถนัดข้าง</label><select id="mqGolfHand"><option value="R" data-en="Right-handed">ถนัดขวา</option><option value="L" data-en="Left-handed">ถนัดซ้าย</option></select></div><div class="sl"><label for="mq-gpel" data-en="Pelvis turn (°)">หมุนเชิงกราน (°)</label><input id="mq-gpel" type="range" data-mq="golfPel" min="20" max="70" step="1"><span class="t" id="mqt-gpel"></span></div><div class="sl"><label for="mq-gxf" data-en="X-factor (°)">X-factor (°)</label><input id="mq-gxf" type="range" data-mq="golfXf" min="20" max="70" step="1"><span class="t" id="mqt-gxf"></span></div></div>
 <div class="note" id="mqSeqInfo"></div>
 <div class="row" id="mqPlayRow" style="align-items:center;gap:10px"><button class="btn" id="mqPlay">เล่น</button><input id="mq-f" type="range" min="0" max="0" step="1" style="flex:1;min-width:120px;accent-color:var(--acc)"><span class="mono-box" id="mqt-f" style="min-width:130px"></span></div>
 <canvas id="mqChart" style="width:100%;height:96px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer"></canvas>
@@ -639,7 +644,7 @@ const S = {
   inN: '12', inK: '3', inRange: '', cHF: '56', cVF: '46', cHR: '1280', cVR: '1024',
   inTiers: '1', inZHigh: '', inZLow: '1.2', stagger: true, wallOnly: true, allowRoll: false,
   snap: 0, view: 'base', dim: '3d', sliceZ: '1.0', az: -35, tilt: 58, panX: 0, panY: 0, zoom: 1, selected: 0, dragMode: 'plane',
-  lang: 'th', pm: false, adv: false, vox: 'off', inEdge: '1.0', mq: { on: false, x: '', y: '', yaw: '0', pose: 'A', h: '1.70', mode: 'static', jh: '0.35', f: 0 }, showSlice: true, running: false, progress: 0,
+  lang: 'th', pm: false, adv: false, vox: 'off', inEdge: '1.0', mq: { on: false, x: '', y: '', yaw: '0', pose: 'A', h: '1.70', mode: 'static', jh: '0.35', f: 0, equip: true, treadSpd: '3.0', cycRpm: '90', cycTr: '45', golfHand: 'R', golfPel: '45', golfXf: '45' }, showSlice: true, running: false, progress: 0,
   inMk: '14', inMinPx: '4', pixMode: 'cal', inSig: '0.1', usePix: true, mk: null, showMk: false, showRays: true, sliceMode: 'cov', inspect: false, insPt: null,
   inAncN: '4', inAncMin: '3', inAncClr: '0.15', ancOn: false, ancSel: 0, ancRays: true
 };
@@ -1256,6 +1261,23 @@ function run() {
   if (timer) clearTimeout(timer);
   const baseCams = baselineCams(P);
   const base = summarize(makeState(P, G, baseCams), P, G);
+  const linkNote = $('linkLayoutNote');
+  if (S.linkCamsRaw) {
+    const raw = S.linkCamsRaw; S.linkCamsRaw = '';
+    const decoded = decodeCams(raw, P);
+    if (decoded) {
+      live = { cams: decoded.map((c) => Object.assign({}, c)) };
+      const man = summarize(makeState(P, G, decoded), P, G);
+      sim = { id: ++simSeq, P, G, sig, base, opt: base, pending: false, man, user: false, fromLink: true };
+      S.running = false; S.progress = 1; S.view = 'man'; S.selected = Math.min(S.selected, P.N - 1);
+      if (linkNote) { linkNote.hidden = false; linkNote.textContent = TX('แสดง layout จากลิงก์ (ไม่ได้คำนวณใหม่) · กด คำนวณ เพื่อหา layout ใหม่', 'Showing the layout from the link (not re-optimized) · press Run to optimize again'); }
+      updateRunUI(); render();
+      return;
+    }
+    if (linkNote) { linkNote.hidden = false; linkNote.textContent = TX('ลิงก์มี layout ไม่ถูกต้องหรือไม่ตรงกับห้อง/จำนวนกล้อง — คำนวณใหม่แทน', 'Invalid or mismatched layout in link — optimizing instead'); }
+  } else if (linkNote) {
+    linkNote.hidden = true; linkNote.textContent = '';
+  }
   live = null;
   sim = { id: ++simSeq, P, G, sig, base, opt: base, pending: true, man: null, user: userRun }; userRun = false;
   S.running = true; S.progress = 0; S.view = 'base'; S.selected = Math.min(S.selected, P.N - 1);
@@ -1641,25 +1663,64 @@ function mqMarkerLocal(sp, seg, mr) {
   if (vlen(perp) < 1e-6) perp = vsub([1, 0, 0], vmul(au, au[0]));
   return vadd(base, vmul(vunit(perp), capR(p, g[0]) + mr));
 }
-// ---- rigid transforms (row-major 3x3 R, translation t); sagittal-plane rotations about the body's lateral (y) axis
+// ---- rigid transforms (row-major 3x3 R, translation t); sagittal-plane rotations about y, plus rZ (axial) and rX (lateral)
+const vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const rY = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; };
+const rZ = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; };
+const rX = (a) => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; };
 const rAp = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
 const rApT = (R, v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]];
 const tAp = (T, p) => { const r = rAp(T.R, p); return [r[0] + T.t[0], r[1] + T.t[1], r[2] + T.t[2]]; };
 const rMul = (A, B) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j]); return o; };
-function tChain(par, pivot, a) { const Rl = rY(a), pv = rAp(Rl, pivot), t0 = rAp(par.R, [pivot[0] - pv[0], pivot[1] - pv[1], pivot[2] - pv[2]]); return { R: rMul(par.R, Rl), t: [t0[0] + par.t[0], t0[1] + par.t[1], t0[2] + par.t[2]] }; }
+function tChain(par, pivot, a, ax, lat) {
+  const Rl = (!ax && !lat) ? rY(a) : rMul(rZ(ax || 0), rMul(rX(lat || 0), rY(a)));
+  const pv = rAp(Rl, pivot), t0 = rAp(par.R, [pivot[0] - pv[0], pivot[1] - pv[1], pivot[2] - pv[2]]);
+  return { R: rMul(par.R, Rl), t: [t0[0] + par.t[0], t0[1] + par.t[1], t0[2] + par.t[2]] };
+}
 const D2R = Math.PI / 180, smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-const zeroPose = () => ({ dx: 0, dz: 0, pel: 0, tr: 0, hipL: 0, hipR: 0, kfL: 0, kfR: 0, ftL: 0, ftR: 0, shL: 0, shR: 0, elL: 0, elR: 0 });
+const zeroPose = () => ({ dx: 0, dy: 0, dz: 0, pel: 0, tr: 0, pelAx: 0, trAx: 0, pelLat: 0, trLat: 0, hipL: 0, hipR: 0, kfL: 0, kfR: 0, ftL: 0, ftR: 0, shL: 0, shR: 0, elL: 0, elR: 0, handL: 0, handR: 0, elbowPoleL: 0, elbowPoleR: 0, footL: 0, footR: 0, gripMode: 0 });
+function solveLimb3D(S, W, L1, L2, pole, sg, ab, p0, p1, gripOff) {
+  const solveOnce = (Wt) => {
+    const D = vsub(Wt, S), dist = Math.min((L1 + L2) * 0.9995, Math.max(Math.abs(L1 - L2) + 1e-4, vlen(D))), u = vunit(D);
+    const cosA = Math.min(1, Math.max(-1, (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist))), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+    let perp = vsub(pole, vmul(u, vdot(pole, u)));
+    if (vlen(perp) < 1e-5) perp = vsub(Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, sg, 0], vmul(u, Math.abs(u[0]) < 0.9 ? u[0] : sg * u[1]));
+    const np = vunit(perp), E = vadd(S, vadd(vmul(u, L1 * cosA), vmul(np, L1 * sinA))), d1 = vunit(vsub(E, S)), d2 = vunit(vsub(vadd(S, vmul(u, dist)), E)), yAx = vunit(vcross(u, np));
+    return { E, d1, d2, yAx };
+  };
+  let res = solveOnce(W);
+  if (gripOff) for (let k = 0; k < 3; k++) res = solveOnce(vsub(W, vmul(res.d2, gripOff)));
+  const mkT = (orig, d, pl) => {
+    const zAx = vmul(d, -1), xAx = vcross(res.yAx, zAx), Rt = [xAx[0], res.yAx[0], zAx[0], xAx[1], res.yAx[1], zAx[1], xAx[2], res.yAx[2], zAx[2]];
+    const R = ab ? rMul(Rt, rX(-sg * ab)) : Rt, rp = rAp(R, pl);
+    return { R, t: [orig[0] - rp[0], orig[1] - rp[1], orig[2] - rp[2]] };
+  };
+  return { T1: mkT(S, res.d1, p0), T2: mkT(res.E, res.d2, p1) };
+}
 // segment transforms for a pose (angles in rad; hip/knee/foot angles are absolute sagittal angles, positive = forward swing of a downward-pointing segment)
 function mqPosed(base, h, q) {
   const hipC = [0, 0, 0.53 * h], lum = [0, 0, 0.55 * h];
-  const Tpel = tChain({ R: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [q.dx, 0, q.dz] }, hipC, q.pel), Ttr = tChain(Tpel, lum, q.tr);
-  const T = { pel: Tpel, thx: Ttr, head: Ttr };
+  const Tpel = tChain({ R: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [q.dx, q.dy || 0, q.dz] }, hipC, q.pel, q.pelAx, q.pelLat), Ttr = tChain(Tpel, lum, q.tr, q.trAx, q.trLat);
+  const T = { pel: Tpel, thx: Ttr, head: Ttr }, abN = 8 * D2R;
   ['L', 'R'].forEach((sd) => {
-    const sg = sd === 'L' ? 1 : -1, Tsh = tChain(Ttr, [0, sg * 0.13 * h, 0.818 * h], q['sh' + sd]), Tfa = tChain(Tsh, base['ua' + sd].b, q['el' + sd]);
-    T['ua' + sd] = Tsh; T['fa' + sd] = Tfa; T['hd' + sd] = Tfa;
-    const hp = q['hip' + sd], kf = q['kf' + sd], Tth = tChain(Tpel, base['th' + sd].a, hp), Tsk = tChain(Tth, base['th' + sd].b, -kf);
-    T['th' + sd] = Tth; T['sk' + sd] = Tsk; T['ft' + sd] = tChain(Tsk, base['sk' + sd].b, q['ft' + sd] - (hp - kf));
+    const sg = sd === 'L' ? 1 : -1;
+    if (q['hand' + sd]) {
+      const sh0 = [0, sg * 0.13 * h, 0.818 * h], pole = q['elbowPole' + sd] || [-1, sg * 0.4, -0.3];
+      const ik = solveLimb3D(tAp(Ttr, sh0), q['hand' + sd], 0.186 * h, 0.146 * h, pole, sg, abN, sh0, base['ua' + sd].b, q.gripMode ? 0.05 * h : 0);
+      T['ua' + sd] = ik.T1; T['fa' + sd] = ik.T2; T['hd' + sd] = ik.T2;
+    } else {
+      const Tsh = tChain(Ttr, [0, sg * 0.13 * h, 0.818 * h], q['sh' + sd]), Tfa = tChain(Tsh, base['ua' + sd].b, q['el' + sd]);
+      T['ua' + sd] = Tsh; T['fa' + sd] = Tfa; T['hd' + sd] = Tfa;
+    }
+    if (q['foot' + sd]) {
+      const ft = q['foot' + sd], a0 = base['sk' + sd].b, h0 = base['th' + sd].a;
+      const ik = solveLimb3D(tAp(Tpel, h0), ft, 0.245 * h, 0.246 * h, [1, 0, 0], sg, 0, h0, base['th' + sd].b);
+      T['th' + sd] = ik.T1; T['sk' + sd] = ik.T2;
+      T['ft' + sd] = { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [ft[0] - a0[0], ft[1] - a0[1], ft[2] - a0[2]] };
+    } else {
+      const hp = q['hip' + sd], kf = q['kf' + sd], Tth = tChain(Tpel, base['th' + sd].a, hp), Tsk = tChain(Tth, base['th' + sd].b, -kf);
+      T['th' + sd] = Tth; T['sk' + sd] = Tsk; T['ft' + sd] = tChain(Tsk, base['sk' + sd].b, q['ft' + sd] - (hp - kf));
+    }
   });
   return T;
 }
@@ -1723,21 +1784,164 @@ function mqWalk(base, h, len) {
   }
   return { poses, info: { dur: (n - 1) / MQ_FPS, speed: v, len } };
 }
+// Typical equipment geometry (m) in body coordinates: x forward, y left, z up
+function mqEquipTreadmill() {
+  const I = [1, 0, 0, 0, 1, 0, 0, 0, 1], out = [];
+  // belt deck: 0.55 m wide x 1.60 m long, top at z = 0.20 m
+  [-0.22, -0.11, 0, 0.11, 0.22].forEach((y) => out.push({ t: 'cap', a: [-0.745, y, 0.145], b: [0.745, y, 0.145], r: 0.055, k: 'eq' }));
+  // side handrails (~1.0 m high, front 0.5 m) + front uprights + console bar (~1.25 m)
+  [-0.31, 0.31].forEach((y) => {
+    out.push({ t: 'cap', a: [0.30, y, 1.00], b: [0.78, y, 1.00], r: 0.022, k: 'eq' });
+    out.push({ t: 'cap', a: [0.78, y, 0.20], b: [0.78, y, 1.25], r: 0.025, k: 'eq' });
+  });
+  out.push({ t: 'cap', a: [0.78, -0.31, 1.25], b: [0.78, 0.31, 1.25], r: 0.03, k: 'eq' });
+  out.push({ t: 'ell', c: [0.78, 0, 1.25], s: [0.08, 0.24, 0.06], R: I, k: 'eq' });
+  return out;
+}
+function mqEquipBike(sadX, sadZ, hdX, hdY, hdZ) {
+  const I = [1, 0, 0, 0, 1, 0, 0, 0, 1], out = [];
+  // typical road bike + rear trainer: BB at (0, 0, 0.27), rear axle (-0.41, 0, 0.35), front axle (0.58, 0, 0.31)
+  out.push({ t: 'ell', c: [-0.42, 0, 0.20], s: [0.14, 0.22, 0.15], R: I, k: 'eq' }); // rear trainer block
+  // front wheel rim (0.62 m diameter -> R = 0.31 m) as 12 short capsules
+  for (let i = 0; i < 12; i++) {
+    const a0 = i * Math.PI / 6, a1 = (i + 1) * Math.PI / 6;
+    out.push({ t: 'cap', a: [0.58 + 0.31 * Math.cos(a0), 0, 0.31 + 0.31 * Math.sin(a0)], b: [0.58 + 0.31 * Math.cos(a1), 0, 0.31 + 0.31 * Math.sin(a1)], r: 0.016, k: 'eq' });
+  }
+  out.push({ t: 'cap', a: [0, 0, 0.27], b: [sadX, 0, sadZ - 0.03], r: 0.018, k: 'eq' }); // seat tube + post
+  out.push({ t: 'ell', c: [sadX, 0, sadZ], s: [0.13, 0.07, 0.03], R: I, k: 'eq' }); // saddle
+  const htTop = [hdX - 0.10, 0, hdZ - 0.05], htBot = [htTop[0] + 0.03, 0, htTop[2] - 0.12];
+  out.push({ t: 'cap', a: [0, 0, 0.27], b: htBot, r: 0.020, k: 'eq' }); // down tube
+  out.push({ t: 'cap', a: [-0.20, 0, 0.74], b: htTop, r: 0.018, k: 'eq' }); // top tube
+  out.push({ t: 'cap', a: htBot, b: htTop, r: 0.020, k: 'eq' }); // head tube
+  out.push({ t: 'cap', a: htBot, b: [0.58, 0, 0.31], r: 0.018, k: 'eq' }); // fork
+  [-0.06, 0.06].forEach((y) => {
+    out.push({ t: 'cap', a: [0, 0, 0.27], b: [-0.41, y, 0.35], r: 0.014, k: 'eq' }); // chain stays
+    out.push({ t: 'cap', a: [-0.20, 0, 0.74], b: [-0.41, y, 0.35], r: 0.014, k: 'eq' }); // seat stays
+  });
+  out.push({ t: 'cap', a: htTop, b: [hdX - 0.04, 0, hdZ - 0.01], r: 0.016, k: 'eq' }); // stem
+  out.push({ t: 'cap', a: [hdX - 0.04, -hdY, hdZ - 0.01], b: [hdX - 0.04, hdY, hdZ - 0.01], r: 0.016, k: 'eq' }); // handlebar crossbar
+  [-hdY, hdY].forEach((y) => out.push({ t: 'cap', a: [hdX - 0.04, y, hdZ - 0.01], b: [hdX + 0.02, y, hdZ], r: 0.016, k: 'eq' })); // hoods
+  return out;
+}
+// Illustrative treadmill running kinematics (Novacheck 1998: toe-off 36–39%, knee 40° contact / 45–60° stance / 90–110° swing, COM 6–9 cm, trunk 5–10°, elbow 80–90°, arm swing 30–40°)
+function mqTreadmill(base, h, v) {
+  const Lth = vlen(vsub(base.thL.a, base.thL.b)), Lsh = vlen(vsub(base.skL.a, base.skL.b)), ankH = base.skL.b[2], deckZ = 0.20;
+  const cad = Math.min(200, Math.max(160, 174 + 12 * (v - 3.0))), ST = 0.38, Tcyc = 120 / cad, dur = 4 * Tcyc, n = Math.floor(dur * MQ_FPS) + 1;
+  const xSpan = v * Tcyc * ST, hzMid = deckZ + ankH + Math.sqrt(Math.max(0.01, Math.pow(0.94 * (Lth + Lsh), 2) - 0.25 * xSpan * xSpan));
+  const rel = (u) => u < ST ? 0.5 * xSpan - (u / ST) * xSpan : -0.5 * xSpan + smooth((u - ST) / (1 - ST)) * xSpan;
+  const lf = (u) => u < ST ? 0.004 * Math.sin(Math.PI * u / ST) : 0.175 * (h / 1.7) * Math.pow(Math.sin(Math.PI * (u - ST) / (1 - ST)), 0.75);
+  const poses = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / MQ_FPS, uL = (t / Tcyc) % 1, uR = (t / Tcyc + 0.5) % 1;
+    const hz = hzMid - 0.0375 * Math.cos(4 * Math.PI * (uL - 0.19)), q = zeroPose();
+    q.dz = hz - 0.53 * h; q.tr = -7 * D2R;
+    [['L', uL], ['R', uR]].forEach((a) => {
+      const u = a[1], r = ik2(Lth, Lsh, rel(u), deckZ + ankH + lf(u) - hz);
+      q['hip' + a[0]] = r.hip; q['kf' + a[0]] = r.kf;
+      q['ft' + a[0]] = (u < ST ? 0 : -18 * Math.sin(Math.PI * (u - ST) / (1 - ST))) * D2R;
+    });
+    const sw = 35 * Math.cos(2 * Math.PI * uL); q.shL = -sw * D2R - q.tr; q.shR = sw * D2R - q.tr; q.elL = q.elR = 85 * D2R;
+    poses.push(q);
+  }
+  return { poses, eq: mqEquipTreadmill(), info: { dur: (n - 1) / MQ_FPS, speed: v, cad } };
+}
+// Illustrative cycling kinematics (Bini, Hume & Croft 2011: knee flexion 25–30° at BDC; road trunk 30–60° per Pruitt & Matheny 2006 / PMC9219349; ankling ±10°)
+function mqCycle(base, h, rpm, trDeg) {
+  const Lth = vlen(vsub(base.thL.a, base.thL.b)), Lsh = vlen(vsub(base.skL.a, base.skL.b));
+  const Rcr = 0.1725, bbZ = 0.27, sadX = -0.20, Dbdc = Math.sqrt(Lth * Lth + Lsh * Lsh - 2 * Lth * Lsh * Math.cos((180 - 27.5) * D2R));
+  // ball of foot (~70% from heel) sits on the pedal spindle; ankle offset from sole-under-ball
+  const ballOff = [0.0584 * h, 0, -0.036 * h];
+  const ankOf = (px, pz, ftA) => { const r = rAp(rY(ftA), ballOff); return [px - r[0], pz - r[2]]; };
+  const [ankBdcX, ankBdcZ] = ankOf(0, bbZ - Rcr, 0);
+  const sadZ = ankBdcZ + Math.sqrt(Math.max(0.01, Dbdc * Dbdc - Math.pow(ankBdcX - sadX, 2)));
+  const trRad = -(90 - trDeg) * D2R, shZ = sadZ + 0.02 * h + 0.268 * h * Math.cos(trRad), shX = sadX - 0.268 * h * Math.sin(trRad);
+  // reach & drop scaled with h so elbow flexion stays 15–25° across trunk angles
+  const hdX = shX + 0.292 * h, hdY = 0.13 * h, hdZ = shZ - 0.24 * h;
+  const Tcyc = 60 / rpm, dur = 3 * Tcyc, n = Math.floor(dur * MQ_FPS) + 1, poses = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / MQ_FPS, thL = -Math.PI / 2 + 2 * Math.PI * (t / Tcyc), thR = thL + Math.PI, q = zeroPose();
+    q.dx = sadX; q.dz = sadZ - 0.53 * h; q.tr = trRad; q.gripMode = 1;
+    [['L', thL], ['R', thR]].forEach((a) => {
+      const th = a[1], ftA = 5 * Math.cos(th) * D2R, [ax, az] = ankOf(Rcr * Math.cos(th), bbZ + Rcr * Math.sin(th), ftA);
+      const r = ik2(Lth, Lsh, ax - sadX, az - sadZ);
+      q['hip' + a[0]] = r.hip; q['kf' + a[0]] = r.kf; q['ft' + a[0]] = ftA;
+    });
+    q.handL = [hdX, hdY, hdZ]; q.handR = [hdX, -hdY, hdZ];
+    q.elbowPoleL = [-1, 0.2, -0.3]; q.elbowPoleR = [-1, -0.2, -0.3];
+    poses.push(q);
+  }
+  return { poses, eq: mqEquipBike(sadX, sadZ, hdX, hdY, hdZ), hood: [hdX, hdY, hdZ], info: { dur: (n - 1) / MQ_FPS, rpm, trDeg } };
+}
+// Illustrative golf swing kinematics (X-factor and pelvis/thorax axial rotation variables per Myers et al. 2008 & Chu, Sell & Lephart 2010; defaults are illustrative, not from their tables)
+function mqGolf(base, h, hand, pelDeg, xfDeg) {
+  const dur = 2.6, n = Math.floor(dur * MQ_FPS) + 1, ankH = base.skL.b[2], stanceY = 0.16 * h;
+  const lerp = (a, b, s) => a + (b - a) * s;
+  const lerp3 = (a, b, s) => [lerp(a[0], b[0], s), lerp(a[1], b[1], s), lerp(a[2], b[2], s)];
+  // [pelAx, trAx, dy, trLat, gripInThx, clubDirWorld]
+  const gAddr = [0.26 * h, 0, 0.56 * h], gTop = [0.285 * h, -0.12 * h, 0.85 * h], gFin = [0.22 * h, 0.16 * h, 0.90 * h];
+  const dAddr = vunit([0.45, 0, -0.89]), dTop = vunit([0.05, 1.0, 0.05]), dFin = vunit([-0.75, -0.55, 0.35]);
+  const kf = [
+    [0.0, [0, 0, 0, 0, gAddr, dAddr]],
+    [0.5, [0, 0, 0, 0, gAddr, dAddr]],
+    [1.3, [-pelDeg * D2R, -xfDeg * D2R, -0.02, -6 * D2R, gTop, dTop]],
+    [1.6, [25 * D2R, -5 * D2R, 0.06, 8 * D2R, gAddr, dAddr]],
+    [2.2, [45 * D2R, 45 * D2R, 0.07, 4 * D2R, gFin, dFin]],
+    [2.6, [45 * D2R, 45 * D2R, 0.07, 4 * D2R, gFin, dFin]]
+  ];
+  const sample = (t) => {
+    for (let k = 0; k < kf.length - 1; k++) {
+      if (t <= kf[k + 1][0] || k === kf.length - 2) {
+        const dt = kf[k + 1][0] - kf[k][0], s = dt > 0 ? smooth((t - kf[k][0]) / dt) : 0;
+        const A = kf[k][1], B = kf[k + 1][1];
+        return [lerp(A[0], B[0], s), lerp(A[1], B[1], s), lerp(A[2], B[2], s), lerp(A[3], B[3], s), lerp3(A[4], B[4], s), vunit(lerp3(A[5], B[5], s))];
+      }
+    }
+    return kf[kf.length - 1][1];
+  };
+  const mir = (v) => [v[0], -v[1], v[2]], poses = [];
+  for (let i = 0; i < n; i++) {
+    const [pAx, tAx, dy, tLat, gThx, cDir] = sample(i / MQ_FPS), q = zeroPose();
+    q.dz = -0.025 * h; q.pel = -10 * D2R; q.tr = -30 * D2R; q.dy = dy; q.pelAx = pAx; q.trAx = tAx; q.trLat = tLat; q.gripMode = 1;
+    const Tpel = tChain({ R: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, q.dy, q.dz] }, [0, 0, 0.53 * h], q.pel, q.pelAx, 0);
+    const Ttr = tChain(Tpel, [0, 0, 0.55 * h], q.tr, q.trAx, q.trLat);
+    const grip = tAp(Ttr, gThx);
+    q.handL = grip; q.handR = grip;
+    q.elbowPoleL = [-0.5, 0.6, -0.5]; q.elbowPoleR = [-0.5, -0.6, -0.5];
+    q.footL = [0, stanceY, ankH]; q.footR = [0, -stanceY, ankH];
+    q.club = { t: 'cap', a: grip, b: vadd(grip, vmul(cDir, 1.10)), r: 0.008, k: 'club' };
+    if (hand === 'L') {
+      q.dy = -q.dy; q.pelAx = -q.pelAx; q.trAx = -q.trAx; q.trLat = -q.trLat;
+      q.handL = mir(grip); q.handR = mir(grip);
+      q.elbowPoleL = mir([-0.5, -0.6, -0.5]); q.elbowPoleR = mir([-0.5, 0.6, -0.5]);
+      q.footL = mir([0, -stanceY, ankH]); q.footR = mir([0, stanceY, ankH]);
+      q.club = { t: 'cap', a: mir(q.club.a), b: mir(q.club.b), r: 0.008, k: 'club' };
+    }
+    poses.push(q);
+  }
+  return { poses, eq: [], info: { dur: (n - 1) / MQ_FPS, hand, pelDeg, xfDeg } };
+}
 let mqSeq = null, mqKey = '', mqTimer = null, lastDraw = null;
+const MQ_MODES = ['static', 'cmj', 'walk', 'treadmill', 'cycle', 'golf'];
 function mqRun(res, P) {
-  const q = S.mq, mode = q.mode === 'cmj' || q.mode === 'walk' ? q.mode : 'static';
-  const key = JSON.stringify([res.cams, P, mode, q.pose, q.h, q.yaw, q.x, q.y, q.jh]);
+  const q = S.mq, mode = MQ_MODES.includes(q.mode) ? q.mode : 'static';
+  const key = JSON.stringify([res.cams, P, mode, q.pose, q.h, q.yaw, q.x, q.y, q.jh, !!q.equip, q.treadSpd, q.cycRpm, q.cycTr, q.golfHand, q.golfPel, q.golfXf]);
   if (key === mqKey && mqSeq) return mqSeq;
   const h = num(q.h, 1.7, 1.4, 2.0), yaw = num(q.yaw, 0, -720, 720) * D2R, cx = q.x === '' ? P.W / 2 : num(q.x, P.W / 2, 0, P.W), cy0 = q.y === '' ? P.L / 2 : num(q.y, P.L / 2, 0, P.L);
   const cs = Math.cos(yaw), sn = Math.sin(yaw), mr = Math.max(0.003, Math.min(0.02, P.mkD / 2));
   const base = mqBody(h, mode === 'static' ? (q.pose === 'T' ? 'T' : 'A') : 'N');
-  let poses, info = {}, ox = cx, oy = cy0, path = null;
+  let poses, info = {}, ox = cx, oy = cy0, path = null, eqPrims = [];
   if (mode === 'cmj') { const r = mqCMJ(base, h, num(q.jh, 0.35, 0.1, 0.8)); poses = r.poses; info = r.info; }
   else if (mode === 'walk') {
     let len = 0.9 * P.L, half = Infinity;
     [[cs, cx, P.W], [sn, cy0, P.L]].forEach((a) => { if (Math.abs(a[0]) > 1e-6) half = Math.min(half, ((a[0] > 0 ? a[2] - 0.15 - a[1] : a[1] - 0.15) / Math.abs(a[0]))); });
     const clipped = 2 * half < len; len = Math.max(0.5, Math.min(len, 2 * half));
     ox = cx - cs * len / 2; oy = cy0 - sn * len / 2; const r = mqWalk(base, h, len); poses = r.poses; info = r.info; path = { a: [ox, oy], b: [ox + cs * len, oy + sn * len], len, clipped };
+  } else if (mode === 'treadmill') {
+    const r = mqTreadmill(base, h, num(q.treadSpd, 3.0, 2.0, 5.0)); poses = r.poses; info = r.info; if (q.equip !== false) eqPrims = r.eq;
+  } else if (mode === 'cycle') {
+    const r = mqCycle(base, h, num(q.cycRpm, 90, 60, 120), num(q.cycTr, 45, 30, 60)); poses = r.poses; info = r.info; info.hood = r.hood; if (q.equip !== false) eqPrims = r.eq;
+  } else if (mode === 'golf') {
+    const r = mqGolf(base, h, q.golfHand === 'L' ? 'L' : 'R', num(q.golfPel, 45, 20, 70), num(q.golfXf, 45, 20, 70)); poses = r.poses; info = r.info;
   } else poses = [zeroPose()];
   const toW = (l) => [ox + cs * l[0] - sn * l[1], oy + sn * l[0] + cs * l[1], l[2]];
   const pcs = prepCams(res.cams, P), cl = pcs.map((c) => { const dx = c.x - ox, dy = c.y - oy; return [cs * dx + sn * dy, -sn * dx + cs * dy, c.z]; });
@@ -1745,6 +1949,8 @@ function mqRun(res, P) {
   const lostN = new Array(nm).fill(0), degN = new Array(nm).fill(0), run = new Array(nm).fill(0), gap = new Array(nm).fill(0); let allOk = 0, lostTot = 0, okTot = 0;
   poses.forEach((pose) => {
     const T = mqPosed(base, h, pose), prims = mqPrims(base, T), m = [], w = [], cnt = { ok: 0, deg: 0, lost: 0 };
+    if (eqPrims.length) prims.push(...eqPrims);
+    if (pose.club) prims.push(pose.club);
     for (let j = 0; j < nm; j++) {
       const lp = tAp(T[MQ_SPEC[j].seg], mq0[j]), wp = toW(lp); let nF = 0, nU = 0;
       for (let i = 0; i < pcs.length; i++) { if (visCode(pcs[i], P, wp[0], wp[1], wp[2]) !== 0) continue; nF++; if (!mqBlocked(cl[i], lp, prims)) nU++; }
@@ -1754,11 +1960,13 @@ function mqRun(res, P) {
     if (cnt.ok === nm) allOk++; lostTot += cnt.lost; okTot += cnt.ok; frames.push({ m, w, cnt });
   });
   const nf = frames.length; let wm = 0, gm = 0; for (let j = 0; j < nm; j++) { if (lostN[j] > lostN[wm]) wm = j; if (gap[j] > gap[gm]) gm = j; }
-  mqSeq = { mode, h, base, poses, frames, nf, nm, ox, oy, cs, sn, yaw, info, path, lostN, degN, gap, stats: { allOk, lostTot, okTot, worst: wm, gapMarker: gm } };
+  mqSeq = { mode, h, base, poses, frames, nf, nm, ox, oy, cs, sn, yaw, info, path, eqPrims, lostN, degN, gap, stats: { allOk, lostTot, okTot, worst: wm, gapMarker: gm } };
   mqKey = key; return mqSeq;
 }
 function mqFrameDraw(seq, f) {
-  f = Math.max(0, Math.min(seq.nf - 1, f | 0)); const T = mqPosed(seq.base, seq.h, seq.poses[f]), prims = mqPrims(seq.base, T), fr = seq.frames[f];
+  f = Math.max(0, Math.min(seq.nf - 1, f | 0)); const pose = seq.poses[f], T = mqPosed(seq.base, seq.h, pose), prims = mqPrims(seq.base, T), fr = seq.frames[f];
+  if (seq.eqPrims && seq.eqPrims.length) prims.push(...seq.eqPrims);
+  if (pose.club) prims.push(pose.club);
   const toW = (l) => [seq.ox + seq.cs * l[0] - seq.sn * l[1], seq.oy + seq.sn * l[0] + seq.cs * l[1], l[2]];
   const draw = [], caps = [], ells = [];
   prims.forEach((o, k) => {
@@ -1786,16 +1994,28 @@ function mqChartDraw(seq, f) {
 function renderMQUI(seq, mq, P) {
   $('mqOn').checked = !!S.mq.on; $('mqBody').hidden = !S.mq.on;
   if (!S.mq.on || !mq || !seq) return;
-  const md = seq.mode; $('mqMode').value = md; $('mqPoseWrap').hidden = md !== 'static'; $('mqJWrap').hidden = md !== 'cmj'; $('mqPlayRow').hidden = $('mqChart').hidden = md === 'static';
+  const md = seq.mode; $('mqMode').value = md; $('mqPoseWrap').hidden = md !== 'static'; $('mqJWrap').hidden = md !== 'cmj';
+  $('mqTmWrap').hidden = md !== 'treadmill'; $('mqCycWrap').hidden = md !== 'cycle'; $('mqGolfWrap').hidden = md !== 'golf';
+  $('mqEquipWrap').hidden = md !== 'treadmill' && md !== 'cycle'; $('mqEquip').checked = S.mq.equip !== false;
+  $('mqPlayRow').hidden = $('mqChart').hidden = md === 'static';
   [['x', P.W, S.mq.x === '' ? P.W / 2 : num(S.mq.x, P.W / 2, 0, P.W)], ['y', P.L, S.mq.y === '' ? P.L / 2 : num(S.mq.y, P.L / 2, 0, P.L)]].forEach((a) => { const el = $('mq-' + a[0]); el.max = a[1].toFixed(2); if (document.activeElement !== el) el.value = a[2]; $('mqt-' + a[0]).textContent = f2(a[2]); });
   const yd = (((seq.yaw * 180 / Math.PI) % 360) + 360) % 360, ye = $('mq-yaw'); if (document.activeElement !== ye) ye.value = yd; $('mqt-yaw').textContent = yd.toFixed(0);
   const he = $('mq-h'); if (document.activeElement !== he) he.value = seq.h; $('mqt-h').textContent = f2(seq.h);
   const je = $('mq-jh'), jv = num(S.mq.jh, 0.35, 0.1, 0.8); if (document.activeElement !== je) je.value = jv; $('mqt-jh').textContent = f2(jv);
+  const ts = num(S.mq.treadSpd, 3.0, 2.0, 5.0); if (document.activeElement !== $('mq-tspd')) $('mq-tspd').value = ts; $('mqt-tspd').textContent = f1(ts);
+  const cr = num(S.mq.cycRpm, 90, 60, 120); if (document.activeElement !== $('mq-crpm')) $('mq-crpm').value = cr; $('mqt-crpm').textContent = cr.toFixed(0);
+  const ct = num(S.mq.cycTr, 45, 30, 60); if (document.activeElement !== $('mq-ctr')) $('mq-ctr').value = ct; $('mqt-ctr').textContent = ct.toFixed(0);
+  $('mqGolfHand').value = S.mq.golfHand === 'L' ? 'L' : 'R';
+  const gp = num(S.mq.golfPel, 45, 20, 70); if (document.activeElement !== $('mq-gpel')) $('mq-gpel').value = gp; $('mqt-gpel').textContent = gp.toFixed(0);
+  const gx = num(S.mq.golfXf, 45, 20, 70); if (document.activeElement !== $('mq-gxf')) $('mq-gxf').value = gx; $('mqt-gxf').textContent = gx.toFixed(0);
   $('mqPose').value = S.mq.pose === 'T' ? 'T' : 'A';
   const fe = $('mq-f'); fe.max = Math.max(0, seq.nf - 1); if (document.activeElement !== fe) fe.value = mq.f; $('mqt-f').textContent = 't = ' + (mq.f / MQ_FPS).toFixed(2) + ' s · ' + (mq.f + 1) + '/' + seq.nf;
   let inf = '';
   if (md === 'cmj') inf = TX('จำลองท่า CMJ ที่ ' + MQ_FPS + ' Hz: ย่อ ดีดตัว ลอย และลงสู่พื้นที่เดิม (' + seq.nf + ' เฟรม, ' + f1(seq.info.dur) + ' วินาที, เวลาลอย ' + f2(seq.info.flight) + ' วินาที) จุดที่ยืนคือตำแหน่ง x, y ด้านบน', 'Simulated CMJ at ' + MQ_FPS + ' Hz: dip, push-off, flight and landing in place (' + seq.nf + ' frames, ' + f1(seq.info.dur) + ' s, flight ' + f2(seq.info.flight) + ' s). The standing spot is the x, y above');
   if (md === 'walk') inf = TX('เดินตรง ' + f1(seq.path.len) + ' m (90% ของความยาวห้อง ' + f1(P.L) + ' m' + (seq.path.clipped ? ' แต่ถูกจำกัดด้วยผนังในทิศนี้' : '') + ') ที่ ' + f2(seq.info.speed) + ' m/s ตามทิศหัน ' + MQ_FPS + ' Hz (' + seq.nf + ' เฟรม) กึ่งกลางเส้นทางคือตำแหน่ง x, y ด้านบน', 'Walks straight ' + f1(seq.path.len) + ' m (90% of the room length ' + f1(P.L) + ' m' + (seq.path.clipped ? ', limited by the walls in this direction' : '') + ') at ' + f2(seq.info.speed) + ' m/s along the heading, ' + MQ_FPS + ' Hz (' + seq.nf + ' frames). The path centre is the x, y above');
+  if (md === 'treadmill') inf = TX('วิ่งอยู่กับที่บนลู่วิ่ง (4 รอบก้าว, ' + seq.nf + ' เฟรม, ' + f1(seq.info.dur) + ' s) ที่ความเร็วสายพาน ' + f1(seq.info.speed) + ' m/s · จังหวะ ' + Math.round(seq.info.cad) + ' ก้าว/นาที · พื้นสายพานสูง 0.20 m', 'Running in place on a treadmill (4 gait cycles, ' + seq.nf + ' frames, ' + f1(seq.info.dur) + ' s) at ' + f1(seq.info.speed) + ' m/s · cadence ' + Math.round(seq.info.cad) + ' steps/min · deck height 0.20 m');
+  if (md === 'cycle') inf = TX('ปั่นจักรยานบนเทรนเนอร์ (3 รอบขา, ' + seq.nf + ' เฟรม, ' + f1(seq.info.dur) + ' s) ที่ ' + Math.round(seq.info.rpm) + ' rpm · มุมลำตัว ' + Math.round(seq.info.trDeg) + '° จากแนวราบ · ขาจาน 172.5 mm', 'Cycling on a trainer (3 revolutions, ' + seq.nf + ' frames, ' + f1(seq.info.dur) + ' s) at ' + Math.round(seq.info.rpm) + ' rpm · trunk ' + Math.round(seq.info.trDeg) + '° from horizontal · 172.5 mm crank');
+  if (md === 'golf') inf = TX('สวิงกอล์ฟ (' + (seq.info.hand === 'L' ? 'ถนัดซ้าย' : 'ถนัดขวา') + ', ' + seq.nf + ' เฟรม, ' + f1(seq.info.dur) + ' s): จรดไม้ · แบ็คสวิง (เชิงกราน ' + Math.round(seq.info.pelDeg) + '°, X-factor ' + Math.round(seq.info.xfDeg) + '°) · ดาวน์สวิง · ฟอลโลว์ทรู', 'Golf swing (' + (seq.info.hand === 'L' ? 'left-handed' : 'right-handed') + ', ' + seq.nf + ' frames, ' + f1(seq.info.dur) + ' s): address · backswing (pelvis ' + Math.round(seq.info.pelDeg) + '°, X-factor ' + Math.round(seq.info.xfDeg) + '°) · downswing · follow-through');
   $('mqSeqInfo').textContent = inf;
   const n = seq.nm, lostNow = mq.markers.filter((m) => m.st === 'lost').map((m) => m.n), tf = mq.markers.reduce((a, m) => a + m.nF, 0), tu = mq.markers.reduce((a, m) => a + m.nU, 0), occ = tf ? (1 - tu / tf) * 100 : 0;
   const cards = [
@@ -2235,14 +2455,55 @@ function syncPresets() {
     b.classList.toggle('on', !!p && Object.keys(p).every((k) => String(S[k]).trim() === p[k]));
   });
 }
+function encodeCams(cams) {
+  const buf = new Uint8Array(cams.length * 10);
+  const dv = new DataView(buf.buffer);
+  cams.forEach((c, i) => {
+    const o = i * 10;
+    const xm = Math.min(65535, Math.max(0, Math.round(c.x * 1000)));
+    const ym = Math.min(65535, Math.max(0, Math.round(c.y * 1000)));
+    const zm = Math.min(65535, Math.max(0, Math.round(c.z * 1000)));
+    const yawT = Math.round((((c.yaw * 180 / Math.PI) % 360 + 360) % 360) * 10) % 3600;
+    const pitchT = Math.max(-1800, Math.min(1800, Math.round((c.pitch * 180 / Math.PI) * 10)));
+    const pr = (pitchT << 1) | (c.roll ? 1 : 0);
+    dv.setUint16(o, xm); dv.setUint16(o + 2, ym); dv.setUint16(o + 4, zm);
+    dv.setUint16(o + 6, yawT); dv.setInt16(o + 8, pr);
+  });
+  let bin = '';
+  for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+  return 'v1.' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeCams(str, P) {
+  if (typeof str !== 'string' || !str.startsWith('v1.')) return null;
+  try {
+    let b64 = str.slice(3).replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    if (bin.length === 0 || bin.length % 10 !== 0 || bin.length / 10 !== P.N) return null;
+    const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const dv = new DataView(buf.buffer), cams = [];
+    for (let i = 0; i < P.N; i++) {
+      const o = i * 10;
+      const x = dv.getUint16(o) / 1000, y = dv.getUint16(o + 2) / 1000, z = dv.getUint16(o + 4) / 1000;
+      const yaw = (dv.getUint16(o + 6) / 10) * Math.PI / 180;
+      const pr = dv.getInt16(o + 8), roll = (pr & 1) ? 1 : 0, pitch = ((pr >> 1) / 10) * Math.PI / 180;
+      if (x > P.W + 0.002 || y > P.L + 0.002 || z > P.H + 0.002 || pitch < -1.1 || pitch > 1.5) return null;
+      cams.push({ x: Math.min(P.W, x), y: Math.min(P.L, y), z: Math.min(P.H, z), yaw, pitch, roll });
+    }
+    return cams;
+  } catch (e) { return null; }
+}
 const URLK = { w: 'inW', l: 'inL', h: 'inH', ch: 'inCapH', mg: 'inMargin', n: 'inN', k: 'inK', rg: 'inRange', chf: 'cHF', cvf: 'cVF', chr: 'cHR', cvr: 'cVR', tr: 'inTiers', zh: 'inZHigh', zl: 'inZLow', mk: 'inMk', mp: 'inMinPx', sg: 'inSig', ed: 'inEdge', an: 'inAncN', am: 'inAncMin', ac: 'inAncClr' };
-function stateToQuery() {
+function stateToQuery(cams) {
   const q = new URLSearchParams();
   Object.keys(URLK).forEach((k) => { const v = String(S[URLK[k]]).trim(); if (v !== '') q.set(k, v); });
   q.set('br', S.brand); q.set('md', S.model); q.set('ln', String(S.lens)); q.set('mt', S.marker); q.set('pm', S.pixMode);
   q.set('up', S.usePix !== false ? '1' : '0'); q.set('st', S.stagger !== false ? '1' : '0'); q.set('wo', S.wallOnly ? '1' : '0'); q.set('ar', S.allowRoll ? '1' : '0');
   if (S.snap > 0) q.set('sn', String(S.snap)); q.set('adv', S.adv ? '1' : '0'); q.set('lang', S.lang);
   q.set('mq', S.mq.on ? '1' : '0'); q.set('mqp', S.mq.pose); q.set('mqm', S.mq.mode); q.set('mqj', S.mq.jh); q.set('mqh', S.mq.h); q.set('mqa', S.mq.yaw); if (S.mq.x !== '') q.set('mqx', S.mq.x); if (S.mq.y !== '') q.set('mqy', S.mq.y);
+  q.set('mqe', S.mq.equip !== false ? '1' : '0'); q.set('mqv', S.mq.treadSpd); q.set('mqr', S.mq.cycRpm); q.set('mqt', S.mq.cycTr); q.set('mqg', S.mq.golfHand); q.set('mqgp', S.mq.golfPel); q.set('mqgx', S.mq.golfXf);
+  if (Array.isArray(cams) && cams.length) q.set('cams', encodeCams(cams));
   return q.toString();
 }
 function applyQuery(str) {
@@ -2261,8 +2522,11 @@ function applyQuery(str) {
   if (q.get('lang') === 'en' || q.get('lang') === 'th') S.lang = q.get('lang');
   if (q.get('mq') === '0' || q.get('mq') === '1') S.mq.on = q.get('mq') === '1';
   if (q.get('mqp') === 'A' || q.get('mqp') === 'T') S.mq.pose = q.get('mqp');
-  if (['static', 'cmj', 'walk'].includes(q.get('mqm'))) S.mq.mode = q.get('mqm');
-  [['mqh', 'h'], ['mqa', 'yaw'], ['mqx', 'x'], ['mqy', 'y'], ['mqj', 'jh']].forEach((a) => { const v = q.get(a[0]); if (v !== null && /^[0-9.]{1,6}$/.test(v)) S.mq[a[1]] = v; });
+  if (MQ_MODES.includes(q.get('mqm'))) S.mq.mode = q.get('mqm');
+  if (q.get('mqe') === '0' || q.get('mqe') === '1') S.mq.equip = q.get('mqe') === '1';
+  if (q.get('mqg') === 'L' || q.get('mqg') === 'R') S.mq.golfHand = q.get('mqg');
+  [['mqh', 'h'], ['mqa', 'yaw'], ['mqx', 'x'], ['mqy', 'y'], ['mqj', 'jh'], ['mqv', 'treadSpd'], ['mqr', 'cycRpm'], ['mqt', 'cycTr'], ['mqgp', 'golfPel'], ['mqgx', 'golfXf']].forEach((a) => { const v = q.get(a[0]); if (v !== null && /^[0-9.]{1,6}$/.test(v)) S.mq[a[1]] = v; });
+  S.linkCamsRaw = q.get('cams') || '';
 }
 
 /* ======================= wiring ======================= */
@@ -2363,12 +2627,21 @@ function wire() {
     $('linkTxt').textContent = TX('คัดลอกลิงก์ไม่สำเร็จอัตโนมัติ กดคัดลอกจากช่องด้านล่าง', 'Could not copy automatically; copy the link below');
     try { navigator.clipboard.writeText(url).then(() => { $('linkTxt').textContent = TX('คัดลอกลิงก์แล้ว (ผลที่ปรับด้วยมืออาจไม่ถูกบันทึกในลิงก์)', 'Link copied (manual camera edits are not stored in the link)'); }, () => {}); } catch (err) { /* keep fallback text */ }
   });
+  $('copyLayout').addEventListener('click', () => {
+    if (!sim) return;
+    const url = location.href.split(/[?#]/)[0] + '?' + stateToQuery(currentRes().cams), box = $('linkBox');
+    $('linkMsg').hidden = false; box.value = url; box.focus(); box.select();
+    $('linkTxt').textContent = TX('คัดลอกลิงก์ไม่สำเร็จอัตโนมัติ กดคัดลอกจากช่องด้านล่าง', 'Could not copy automatically; copy the link below');
+    try { navigator.clipboard.writeText(url).then(() => { $('linkTxt').textContent = TX('คัดลอกลิงก์พร้อม layout นี้แล้ว', 'Link with this exact layout copied'); }, () => {}); } catch (err) { /* keep fallback text */ }
+  });
   $('pinA').addEventListener('click', () => { if (curM) { pinA = Object.assign({}, curM); renderAB(); } });
   $('pinB').addEventListener('click', () => { if (curM) { pinB = Object.assign({}, curM); renderAB(); } });
   $('swapAB').addEventListener('click', () => { const t = pinA; pinA = pinB; pinB = t; renderAB(); });
   $('clearAB').addEventListener('click', () => { pinA = pinB = null; renderAB(); });
   $('mqOn').addEventListener('change', (e) => { S.mq.on = e.target.checked; if (!S.mq.on) mqStop(); if (sim) render(); });
   $('mqMode').addEventListener('change', (e) => { mqStop(); S.mq.mode = e.target.value; S.mq.f = 0; if (sim) render(); });
+  $('mqEquip').addEventListener('change', (e) => { S.mq.equip = e.target.checked; if (sim) render(); });
+  $('mqGolfHand').addEventListener('change', (e) => { S.mq.golfHand = e.target.value === 'L' ? 'L' : 'R'; if (sim) render(); });
   $('mq-f').addEventListener('input', (e) => { mqStop(); S.mq.f = parseInt(e.target.value, 10) || 0; mqRedraw(); });
   $('mqPlay').addEventListener('click', () => { if (mqTimer) { mqStop(); return; } if (!mqSeq || mqSeq.nf < 2) return; $('mqPlay').textContent = TX('หยุด', 'Pause'); mqTimer = setInterval(() => { S.mq.f = (S.mq.f + 1) % mqSeq.nf; $('mq-f').value = S.mq.f; mqRedraw(); }, 1000 / MQ_FPS); });
   $('mqChart').addEventListener('click', (e) => { if (!mqSeq || mqSeq.nf < 2) return; mqStop(); const r = e.currentTarget.getBoundingClientRect(); S.mq.f = Math.max(0, Math.min(mqSeq.nf - 1, Math.round(((e.clientX - r.left - 6) / (r.width - 12)) * (mqSeq.nf - 1)))); mqRedraw(); });

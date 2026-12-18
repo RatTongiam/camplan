@@ -59,6 +59,8 @@ export function loadCoreFromHtml(html, source = 'unknown') {
   const ctx = {
     ...stubs,
     URLSearchParams,
+    btoa,
+    atob,
     setTimeout,
     clearTimeout,
     performance,

@@ -7,7 +7,7 @@ import { createLimiter, PLAN_BUDGET_S, COMPARE_TOTAL_BUDGET_S } from './limiter.
 
 const MAX_BODY_BYTES = 32 * 1024;
 const TRUSTED_PROXY_HOPS = Math.max(1, parseInt(process.env.TRUSTED_PROXY_HOPS || '1', 10) || 1);
-const NOTE_FOR_AI = 'Geometric planning estimate only (ignores occlusion, reflections, mounting, and calibration quality). Always mention the assumptions (inputs_used) and share_url to the user.';
+const NOTE_FOR_AI = 'Geometric planning estimate only (ignores occlusion, reflections, mounting, and calibration quality). Always mention the assumptions (inputs_used) and share_url to the user. The optimizer is stochastic, so running the same inputs again in the web app (Run) may find a slightly different layout (typically within a few percent); the share_url reproduces the MCP result exactly.';
 let loggedFirstIp = false;
 
 function deriveClientIp(req) {
@@ -74,8 +74,8 @@ function summarizePlanText(r) {
   const u = r.inputs_used;
   const errEn = r.error_3d_mm ? `mean 3D error ${r.error_3d_mm.mean} mm (p95 ${r.error_3d_mm.p95} mm)` : '3D error N/A (< 2 cameras)';
   const errTh = r.error_3d_mm ? `Error 3D เฉลี่ย ${r.error_3d_mm.mean} mm (p95 ${r.error_3d_mm.p95} mm)` : 'คำนวณ Error 3D ไม่ได้ (< 2 กล้อง)';
-  const en = `EN: ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.camera_count}× ${u.model} (${u.lens}): capture volume ${r.capture_volume_m3} m³ (${r.capture_pct}% of ${r.required_volume_m3} m³; core ${r.core_coverage_pct}%, edge ${r.edge_coverage_pct}%), ${errEn}. Share: ${r.share_url}`;
-  const th = `TH: ห้อง ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.model} (${u.lens}) ${u.camera_count} ตัว: ปริมาตรจับภาพ ${r.capture_volume_m3} m³ (${r.capture_pct}% จาก ${r.required_volume_m3} m³; แกนกลาง ${r.core_coverage_pct}%, ขอบ ${r.edge_coverage_pct}%), ${errTh}. ลิงก์: ${r.share_url}`;
+  const en = `EN: ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.camera_count}× ${u.model} (${u.lens}): capture volume ${r.capture_volume_m3} m³ (${r.capture_pct}% of ${r.required_volume_m3} m³; core ${r.core_coverage_pct}%, edge ${r.edge_coverage_pct}%), ${errEn}. Share (opens this exact layout): ${r.share_url}`;
+  const th = `TH: ห้อง ${u.room_w}×${u.room_l}×${u.room_h} m, ${u.model} (${u.lens}) ${u.camera_count} ตัว: ปริมาตรจับภาพ ${r.capture_volume_m3} m³ (${r.capture_pct}% จาก ${r.required_volume_m3} m³; แกนกลาง ${r.core_coverage_pct}%, ขอบ ${r.edge_coverage_pct}%), ${errTh}. ลิงก์ (เปิดแล้วได้ layout นี้ตรงกัน): ${r.share_url}`;
   const early = r.optimizer && !r.optimizer.complete
     ? `\nEN Note: Optimizer stopped early (${Math.round(r.optimizer.fraction * 100)}%) to stay within the ${r.optimizer.budget_s}s server time limit; results may be slightly below what the web app reaches (the share_url runs full optimization in your browser).\nTH หมายเหตุ: ตัวคำนวณหยุดก่อนกำหนด (${Math.round(r.optimizer.fraction * 100)}%) เพื่อให้อยู่ในขีดจำกัดเวลา ${r.optimizer.budget_s} วินาทีของเซิร์ฟเวอร์ ผลลัพธ์อาจต่ำกว่าบนเว็บเล็กน้อย (ลิงก์ share_url จะคำนวณจนครบในเบราว์เซอร์)`
     : '';

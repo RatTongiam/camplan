@@ -403,7 +403,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 
 </div>
 <div class="sb-footer">
-<div class="runrow"><button class="run" id="run">คำนวณตำแหน่งกล้อง</button><button class="btn icon-only" id="copyLink" data-icon="link" data-tip-th="คัดลอกลิงก์แชร์การตั้งค่านี้" data-tip-en="Copy a shareable link to these settings"></button></div>
+<div class="runrow"><button class="run" id="run">คำนวณตำแหน่งกล้อง</button><button class="btn icon-only" id="copyLink" data-icon="link" data-tip-th="คัดลอกลิงก์แชร์การตั้งค่านี้" data-tip-en="Copy a shareable link to these settings"></button><button class="btn icon-only" id="copyLayout" data-icon="layout" data-tip-th="คัดลอกลิงก์พร้อม layout นี้" data-tip-en="Copy link with this exact layout"></button></div>
 <div class="bar"><div id="prog"></div></div>
 <div id="linkMsg" hidden><div class="note" id="linkTxt"></div><input type="text" class="linkbox" id="linkBox" readonly></div>
 </div>
@@ -441,6 +441,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 </div>
 
 <div class="workspace-stage">
+<div class="note" id="linkLayoutNote" hidden style="margin:0 0 8px"></div>
 <div class="cards" id="cards"></div>
 
 
@@ -1260,6 +1261,23 @@ function run() {
   if (timer) clearTimeout(timer);
   const baseCams = baselineCams(P);
   const base = summarize(makeState(P, G, baseCams), P, G);
+  const linkNote = $('linkLayoutNote');
+  if (S.linkCamsRaw) {
+    const raw = S.linkCamsRaw; S.linkCamsRaw = '';
+    const decoded = decodeCams(raw, P);
+    if (decoded) {
+      live = { cams: decoded.map((c) => Object.assign({}, c)) };
+      const man = summarize(makeState(P, G, decoded), P, G);
+      sim = { id: ++simSeq, P, G, sig, base, opt: base, pending: false, man, user: false, fromLink: true };
+      S.running = false; S.progress = 1; S.view = 'man'; S.selected = Math.min(S.selected, P.N - 1);
+      if (linkNote) { linkNote.hidden = false; linkNote.textContent = TX('แสดง layout จากลิงก์ (ไม่ได้คำนวณใหม่) · กด คำนวณ เพื่อหา layout ใหม่', 'Showing the layout from the link (not re-optimized) · press Run to optimize again'); }
+      updateRunUI(); render();
+      return;
+    }
+    if (linkNote) { linkNote.hidden = false; linkNote.textContent = TX('ลิงก์มี layout ไม่ถูกต้องหรือไม่ตรงกับห้อง/จำนวนกล้อง — คำนวณใหม่แทน', 'Invalid or mismatched layout in link — optimizing instead'); }
+  } else if (linkNote) {
+    linkNote.hidden = true; linkNote.textContent = '';
+  }
   live = null;
   sim = { id: ++simSeq, P, G, sig, base, opt: base, pending: true, man: null, user: userRun }; userRun = false;
   S.running = true; S.progress = 0; S.view = 'base'; S.selected = Math.min(S.selected, P.N - 1);
@@ -2437,8 +2455,47 @@ function syncPresets() {
     b.classList.toggle('on', !!p && Object.keys(p).every((k) => String(S[k]).trim() === p[k]));
   });
 }
+function encodeCams(cams) {
+  const buf = new Uint8Array(cams.length * 10);
+  const dv = new DataView(buf.buffer);
+  cams.forEach((c, i) => {
+    const o = i * 10;
+    const xm = Math.min(65535, Math.max(0, Math.round(c.x * 1000)));
+    const ym = Math.min(65535, Math.max(0, Math.round(c.y * 1000)));
+    const zm = Math.min(65535, Math.max(0, Math.round(c.z * 1000)));
+    const yawT = Math.round((((c.yaw * 180 / Math.PI) % 360 + 360) % 360) * 10) % 3600;
+    const pitchT = Math.max(-1800, Math.min(1800, Math.round((c.pitch * 180 / Math.PI) * 10)));
+    const pr = (pitchT << 1) | (c.roll ? 1 : 0);
+    dv.setUint16(o, xm); dv.setUint16(o + 2, ym); dv.setUint16(o + 4, zm);
+    dv.setUint16(o + 6, yawT); dv.setInt16(o + 8, pr);
+  });
+  let bin = '';
+  for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+  return 'v1.' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeCams(str, P) {
+  if (typeof str !== 'string' || !str.startsWith('v1.')) return null;
+  try {
+    let b64 = str.slice(3).replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    if (bin.length === 0 || bin.length % 10 !== 0 || bin.length / 10 !== P.N) return null;
+    const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const dv = new DataView(buf.buffer), cams = [];
+    for (let i = 0; i < P.N; i++) {
+      const o = i * 10;
+      const x = dv.getUint16(o) / 1000, y = dv.getUint16(o + 2) / 1000, z = dv.getUint16(o + 4) / 1000;
+      const yaw = (dv.getUint16(o + 6) / 10) * Math.PI / 180;
+      const pr = dv.getInt16(o + 8), roll = (pr & 1) ? 1 : 0, pitch = ((pr >> 1) / 10) * Math.PI / 180;
+      if (x > P.W + 0.002 || y > P.L + 0.002 || z > P.H + 0.002 || pitch < -1.1 || pitch > 1.5) return null;
+      cams.push({ x: Math.min(P.W, x), y: Math.min(P.L, y), z: Math.min(P.H, z), yaw, pitch, roll });
+    }
+    return cams;
+  } catch (e) { return null; }
+}
 const URLK = { w: 'inW', l: 'inL', h: 'inH', ch: 'inCapH', mg: 'inMargin', n: 'inN', k: 'inK', rg: 'inRange', chf: 'cHF', cvf: 'cVF', chr: 'cHR', cvr: 'cVR', tr: 'inTiers', zh: 'inZHigh', zl: 'inZLow', mk: 'inMk', mp: 'inMinPx', sg: 'inSig', ed: 'inEdge', an: 'inAncN', am: 'inAncMin', ac: 'inAncClr' };
-function stateToQuery() {
+function stateToQuery(cams) {
   const q = new URLSearchParams();
   Object.keys(URLK).forEach((k) => { const v = String(S[URLK[k]]).trim(); if (v !== '') q.set(k, v); });
   q.set('br', S.brand); q.set('md', S.model); q.set('ln', String(S.lens)); q.set('mt', S.marker); q.set('pm', S.pixMode);
@@ -2446,6 +2503,7 @@ function stateToQuery() {
   if (S.snap > 0) q.set('sn', String(S.snap)); q.set('adv', S.adv ? '1' : '0'); q.set('lang', S.lang);
   q.set('mq', S.mq.on ? '1' : '0'); q.set('mqp', S.mq.pose); q.set('mqm', S.mq.mode); q.set('mqj', S.mq.jh); q.set('mqh', S.mq.h); q.set('mqa', S.mq.yaw); if (S.mq.x !== '') q.set('mqx', S.mq.x); if (S.mq.y !== '') q.set('mqy', S.mq.y);
   q.set('mqe', S.mq.equip !== false ? '1' : '0'); q.set('mqv', S.mq.treadSpd); q.set('mqr', S.mq.cycRpm); q.set('mqt', S.mq.cycTr); q.set('mqg', S.mq.golfHand); q.set('mqgp', S.mq.golfPel); q.set('mqgx', S.mq.golfXf);
+  if (Array.isArray(cams) && cams.length) q.set('cams', encodeCams(cams));
   return q.toString();
 }
 function applyQuery(str) {
@@ -2468,6 +2526,7 @@ function applyQuery(str) {
   if (q.get('mqe') === '0' || q.get('mqe') === '1') S.mq.equip = q.get('mqe') === '1';
   if (q.get('mqg') === 'L' || q.get('mqg') === 'R') S.mq.golfHand = q.get('mqg');
   [['mqh', 'h'], ['mqa', 'yaw'], ['mqx', 'x'], ['mqy', 'y'], ['mqj', 'jh'], ['mqv', 'treadSpd'], ['mqr', 'cycRpm'], ['mqt', 'cycTr'], ['mqgp', 'golfPel'], ['mqgx', 'golfXf']].forEach((a) => { const v = q.get(a[0]); if (v !== null && /^[0-9.]{1,6}$/.test(v)) S.mq[a[1]] = v; });
+  S.linkCamsRaw = q.get('cams') || '';
 }
 
 /* ======================= wiring ======================= */
@@ -2567,6 +2626,13 @@ function wire() {
     $('linkMsg').hidden = false; box.value = url; box.focus(); box.select();
     $('linkTxt').textContent = TX('คัดลอกลิงก์ไม่สำเร็จอัตโนมัติ กดคัดลอกจากช่องด้านล่าง', 'Could not copy automatically; copy the link below');
     try { navigator.clipboard.writeText(url).then(() => { $('linkTxt').textContent = TX('คัดลอกลิงก์แล้ว (ผลที่ปรับด้วยมืออาจไม่ถูกบันทึกในลิงก์)', 'Link copied (manual camera edits are not stored in the link)'); }, () => {}); } catch (err) { /* keep fallback text */ }
+  });
+  $('copyLayout').addEventListener('click', () => {
+    if (!sim) return;
+    const url = location.href.split(/[?#]/)[0] + '?' + stateToQuery(currentRes().cams), box = $('linkBox');
+    $('linkMsg').hidden = false; box.value = url; box.focus(); box.select();
+    $('linkTxt').textContent = TX('คัดลอกลิงก์ไม่สำเร็จอัตโนมัติ กดคัดลอกจากช่องด้านล่าง', 'Could not copy automatically; copy the link below');
+    try { navigator.clipboard.writeText(url).then(() => { $('linkTxt').textContent = TX('คัดลอกลิงก์พร้อม layout นี้แล้ว', 'Link with this exact layout copied'); }, () => {}); } catch (err) { /* keep fallback text */ }
   });
   $('pinA').addEventListener('click', () => { if (curM) { pinA = Object.assign({}, curM); renderAB(); } });
   $('pinB').addEventListener('click', () => { if (curM) { pinB = Object.assign({}, curM); renderAB(); } });

@@ -100,10 +100,12 @@ async function evalChrome(wsUrl, expr) {
             await new Promise(r => setTimeout(r, 100));
           }
           return {
-            volK: +f1(sim.opt.volK),
+            volK: +f1(currentRes().volK),
             fracK: +f1(curM.fracK),
             core: +f1(curM.core),
             edge: +f1(curM.edge),
+            fromLink: !!sim.fromLink,
+            view: S.view,
             W: sim.P.W, L: sim.P.L, H: sim.P.H, N: sim.P.N
           };
         })()`);

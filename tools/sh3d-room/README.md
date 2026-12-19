@@ -35,8 +35,61 @@ Scene equipment catalog IDs (used when `mq=1&mqe=1` in the camplan link):
 ## Tests
 
 ```bash
-node --test tools/sh3d-room/test/layout.test.mjs tools/sh3d-room/test/schema.test.mjs
+node --test tools/sh3d-room/test/layout.test.mjs tools/sh3d-room/test/schema.test.mjs tools/sh3d-room/test/studio.test.mjs
 node tools/sh3d-room/test/integration.mjs          # manual test against a running Sweet Home 3D
+```
+
+## Prima Room Studio (Local Web UI)
+
+```bash
+# Localhost only (default http://127.0.0.1:8790)
+node tools/sh3d-room/studio/server.mjs
+
+# LAN access (requires STUDIO_PASSWORD for HTTP Basic Auth)
+STUDIO_PASSWORD="change-me" node tools/sh3d-room/studio/server.mjs --lan
+```
+
+- Uses `tools/sh3d-room/blank.sh3d` at the start of every job (`load_home`) so Sweet Home 3D can stay open in the background/minimised.
+- Output folders: `~/Documents/Prima Rooms/<YYYY-MM-DD HHmm> <W>x<L>x<H> <model> x<N>/` containing `room.sh3d`, `room.link.txt`, `plan.png`, `<camera>.jpg`, `warnings.txt`.
+- **Never expose the studio server to the public internet.**
+
+### Linux Mini PC (Xvfb + systemd) — *to verify on the mini PC*
+
+The MCP plugin has not been tested under Xvfb yet; verify on the target mini PC before unattended use:
+
+```ini
+# /etc/systemd/system/sh3d-headless.service
+[Unit]
+Description=Sweet Home 3D Headless (Xvfb)
+After=network.target
+
+[Service]
+Type=simple
+User=prima
+ExecStart=/usr/bin/xvfb-run -a /usr/bin/SweetHome3D
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```ini
+# /etc/systemd/system/prima-room-studio.service
+[Unit]
+Description=Prima Room Studio
+After=sh3d-headless.service
+Requires=sh3d-headless.service
+
+[Service]
+Type=simple
+User=prima
+WorkingDirectory=/opt/camplan
+Environment=STUDIO_PASSWORD=change-me
+ExecStart=/usr/bin/node tools/sh3d-room/studio/server.mjs --lan
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
 ```
 
 ## Final Photo Steps

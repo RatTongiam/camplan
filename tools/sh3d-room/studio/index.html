@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Prima Room Studio</title>
+  <style>
+    :root { --acc:#4d2994; --acc2:#6b46c1; --bg:#f6f5f9; --card:#fff; --ink:#1f1d2b; --muted:#6b6778; --border:#e3e0ec; --ok:#16a34a; --bad:#dc2626; --warn:#b45309; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    header { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; background:#fff; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; }
+    .dot { width:10px; height:10px; border-radius:50%; background:var(--muted); display:inline-block; }
+    .dot.ok { background:var(--ok); } .dot.bad { background:var(--bad); }
+    .status { display:flex; align-items:center; gap:16px; font-size:13px; color:var(--muted); }
+    .lang button { border:1px solid var(--border); background:#fff; color:var(--ink); padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; }
+    .lang button.active { background:var(--acc); color:#fff; border-color:var(--acc); }
+    main { max-width:1180px; margin:20px auto; padding:0 18px 40px; display:grid; grid-template-columns:360px 1fr; gap:18px; }
+    @media (max-width:900px) { main { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; box-shadow:0 1px 3px rgba(20,10,40,.04); }
+    h2 { margin:0 0 12px; font-size:15px; }
+    textarea { width:100%; min-height:92px; padding:10px; border:1px solid var(--border); border-radius:10px; font-family:ui-monospace,monospace; font-size:12px; resize:vertical; }
+    .facts { margin:10px 0; padding:10px 12px; border-radius:10px; background:#f8f7fc; border:1px solid var(--border); font-size:13px; line-height:1.55; }
+    .warn { color:var(--warn); font-size:12px; margin-top:6px; }
+    .err { color:var(--bad); font-size:12px; margin-top:6px; }
+    .opts { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+    label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
+    select { padding:7px 8px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:#fff; }
+    .checks { display:flex; gap:14px; flex-wrap:wrap; margin:8px 0 14px; font-size:13px; }
+    .checks label { flex-direction:row; align-items:center; gap:6px; color:var(--ink); }
+    .btn { width:100%; padding:11px; border:none; border-radius:10px; background:var(--acc); color:#fff; font-weight:600; font-size:14px; cursor:pointer; }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+    .log { background:#181622; color:#e5e2f0; border-radius:10px; padding:10px 12px; font-family:ui-monospace,monospace; font-size:12px; max-height:220px; overflow:auto; white-space:pre-wrap; margin-top:10px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:12px; margin-top:12px; }
+    .tile { border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#faf9fc; cursor:pointer; }
+    .tile img { width:100%; height:150px; object-fit:cover; display:block; }
+    .tile span { display:block; padding:6px 8px; font-size:12px; color:var(--muted); }
+    .downloads { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .dl { text-decoration:none; padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:#fff; color:var(--acc); font-size:13px; font-weight:600; }
+    .hist { list-style:none; padding:0; margin:8px 0 0; display:flex; flex-direction:column; gap:6px; max-height:240px; overflow:auto; }
+    .hist li { padding:8px 10px; border:1px solid var(--border); border-radius:8px; cursor:pointer; font-size:12px; display:flex; justify-content:space-between; }
+    .hist li:hover { background:#f3effb; }
+    .modal { position:fixed; inset:0; background:rgba(0,0,0,.8); display:none; align-items:center; justify-content:center; z-index:50; padding:20px; }
+    .modal.open { display:flex; }
+    .modal img { max-width:96vw; max-height:92vh; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--acc)"></span>
+      <span>Prima Room Studio</span>
+    </div>
+    <div class="status">
+      <span><span class="dot" id="dot-sh3d"></span> Sweet Home 3D MCP</span>
+      <span><span class="dot" id="dot-camplan"></span> camplan MCP</span>
+      <span class="lang">
+        <button id="btn-th" class="active">ไทย</button>
+        <button id="btn-en">EN</button>
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2 data-th="วางลิงก์ camplan" data-en="Paste camplan link">วางลิงก์ camplan</h2>
+      <textarea id="link" placeholder="https://camplan.primamotion.tech/?..."></textarea>
+      <div id="link-msg"></div>
+      <div id="facts" class="facts" style="display:none"></div>
+
+      <div class="opts">
+        <label><span data-th="ผ้าม่าน" data-en="Curtains">ผ้าม่าน</span>
+          <select id="curtains"><option value="closed">Closed</option><option value="open">Open</option></select>
+        </label>
+        <label><span data-th="แผ่นวัดแรง" data-en="Force plates">แผ่นวัดแรง</span>
+          <select id="forcePlates"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
+        </label>
+        <label><span data-th="คุณภาพเรนเดอร์" data-en="Quality">คุณภาพเรนเดอร์</span>
+          <select id="quality"><option value="preview">Preview (fast)</option><option value="final">Final (Hero 1080p high)</option></select>
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="lobby" checked /> <span data-th="ห้องรับรอง (Lobby)" data-en="Reception lobby">ห้องรับรอง (Lobby)</span></label>
+        <label><input type="checkbox" id="overlays" /> <span data-th="แสดง Overlay (FOV)" data-en="Show FOV overlays">แสดง Overlay (FOV)</span></label>
+      </div>
+      <button id="build-btn" class="btn" disabled data-th="สร้างห้องและเรนเดอร์" data-en="Build room & render">สร้างห้องและเรนเดอร์</button>
+      <div id="log" class="log" style="display:none"></div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:18px">
+      <div class="card">
+        <h2 data-th="ผลลัพธ์" data-en="Result">ผลลัพธ์</h2>
+        <div id="res-title" style="font-size:13px;color:var(--muted)" data-th="ยังไม่มีผลลัพธ์ เลือกจากประวัติหรือกดสร้างใหม่" data-en="No result yet — pick from history or build a room.">ยังไม่มีผลลัพธ์ เลือกจากประวัติหรือกดสร้างใหม่</div>
+        <div id="downloads" class="downloads"></div>
+        <div id="grid" class="grid"></div>
+      </div>
+
+      <div class="card">
+        <h2 data-th="ประวัติการสร้าง" data-en="History">ประวัติการสร้าง</h2>
+        <ul id="hist" class="hist"></ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal" onclick="this.classList.remove('open')"><img id="modal-img" src="" /></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let lang = 'th';
+    const setLang = (l) => {
+      lang = l;
+      $('btn-th').classList.toggle('active', l === 'th');
+      $('btn-en').classList.toggle('active', l === 'en');
+      document.querySelectorAll('[data-th]').forEach((el) => { el.textContent = l === 'en' ? el.dataset.en : el.dataset.th; });
+    };
+    $('btn-th').onclick = () => setLang('th');
+    $('btn-en').onclick = () => setLang('en');
+
+    const checkHealth = async () => {
+      try {
+        const h = await (await fetch('/api/health')).json();
+        $('dot-sh3d').className = 'dot ' + (h.sh3d?.ok ? 'ok' : 'bad');
+        $('dot-camplan').className = 'dot ' + (h.camplan?.ok ? 'ok' : 'bad');
+      } catch {
+        $('dot-sh3d').className = 'dot bad';
+        $('dot-camplan').className = 'dot bad';
+      }
+    };
+    checkHealth();
+    setInterval(checkHealth, 15000);
+
+    function parseLinkFacts(raw) {
+      const msg = $('link-msg'), facts = $('facts'), btn = $('build-btn');
+      msg.innerHTML = '';
+      if (!raw.trim()) { facts.style.display = 'none'; btn.disabled = true; return; }
+      try {
+        const u = new URL(raw.trim());
+        const q = u.searchParams;
+        const ok = q.has('w') && q.has('l') && q.has('n');
+        if (!ok) throw new Error('missing w/l/n');
+        const w = q.get('w'), l = q.get('l'), h = q.get('h') || '?', n = q.get('n');
+        const md = q.get('md') || q.get('model') || 'camera';
+        const ln = q.get('ln') || '0';
+        const ch = q.get('ch') || '-';
+        const mq = q.get('mq') === '1' ? `${q.get('mqm') || 'static'} (${q.get('mqh') || '1.70'} m)` : (lang === 'en' ? 'Off' : 'ปิด');
+        facts.innerHTML = `<b>${w} × ${l} × ${h} m</b> · <b>${md} × ${n}</b><br/>Lens index: ${ln} · Capture H: ${ch} m · Mannequin: ${mq}`;
+        facts.style.display = 'block';
+        if (!q.has('cams')) {
+          msg.innerHTML = `<div class="warn">${lang === 'en' ? 'Warning: link has no cams= saved camera layout — camplan will compute one.' : 'คำเตือน: ลิงก์นี้ไม่มี cams= ระบบจะคำนวณตำแหน่งกล้องใหม่ให้'}</div>`;
+        }
+        btn.disabled = false;
+      } catch {
+        facts.style.display = 'none';
+        msg.innerHTML = `<div class="err">${lang === 'en' ? 'Invalid camplan link' : 'ลิงก์ camplan ไม่ถูกต้อง'}</div>`;
+        btn.disabled = true;
+      }
+    }
+    $('link').addEventListener('input', (e) => parseLinkFacts(e.target.value));
+
+    function showFolder(folder, images, sh3d, linkTxt) {
+      $('res-title').textContent = folder;
+      const enc = encodeURIComponent(folder);
+      const dls = [];
+      if (sh3d) dls.push(`<a class="dl" href="/files/${enc}/${encodeURIComponent(sh3d)}" download>⬇ ${sh3d}</a>`);
+      if (linkTxt) dls.push(`<a class="dl" href="/files/${enc}/${encodeURIComponent(linkTxt)}" download>⬇ ${linkTxt}</a>`);
+      if (images?.length) dls.push(`<a class="dl" href="/api/zip/${enc}" download>⬇ images.zip</a>`);
+      $('downloads').innerHTML = dls.join('');
+      $('grid').innerHTML = (images || []).map((img) => {
+        const src = `/files/${enc}/${encodeURIComponent(img)}`;
+        return `<div class="tile" onclick="$('modal-img').src='${src}';$('modal').classList.add('open')"><img src="${src}" loading="lazy" /><span>${img}</span></div>`;
+      }).join('');
+    }
+
+    async function loadHistory() {
+      const h = await (await fetch('/api/history')).json();
+      $('hist').innerHTML = (h.items || []).map((it) =>
+        `<li data-f="${it.folder}"><span><b>${it.folder}</b></span><span>${it.images.length} img</span></li>`
+      ).join('');
+      document.querySelectorAll('#hist li').forEach((li) => {
+        li.onclick = () => {
+          const item = h.items.find((x) => x.folder === li.dataset.f);
+          if (item) showFolder(item.folder, item.images, item.sh3d, item.linkTxt);
+        };
+      });
+    }
+    loadHistory();
+
+    $('build-btn').onclick = async () => {
+      const logEl = $('log');
+      logEl.style.display = 'block';
+      logEl.textContent = '';
+      $('build-btn').disabled = true;
+      try {
+        const resp = await fetch('/api/build', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            link: $('link').value.trim(),
+            curtains: $('curtains').value,
+            forcePlates: Number($('forcePlates').value),
+            lobby: $('lobby').checked,
+            overlays: $('overlays').checked,
+            quality: $('quality').value
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || 'Build failed');
+        const es = new EventSource(`/api/jobs/${data.jobId}/events`);
+        es.addEventListener('log', (e) => {
+          const { line } = JSON.parse(e.data);
+          logEl.textContent += line + '\n';
+          logEl.scrollTop = logEl.scrollHeight;
+        });
+        es.addEventListener('done', (e) => {
+          const res = JSON.parse(e.data);
+          showFolder(res.folder, res.images, res.sh3d, res.linkTxt);
+          loadHistory();
+          es.close();
+          $('build-btn').disabled = false;
+        });
+        es.addEventListener('error', (e) => {
+          if (e.data) logEl.textContent += '[error] ' + JSON.parse(e.data).message + '\n';
+          es.close();
+          $('build-btn').disabled = false;
+        });
+      } catch (err) {
+        logEl.textContent += '[error] ' + err.message + '\n';
+        $('build-btn').disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>

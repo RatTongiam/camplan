@@ -1,4 +1,4 @@
-// Pure layout generator for Sweet Home 3D motion analysis lab (F14).
+// Pure layout generator for Sweet Home 3D motion analysis lab (F14/F14b).
 // Zero network / FS side effects; identical input always produces identical batches JSON.
 
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -14,8 +14,10 @@ export function determineMountMode(room, theme) {
 
 export function camplanExportArgs(room, model, count, layout, theme) {
   const mode = determineMountMode(room, theme);
+  const walkwayM = theme.floor.walkway_m ?? 1.2;
   if (mode === 'truss') {
     const inset = theme.mount.truss.inset_cm / 100;
+    const edgeMargin = Math.max(0.3, r2(walkwayM - inset));
     return {
       mode,
       insetCm: theme.mount.truss.inset_cm,
@@ -26,7 +28,8 @@ export function camplanExportArgs(room, model, count, layout, theme) {
         model,
         camera_count: count,
         layout,
-        wall_only: true
+        wall_only: true,
+        edge_margin_m: edgeMargin
       }
     };
   }
@@ -40,7 +43,8 @@ export function camplanExportArgs(room, model, count, layout, theme) {
       model,
       camera_count: count,
       layout,
-      wall_only: true
+      wall_only: true,
+      edge_margin_m: walkwayM
     }
   };
 }
@@ -114,15 +118,14 @@ function extrudeRect(name, x0, y0, x1, y1, z0, height, colorHex, transparency = 
       elevation: r2(z0),
       height: r2(height),
       color: hexToInt(colorHex),
-      shininess: 0,
       ...(transparency > 0 ? { transparency } : {})
     }
   };
 }
 
 function fovPyramidMesh(camCm, basis, fovDeg, lenCm) {
-  const th = Math.tan((fovDeg[0] * Math.PI) / 360) * lenCm * 10; // mm
-  const tv = Math.tan((fovDeg[1] * Math.PI) / 360) * lenCm * 10; // mm
+  const th = Math.tan((fovDeg[0] * Math.PI) / 360) * lenCm * 10;
+  const tv = Math.tan((fovDeg[1] * Math.PI) / 360) * lenCm * 10;
   const f1 = lenCm * 10;
   const vertices = [
     localToRoomCm(camCm, basis, 0, 0, 0),
@@ -164,6 +167,12 @@ function pickShiftAlongWall(prefStart, width, wallLen, blockedIntervals, minEdge
   return null;
 }
 
+function chunk50(cmds) {
+  const out = [];
+  for (let i = 0; i < cmds.length; i += 50) out.push({ commands: cmds.slice(i, i + 50) });
+  return out;
+}
+
 export function buildPlan({ room, exportData, theme, options = {} }) {
   const W = room.w * 100;
   const L = room.l * 100;
@@ -179,9 +188,7 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
   const forcePlatesN = Number(options.forcePlates || 0);
   const off = theme.angle_offsets_deg || {};
   const warnings = [];
-  const commands = [];
 
-  // Transform cameras & capture area from export_layout into full room cm coordinates
   const cameras = exportData.cameras.map((c) => {
     const x = r2(c.x * 100 + insetCm);
     const y = r2(c.y * 100 + insetCm);
@@ -197,18 +204,20 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
   const capCx = r2((capRect[0][0] + capRect[1][0]) / 2);
   const capCy = r2((capRect[0][1] + capRect[1][1]) / 2);
 
-  // Blocked wall intervals from rail cameras (50 cm margin each side)
+  // Rail cameras only block an opening if lower than opening head + 20 cm
+  const bw = theme.bay_window;
+  const doorHead = (theme.door.height_cm || 208) + 20;
+  const winHead = bw.sill_cm + 174 + 20;
   const blockedNorth = [];
   const blockedSouth = [];
   if (mountMode === 'rail') {
     for (const c of cameras) {
-      if (c.wall === 'y0') blockedNorth.push([c.xCm - 50, c.xCm + 50]);
-      if (c.wall === 'yL') blockedSouth.push([c.xCm - 50, c.xCm + 50]);
+      if (c.wall === 'y0' && c.zCm < winHead) blockedNorth.push([c.xCm - 50, c.xCm + 50]);
+      if (c.wall === 'yL' && c.zCm < doorHead) blockedSouth.push([c.xCm - 50, c.xCm + 50]);
     }
   }
 
   // 8. Bay window geometry on north wall (y = 0)
-  const bw = theme.bay_window;
   const bayDepth = bw.depth_cm;
   const baySideDx = Math.round(Math.sqrt(Math.max(0, bw.side_width_cm ** 2 - bayDepth ** 2)));
   const bayTotalW = bw.center_width_cm + 2 * baySideDx;
@@ -216,7 +225,7 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
   let bayX0 = pickShiftAlongWall(bayPrefX0, bayTotalW, W, blockedNorth, 20);
   if (bayX0 === null) {
     bayX0 = r2(clamp(bayPrefX0, 20, Math.max(20, W - bayTotalW - 20)));
-    warnings.push('Bay window overlaps a rail-mode camera on the north wall; kept centred.');
+    warnings.push('Bay window overlaps a low rail-mode camera on the north wall; kept centred.');
   }
   const bayX1 = r2(bayX0 + bayTotalW);
   const bayInX0 = r2(bayX0 + baySideDx);
@@ -228,13 +237,12 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
   let doorX0 = pickShiftAlongWall(doorPrefX0, doorW, W, blockedSouth, 20);
   if (doorX0 === null) {
     doorX0 = r2(clamp(doorPrefX0, 20, Math.max(20, W - doorW - 20)));
-    warnings.push('Door overlaps a rail-mode camera on the south wall; kept centred.');
+    warnings.push('Door overlaps a low rail-mode camera on the south wall; kept centred.');
   }
   const doorX1 = r2(doorX0 + doorW);
   const doorCx = r2((doorX0 + doorX1) / 2);
 
-  // 1. Shell walls (inner faces 0..W, 0..L; centre lines 5 cm outside)
-  const wallColor = hexToInt(theme.walls.color);
+  // ---------- Batch stage 1: create walls + create room polygon + set_environment
   const wallDefs = [
     ['north-left', -halfT, -halfT, bayX0, -halfT],
     ['bay-left', bayX0, -halfT, bayInX0, -bayDepth - halfT],
@@ -245,84 +253,95 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
     ['south', W + halfT, L + halfT, -halfT, L + halfT],
     ['west', -halfT, L + halfT, -halfT, -halfT]
   ];
+  const stage1 = [];
   for (const [label, xStart, yStart, xEnd, yEnd] of wallDefs) {
-    commands.push({
+    stage1.push({
       action: 'create_wall',
-      params: { label, xStart: r2(xStart), yStart: r2(yStart), xEnd: r2(xEnd), yEnd: r2(yEnd), thickness: wallThick, wallHeight: H, color: wallColor, shininess: 0 }
+      _storeId: `wall:${label}`,
+      params: { xStart: r2(xStart), yStart: r2(yStart), xEnd: r2(xEnd), yEnd: r2(yEnd), thickness: wallThick, height: H }
     });
   }
-
-  // Room polygon (extends into bay window) with floor + ceiling
-  commands.push({
+  stage1.push({
     action: 'create_room_polygon',
+    _storeId: 'room:main',
     params: {
       name: theme.name,
       points: [
-        [0, 0], [bayX0, 0], [bayInX0, -bayDepth], [bayInX1, -bayDepth], [bayX1, 0],
-        [W, 0], [W, L], [0, L]
+        { x: 0, y: 0 }, { x: bayX0, y: 0 }, { x: bayInX0, y: -bayDepth }, { x: bayInX1, y: -bayDepth },
+        { x: bayX1, y: 0 }, { x: W, y: 0 }, { x: W, y: L }, { x: 0, y: L }
       ],
       ceilingVisible: true,
       areaVisible: false,
-      floorColor: hexToInt(theme.floor.color),
-      ceilingColor: hexToInt(theme.ceiling.color),
-      floorShininess: 0,
-      ceilingShininess: 0
+      floorColor: theme.floor.color,
+      ceilingColor: theme.ceiling.color
     }
   });
-
-  // Environment
-  commands.push({
+  stage1.push({
     action: 'set_environment',
     params: {
-      lightColor: hexToInt(theme.environment.lightColor),
-      ceilingLightColor: hexToInt(theme.environment.ceilingLightColor),
-      skyColor: hexToInt(theme.environment.skyColor),
-      groundColor: hexToInt(theme.environment.groundColor)
+      lightColor: theme.environment.lightColor,
+      ceilingLightColor: theme.environment.ceilingLightColor,
+      skyColor: theme.environment.skyColor,
+      groundColor: theme.environment.groundColor
     }
   });
 
-  // 7. Double door (south wall, swings into room)
-  commands.push({
+  // ---------- Batch stage 2: modify walls/room, connect walls, place doors/windows (depend on stage 1 IDs)
+  const stage2 = [];
+  for (const [label] of wallDefs) {
+    stage2.push({
+      action: 'modify_wall',
+      params: { id: `$wall:${label}`, color: theme.walls.color, shininess: 0 }
+    });
+  }
+  for (let i = 0; i < wallDefs.length; i++) {
+    const a = wallDefs[i][0];
+    const b = wallDefs[(i + 1) % wallDefs.length][0];
+    stage2.push({
+      action: 'connect_walls',
+      params: { wall1Id: `$wall:${a}`, wall2Id: `$wall:${b}`, wall1End: 'end', wall2End: 'start' }
+    });
+  }
+  stage2.push({
+    action: 'modify_room',
+    params: { id: '$room:main', floorShininess: 0, ceilingShininess: 0 }
+  });
+  // Door on south wall (south wall runs from x = W+halfT to x = -halfT)
+  const doorPos = r2((W + halfT - doorCx) / (W + wallThick));
+  stage2.push({
     action: 'place_door_or_window',
-    params: { catalogId: theme.door.catalogId, x: doorCx, y: r2(L + halfT), elevation: 0, angle: 180 }
+    params: { catalogId: theme.door.catalogId, wallId: '$wall:south', position: clamp(doorPos, 0.05, 0.95), elevation: 0, sashPreset: 'double' }
+  });
+  // Bay windows (centred on each bay face)
+  stage2.push({
+    action: 'place_door_or_window',
+    params: { catalogId: bw.center_window, wallId: '$wall:bay-center', position: 0.5, elevation: bw.sill_cm }
+  });
+  stage2.push({
+    action: 'place_door_or_window',
+    params: { catalogId: bw.side_window, wallId: '$wall:bay-left', position: 0.5, elevation: bw.sill_cm }
+  });
+  stage2.push({
+    action: 'place_door_or_window',
+    params: { catalogId: bw.side_window, wallId: '$wall:bay-right', position: 0.5, elevation: bw.sill_cm }
   });
 
-  // 8. Bay windows + curtains
-  const winElev = bw.sill_cm;
-  commands.push({
-    action: 'place_door_or_window',
-    params: { catalogId: bw.center_window, x: r2((bayInX0 + bayInX1) / 2), y: r2(-bayDepth - halfT), elevation: winElev, angle: 0 }
-  });
-  const leftAng = angleFacing(bayX0, 0, bayInX0, -bayDepth) - 90;
-  commands.push({
-    action: 'place_door_or_window',
-    params: { catalogId: bw.side_window, x: r2((bayX0 + bayInX0) / 2), y: r2(-bayDepth / 2 - halfT / 2), elevation: winElev, angle: r1(leftAng) }
-  });
-  commands.push({
-    action: 'place_door_or_window',
-    params: { catalogId: bw.side_window, x: r2((bayX1 + bayInX1) / 2), y: r2(-bayDepth / 2 - halfT / 2), elevation: winElev, angle: r1(-leftAng) }
-  });
+  // ---------- Stage 3+: furniture, rails/truss, cameras, lights, overlays, stored cameras
+  const rest = [];
+
+  // Curtains across bay opening
   if (curtains === 'open') {
-    commands.push({
-      action: 'place_furniture',
-      params: { catalogId: bw.curtain, x: r2(bayX0 + 25), y: 8, elevation: 0, angle: r1(off.curtain || 0) }
-    });
-    commands.push({
-      action: 'place_furniture',
-      params: { catalogId: bw.curtain, x: r2(bayX1 - 25), y: 8, elevation: 0, angle: r1(off.curtain || 0) }
-    });
+    rest.push({ action: 'place_furniture', params: { catalogId: bw.curtain, x: r2(bayX0 + 25), y: 8, elevation: 0, angle: r1(off.curtain || 0) } });
+    rest.push({ action: 'place_furniture', params: { catalogId: bw.curtain, x: r2(bayX1 - 25), y: 8, elevation: 0, angle: r1(off.curtain || 0) } });
   } else {
     const panels = Math.max(1, Math.ceil(bayTotalW / 210));
     for (let i = 0; i < panels; i++) {
       const px = bayX0 + ((i + 0.5) * bayTotalW) / panels;
-      commands.push({
-        action: 'place_furniture',
-        params: { catalogId: bw.curtain, x: r2(px), y: 8, elevation: 0, angle: r1(off.curtain || 0) }
-      });
+      rest.push({ action: 'place_furniture', params: { catalogId: bw.curtain, x: r2(px), y: 8, elevation: 0, angle: r1(off.curtain || 0) } });
     }
   }
 
-  // 3. RAIL mode vs 4. TRUSS mode
+  // RAIL or TRUSS
   const trussLegs = [];
   if (mountMode === 'rail') {
     const rl = theme.mount.rail;
@@ -332,24 +351,23 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
       if (!list.length) continue;
       const meanZ = r2(list.reduce((s, c) => s + c.zCm, 0) / list.length);
       const sec = rl.section_cm, st = rl.standoff_cm;
-      if (wall === 'y0') commands.push(extrudeRect(`RAIL north`, 0, st, W, st + sec, meanZ - sec / 2, sec, rl.color));
-      if (wall === 'yL') commands.push(extrudeRect(`RAIL south`, 0, L - st - sec, W, L - st, meanZ - sec / 2, sec, rl.color));
-      if (wall === 'x0') commands.push(extrudeRect(`RAIL west`, st, 0, st + sec, L, meanZ - sec / 2, sec, rl.color));
-      if (wall === 'xW') commands.push(extrudeRect(`RAIL east`, W - st - sec, 0, W - st, L, meanZ - sec / 2, sec, rl.color));
+      if (wall === 'y0') rest.push(extrudeRect('RAIL north', 0, st, W, st + sec, meanZ - sec / 2, sec, rl.color));
+      if (wall === 'yL') rest.push(extrudeRect('RAIL south', 0, L - st - sec, W, L - st, meanZ - sec / 2, sec, rl.color));
+      if (wall === 'x0') rest.push(extrudeRect('RAIL west', st, 0, st + sec, L, meanZ - sec / 2, sec, rl.color));
+      if (wall === 'xW') rest.push(extrudeRect('RAIL east', W - st - sec, 0, W - st, L, meanZ - sec / 2, sec, rl.color));
       for (const c of list) {
-        commands.push(extrudeRect(`CLAMP C${c.index}`, c.xCm - 4, c.yCm - 3, c.xCm + 4, c.yCm + 3, c.zCm - 3, 6, rl.clamp_color));
+        rest.push(extrudeRect(`CLAMP C${c.index}`, c.xCm - 4, c.yCm - 3, c.xCm + 4, c.yCm + 3, c.zCm - 3, 6, rl.clamp_color));
       }
     }
   } else {
     const tr = theme.mount.truss;
     const hs = trussSec / 2;
     const tx0 = insetCm, ty0 = insetCm, tx1 = W - insetCm, ty1 = L - insetCm;
-    commands.push(extrudeRect('TRUSS north', tx0 - hs, ty0 - hs, tx1 + hs, ty0 + hs, trussZ, trussSec, tr.color));
-    commands.push(extrudeRect('TRUSS south', tx0 - hs, ty1 - hs, tx1 + hs, ty1 + hs, trussZ, trussSec, tr.color));
-    commands.push(extrudeRect('TRUSS west', tx0 - hs, ty0 + hs, tx0 + hs, ty1 - hs, trussZ, trussSec, tr.color));
-    commands.push(extrudeRect('TRUSS east', tx1 - hs, ty0 + hs, tx1 + hs, ty1 - hs, trussZ, trussSec, tr.color));
+    rest.push(extrudeRect('TRUSS north', tx0 - hs, ty0 - hs, tx1 + hs, ty0 + hs, trussZ, trussSec, tr.color));
+    rest.push(extrudeRect('TRUSS south', tx0 - hs, ty1 - hs, tx1 + hs, ty1 + hs, trussZ, trussSec, tr.color));
+    rest.push(extrudeRect('TRUSS west', tx0 - hs, ty0 + hs, tx0 + hs, ty1 - hs, trussZ, trussSec, tr.color));
+    rest.push(extrudeRect('TRUSS east', tx1 - hs, ty0 + hs, tx1 + hs, ty1 - hs, trussZ, trussSec, tr.color));
 
-    // Legs at corners and every <= leg_spacing_max_m
     const maxStep = tr.leg_spacing_max_m * 100;
     const legPos = (a, b) => {
       const segs = Math.max(1, Math.ceil((b - a) / maxStep));
@@ -362,20 +380,19 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
       const key = `${r1(lx)}:${r1(ly)}`;
       if (seen.has(key)) return;
       seen.add(key);
-      // Keep legs outside capture rect
       const sx = rectContains(capRect, lx, ly) ? (lx < capCx ? Math.min(lx, capRect[0][0] - hs - 5) : Math.max(lx, capRect[1][0] + hs + 5)) : lx;
       const sy = rectContains(capRect, sx, ly) ? (ly < capCy ? Math.min(ly, capRect[0][1] - hs - 5) : Math.max(ly, capRect[1][1] + hs + 5)) : ly;
       trussLegs.push([r2(sx), r2(sy)]);
-      commands.push(extrudeRect(`TRUSS LEG ${trussLegs.length}`, sx - hs, sy - hs, sx + hs, sy + hs, 0, trussZ, tr.color));
+      rest.push(extrudeRect(`TRUSS LEG ${trussLegs.length}`, sx - hs, sy - hs, sx + hs, sy + hs, 0, trussZ, tr.color));
     };
     for (const x of legPos(tx0, tx1)) { addLeg(x, ty0); addLeg(x, ty1); }
     for (const y of legPos(ty0, ty1)) { addLeg(tx0, y); addLeg(tx1, y); }
     for (const c of cameras) {
-      commands.push(extrudeRect(`CLAMP C${c.index}`, c.xCm - 4, c.yCm - 4, c.xCm + 4, c.yCm + 4, trussZ - 12, 12, theme.mount.rail.clamp_color));
+      rest.push(extrudeRect(`CLAMP C${c.index}`, c.xCm - 4, c.yCm - 4, c.xCm + 4, c.yCm + 4, trussZ - 12, 12, theme.mount.rail.clamp_color));
     }
   }
 
-  // 5. Cameras (meshes from camera_body_mm.parts) + plan labels
+  // Cameras (meshes from camera_body_mm.parts) + labels
   const bodyMeta = exportData.camera_body_mm || { w: 70, h: 70, d: 60 };
   const parts = bodyMeta.parts || [{ type: 'box', w: bodyMeta.w, h: bodyMeta.h, d: bodyMeta.d, f0: 0, u_off: 0 }];
   for (const c of cameras) {
@@ -383,31 +400,30 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
     const basis = camFrameVectors(c.yaw_deg, c.pitch_deg);
     parts.forEach((p, idx) => {
       const m = p.type === 'cyl' ? cylMesh(camCm, basis, p) : boxMesh(camCm, basis, p);
-      commands.push({
+      rest.push({
         action: 'generate_shape',
         params: {
           name: `CAM C${c.index} ${p.type}${idx + 1}`,
           mode: 'mesh',
           vertices: m.vertices,
           triangles: m.triangles,
-          color: hexToInt(p.type === 'cyl' ? theme.cameras.lens_color : theme.cameras.body_color),
-          shininess: 0
+          color: hexToInt(p.type === 'cyl' ? theme.cameras.lens_color : theme.cameras.body_color)
         }
       });
     });
-    commands.push({ action: 'add_label', params: { text: `C${c.index}`, x: c.xCm, y: c.yCm } });
+    rest.push({ action: 'add_label', params: { text: `C${c.index}`, x: c.xCm, y: c.yCm } });
   }
 
-  // 6. Capture floor border tape (5 cm light border, 0.2 cm high)
+  // Capture floor border tape
   const bwTape = theme.floor.capture_border.width_cm;
   const colTape = theme.floor.capture_border.color;
   const [[cx0, cy0], [cx1, cy1]] = capRect;
-  commands.push(extrudeRect('CAPTURE BORDER north', cx0 - bwTape, cy0 - bwTape, cx1 + bwTape, cy0, 0, 0.2, colTape));
-  commands.push(extrudeRect('CAPTURE BORDER south', cx0 - bwTape, cy1, cx1 + bwTape, cy1 + bwTape, 0, 0.2, colTape));
-  commands.push(extrudeRect('CAPTURE BORDER west', cx0 - bwTape, cy0, cx0, cy1, 0, 0.2, colTape));
-  commands.push(extrudeRect('CAPTURE BORDER east', cx1, cy0, cx1 + bwTape, cy1, 0, 0.2, colTape));
+  rest.push(extrudeRect('CAPTURE BORDER north', cx0 - bwTape, cy0 - bwTape, cx1 + bwTape, cy0, 0, 0.2, colTape));
+  rest.push(extrudeRect('CAPTURE BORDER south', cx0 - bwTape, cy1, cx1 + bwTape, cy1 + bwTape, 0, 0.2, colTape));
+  rest.push(extrudeRect('CAPTURE BORDER west', cx0 - bwTape, cy0, cx0, cy1, 0, 0.2, colTape));
+  rest.push(extrudeRect('CAPTURE BORDER east', cx1, cy0, cx1 + bwTape, cy1, 0, 0.2, colTape));
 
-  // 9. Downlights on regular grid, evenly centred, skipping camera clearance & truss section
+  // Downlights on regular grid
   const lg = theme.lights;
   const lightZ = r2(H - 0.4);
   const gridCoords = (len) => {
@@ -433,14 +449,11 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
         if (onH || onV) continue;
       }
       lights.push([x, y]);
-      commands.push({
-        action: 'place_furniture',
-        params: { catalogId: lg.catalogId, x, y, elevation: lightZ, angle: 0 }
-      });
+      rest.push({ action: 'place_furniture', params: { catalogId: lg.catalogId, x, y, elevation: lightZ, angle: 0 } });
     }
   }
 
-  // 10. Control station in corner next to door (south-west corner), outside capture rect
+  // Control station in corner next to door (south-west), outside capture rect
   const freeLeft = capRect[0][0];
   const freeBottom = L - capRect[1][1];
   const cs = theme.control_station;
@@ -460,34 +473,31 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
     warnings.push('room too tight for an operator outside the volume');
   }
   const rad = (deskAngle * Math.PI) / 180;
-  const fDir = [-Math.sin(rad), Math.cos(rad)]; // facing capture centre
+  const fDir = [-Math.sin(rad), Math.cos(rad)];
   const rDir = [Math.cos(rad), Math.sin(rad)];
   const opX = r2(deskX - fDir[0] * 58);
   const opY = r2(deskY - fDir[1] * 58);
   const stationPos = [deskX, deskY];
 
-  commands.push({ action: 'place_furniture', params: { catalogId: cs.desk, x: deskX, y: deskY, elevation: 0, angle: deskAngle } });
-  commands.push({ action: 'place_furniture', params: { catalogId: cs.drawers, x: r2(deskX + rDir[0] * 55), y: r2(deskY + rDir[1] * 55), elevation: 0, angle: deskAngle } });
+  rest.push({ action: 'place_furniture', params: { catalogId: cs.desk, x: deskX, y: deskY, elevation: 0, angle: deskAngle } });
+  rest.push({ action: 'place_furniture', params: { catalogId: cs.drawers, x: r2(deskX + rDir[0] * 55), y: r2(deskY + rDir[1] * 55), elevation: 0, angle: deskAngle } });
   for (let m = 0; m < (cs.monitors || 2); m++) {
     const shift = (m - ((cs.monitors || 2) - 1) / 2) * 52;
-    commands.push({
+    rest.push({
       action: 'place_furniture',
       params: { catalogId: cs.monitor, x: r2(deskX + fDir[0] * 20 + rDir[0] * shift), y: r2(deskY + fDir[1] * 20 + rDir[1] * shift), elevation: 72, angle: angleFacing(deskX, deskY, opX, opY, off.monitor || 0) }
     });
   }
-  commands.push({ action: 'place_furniture', params: { catalogId: cs.keyboard, x: r2(deskX - fDir[0] * 12), y: r2(deskY - fDir[1] * 12), elevation: 72, angle: r1(((deskAngle + (off.keyboard || 0)) % 360 + 360) % 360) } });
-  commands.push({ action: 'place_furniture', params: { catalogId: cs.mouse, x: r2(deskX - fDir[0] * 12 + rDir[0] * 32), y: r2(deskY - fDir[1] * 12 + rDir[1] * 32), elevation: 72, angle: r1(((deskAngle + (off.mouse || 0)) % 360 + 360) % 360) } });
-  commands.push({ action: 'place_furniture', params: { catalogId: cs.chair, x: opX, y: opY, elevation: 0, angle: angleFacing(opX, opY, capCx, capCy, off.chair || 0) } });
-  commands.push({ action: 'place_furniture', params: { catalogId: cs.operator, x: opX, y: opY, elevation: 0, angle: angleFacing(opX, opY, capCx, capCy, off.operator || 0) } });
+  rest.push({ action: 'place_furniture', params: { catalogId: cs.keyboard, x: r2(deskX - fDir[0] * 12), y: r2(deskY - fDir[1] * 12), elevation: 72, angle: r1(((deskAngle + (off.keyboard || 0)) % 360 + 360) % 360) } });
+  rest.push({ action: 'place_furniture', params: { catalogId: cs.mouse, x: r2(deskX - fDir[0] * 12 + rDir[0] * 32), y: r2(deskY - fDir[1] * 12 + rDir[1] * 32), elevation: 72, angle: r1(((deskAngle + (off.mouse || 0)) % 360 + 360) % 360) } });
+  rest.push({ action: 'place_furniture', params: { catalogId: cs.chair, x: opX, y: opY, elevation: 0, angle: angleFacing(opX, opY, capCx, capCy, off.chair || 0) } });
+  rest.push({ action: 'place_furniture', params: { catalogId: cs.operator, x: opX, y: opY, elevation: 0, angle: angleFacing(opX, opY, capCx, capCy, off.operator || 0) } });
 
-  // 11. Subject at capture centre, facing Hero camera (at door)
+  // Subject at capture centre, facing Hero camera
   const heroX = doorCx, heroY = r2(L - 80);
-  commands.push({
-    action: 'place_furniture',
-    params: { catalogId: theme.subject.catalogId, x: capCx, y: capCy, elevation: 0, angle: angleFacing(capCx, capCy, heroX, heroY, off.subject || 0) }
-  });
+  rest.push({ action: 'place_furniture', params: { catalogId: theme.subject.catalogId, x: capCx, y: capCy, elevation: 0, angle: angleFacing(capCx, capCy, heroX, heroY, off.subject || 0) } });
 
-  // 12. Force plates (400 x 600 mm, 1 cm gap, flush 0.3 cm) + always add hidden overlay with 2 plates
+  // Force plates + hidden overlay (2 plates)
   const fp = theme.force_plate;
   const fpW = fp.w_mm / 10, fpL = fp.l_mm / 10, fpGap = 1;
   const placeForcePlates = (count, prefix, visible) => {
@@ -495,68 +505,51 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
     for (let i = 0; i < count; i++) {
       const fx0 = capCx - totalW / 2 + i * (fpW + fpGap);
       const fy0 = capCy - fpL / 2;
-      commands.push({
-        ...extrudeRect(`${prefix} frame ${i + 1}`, fx0 - 1, fy0 - 1, fx0 + fpW + 1, fy0 + fpL + 1, 0, 0.25, fp.frame_color),
-        ...(visible ? {} : { _overlayHidden: true })
-      });
-      commands.push({
-        ...extrudeRect(`${prefix} plate ${i + 1}`, fx0, fy0, fx0 + fpW, fy0 + fpL, 0, 0.3, fp.color),
-        ...(visible ? {} : { _overlayHidden: true })
-      });
+      rest.push({ ...extrudeRect(`${prefix} frame ${i + 1}`, fx0 - 1, fy0 - 1, fx0 + fpW + 1, fy0 + fpL + 1, 0, 0.25, fp.frame_color), ...(visible ? {} : { _overlayHidden: true }) });
+      rest.push({ ...extrudeRect(`${prefix} plate ${i + 1}`, fx0, fy0, fx0 + fpW, fy0 + fpL, 0, 0.3, fp.color), ...(visible ? {} : { _overlayHidden: true }) });
     }
   };
   if (forcePlatesN > 0) placeForcePlates(forcePlatesN, 'FORCE PLATE', true);
   placeForcePlates(2, 'OVERLAY force plate slots', false);
 
-  // 13. Overlays: FOV pyramids + covered_footprint at coverage_z_m
+  // Overlays: FOV pyramids + coverage slice
   const ov = theme.overlays;
   for (const c of cameras) {
     const camCm = [c.xCm, c.yCm, c.zCm];
     const basis = camFrameVectors(c.yaw_deg, c.pitch_deg);
     const m = fovPyramidMesh(camCm, basis, c.fov_deg, ov.fov_length_cm);
-    commands.push({
+    rest.push({
       action: 'generate_shape',
-      params: {
-        name: `OVERLAY FOV C${c.index}`,
-        mode: 'mesh',
-        vertices: m.vertices,
-        triangles: m.triangles,
-        color: hexToInt(ov.fov_color),
-        transparency: ov.fov_alpha,
-        shininess: 0
-      },
+      params: { name: `OVERLAY FOV C${c.index}`, mode: 'mesh', vertices: m.vertices, triangles: m.triangles, color: hexToInt(ov.fov_color), transparency: ov.fov_alpha },
       _overlayHidden: !showOverlays
     });
   }
   const covSlice = exportData.covered_footprint?.slices?.find((s) => Math.abs(s.z_m - ov.coverage_z_m) < 0.05) || exportData.covered_footprint?.slices?.[0];
   if (covSlice) {
     covSlice.rectangles.forEach(([[x0, y0], [x1, y1]], i) => {
-      commands.push({
+      rest.push({
         ...extrudeRect(`OVERLAY coverage ${i + 1}`, x0 * 100 + insetCm, y0 * 100 + insetCm, x1 * 100 + insetCm, y1 * 100 + insetCm, ov.coverage_z_m * 100, 0.5, ov.coverage_color, ov.coverage_alpha),
         _overlayHidden: !showOverlays
       });
     });
   }
 
-  // 14. Stored cameras
+  // Stored cameras (lookAt is { x, y, z } object)
   const storedCameras = [
-    { name: 'Hero', x: heroX, y: heroY, z: 165, lookAt: [capCx, capCy, 100], fov: 62 },
-    { name: 'Operator', x: r2(opX - fDir[0] * 60), y: r2(opY - fDir[1] * 60), z: 145, lookAt: [capCx, capCy, 110], fov: 62 },
-    { name: 'Overview', x: r2(W - 40), y: 40, z: r2(H - 30), lookAt: [capCx, capCy, 90], fov: 70 }
+    { name: 'Hero', x: heroX, y: heroY, z: 165, lookAt: { x: capCx, y: capCy, z: 100 }, fov: 62 },
+    { name: 'Operator', x: r2(opX - fDir[0] * 60), y: r2(opY - fDir[1] * 60), z: 145, lookAt: { x: capCx, y: capCy, z: 110 }, fov: 62 },
+    { name: 'Overview', x: r2(W - 40), y: 40, z: r2(H - 30), lookAt: { x: capCx, y: capCy, z: 90 }, fov: 70 }
   ];
   for (const sc of storedCameras) {
-    commands.push({ action: 'set_camera', params: { mode: 'observer', x: sc.x, y: sc.y, z: sc.z, lookAt: sc.lookAt, fov: sc.fov } });
-    commands.push({ action: 'store_camera', params: { name: sc.name } });
+    rest.push({ action: 'set_camera', params: { mode: 'observer', x: sc.x, y: sc.y, z: sc.z, lookAt: sc.lookAt, fov: sc.fov } });
+    rest.push({ action: 'store_camera', params: { name: sc.name } });
   }
   const hero = storedCameras[0];
-  commands.push({ action: 'set_camera', params: { mode: 'observer', x: hero.x, y: hero.y, z: hero.z, lookAt: hero.lookAt, fov: hero.fov } });
-  commands.push({ action: 'checkpoint', params: {} });
+  rest.push({ action: 'set_camera', params: { mode: 'observer', x: hero.x, y: hero.y, z: hero.z, lookAt: hero.lookAt, fov: hero.fov } });
+  rest.push({ action: 'checkpoint', params: {} });
 
-  // Batch into <= 50 commands per batch
-  const batches = [];
-  for (let i = 0; i < commands.length; i += 50) {
-    batches.push({ commands: commands.slice(i, i + 50) });
-  }
+  // Assemble ordered batches (stage 1 must finish before stage 2 resolves IDs)
+  const batches = [...chunk50(stage1), ...chunk50(stage2), ...chunk50(rest)];
 
   return {
     mountMode,

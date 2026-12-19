@@ -8,7 +8,7 @@ import { buildPlan, camplanExportArgs } from './layout.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CAMPLAN_MCP = 'https://mcp.primamotion.tech/mcp';
-const SH3D_MCP = 'http://127.0.0.1:9877/mcp';
+const SH3D_MCP = process.env.SH3D_MCP_URL || 'http://127.0.0.1:9877/mcp';
 
 function parseArgs(argv) {
   const out = { layout: 'symmetric', theme: 'prima-lab', forcePlates: 0, curtains: null, overlays: false, out: null, dryRun: null };
@@ -60,7 +60,7 @@ async function fetchCamplanExport(args) {
   return json.result.structuredContent || JSON.parse(json.result.content[0].text);
 }
 
-async function sh3dInit() {
+export async function sh3dInit() {
   const res = await fetch(SH3D_MCP, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
@@ -73,7 +73,7 @@ async function sh3dInit() {
   return res.headers.get('mcp-session-id') || '';
 }
 
-async function sh3dBatch(sessionId, commands, id) {
+export async function sh3dCall(sessionId, name, args, id = 2) {
   const res = await fetch(SH3D_MCP, {
     method: 'POST',
     headers: {
@@ -81,7 +81,7 @@ async function sh3dBatch(sessionId, commands, id) {
       'Accept': 'application/json, text/event-stream',
       ...(sessionId ? { 'Mcp-Session-Id': sessionId } : {})
     },
-    body: JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'batch_commands', arguments: { commands } } })
+    body: JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } })
   });
   const text = await res.text();
   if (!res.ok) {
@@ -93,7 +93,40 @@ async function sh3dBatch(sessionId, commands, id) {
     return { unknownSession: true };
   }
   if (json.error) throw new Error(`SH3D MCP error: ${json.error.message}`);
-  return { result: json.result };
+  const sc = json.result?.structuredContent || (json.result?.content?.[0]?.text ? JSON.parse(json.result.content[0].text) : null);
+  return { result: json.result, data: sc };
+}
+
+function stripInternalAndResolve(cmd, idMap) {
+  const resolveVal = (v) => {
+    if (typeof v === 'string' && v.startsWith('$')) {
+      const key = v.slice(1);
+      if (!idMap.has(key)) throw new Error(`Unresolved placeholder ID: ${v}`);
+      return idMap.get(key);
+    }
+    if (Array.isArray(v)) return v.map(resolveVal);
+    if (v && typeof v === 'object') {
+      const out = {};
+      for (const [k, val] of Object.entries(v)) out[k] = resolveVal(val);
+      return out;
+    }
+    return v;
+  };
+  const clean = { action: cmd.action, params: resolveVal(cmd.params || {}) };
+  return clean;
+}
+
+function recordBatchFailures(label, data, failures) {
+  if (!data || !Array.isArray(data.results)) return;
+  if (data.failed > 0) {
+    for (const item of data.results) {
+      if (item.status !== 'ok' && item.status !== 'success') {
+        const msg = `${label}[${item.index}] ${item.action}: ${item.error || JSON.stringify(item)}`;
+        console.error('[fail]', msg);
+        failures.push(msg);
+      }
+    }
+  }
 }
 
 export async function runBuilder(opts) {
@@ -121,36 +154,56 @@ export async function runBuilder(opts) {
   }
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  let sessionId = await sh3dInit();
+  let sessionId = opts.sessionId || await sh3dInit();
   let reqId = 2;
+  const idMap = new Map();
   const hideIds = [];
+  const failures = [];
 
-  for (const b of plan.batches) {
-    const cleanCmds = b.commands.map(({ _overlayHidden, ...c }) => c);
-    let r = await sh3dBatch(sessionId, cleanCmds, reqId++);
+  const sendBatch = async (label, cmds) => {
+    let r = await sh3dCall(sessionId, 'batch_commands', { commands: cmds }, reqId++);
     if (r.unknownSession) {
       sessionId = await sh3dInit();
-      r = await sh3dBatch(sessionId, cleanCmds, reqId++);
+      r = await sh3dCall(sessionId, 'batch_commands', { commands: cmds }, reqId++);
       if (r.unknownSession) throw new Error('SH3D MCP returned Unknown session after re-initialize');
     }
-    const sc = r.result?.structuredContent || (r.result?.content?.[0]?.text ? JSON.parse(r.result.content[0].text) : null);
-    const results = sc?.results || sc || [];
-    if (Array.isArray(results)) {
-      b.commands.forEach((cmd, idx) => {
-        if (cmd._overlayHidden && results[idx]?.id) hideIds.push(results[idx].id);
-      });
-    }
+    recordBatchFailures(label, r.data, failures);
+    return r.data;
+  };
+
+  for (let bi = 0; bi < plan.batches.length; bi++) {
+    const b = plan.batches[bi];
+    const cleanCmds = b.commands.map((cmd) => stripInternalAndResolve(cmd, idMap));
+    const data = await sendBatch(`batch${bi + 1}`, cleanCmds);
+    const results = data?.results || [];
+    b.commands.forEach((cmd, idx) => {
+      const id = results[idx]?.data?.id;
+      if (cmd._storeId && id) idMap.set(cmd._storeId, id);
+      if (cmd._overlayHidden && id) hideIds.push(id);
+    });
   }
 
   if (hideIds.length) {
     const hideCmds = hideIds.map((id) => ({ action: 'modify_furniture', params: { id, visible: false } }));
     for (let i = 0; i < hideCmds.length; i += 50) {
-      await sh3dBatch(sessionId, hideCmds.slice(i, i + 50), reqId++);
+      await sendBatch(`hide${Math.floor(i / 50) + 1}`, hideCmds.slice(i, i + 50));
     }
   }
 
-  await sh3dBatch(sessionId, [{ action: 'save_home', params: { filePath: outPath } }], reqId++);
-  console.log(`saved ${outPath} (mode=${plan.mountMode}, stored cameras=${plan.storedCameras.map((c) => c.name).join(', ')})`);
+  const saveData = await sendBatch('save_home', [{ action: 'save_home', params: { filePath: outPath } }]);
+  const savedPath = saveData?.results?.[0]?.data?.filePath || saveData?.results?.[0]?.data?.path || null;
+  if (savedPath) {
+    console.log(`saved ${savedPath} (mode=${plan.mountMode}, stored cameras=${plan.storedCameras.map((c) => c.name).join(', ')})`);
+  } else {
+    console.log(`save_home completed without returned path (mode=${plan.mountMode}, stored cameras=${plan.storedCameras.map((c) => c.name).join(', ')})`);
+  }
+
+  if (failures.length > 0) {
+    console.error(`Completed with ${failures.length} failed command(s):`);
+    for (const f of failures) console.error(' -', f);
+    plan.failures = failures;
+    process.exitCode = 2;
+  }
   return plan;
 }
 

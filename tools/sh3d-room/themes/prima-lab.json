@@ -2,7 +2,7 @@
   "name": "Prima Lab",
   "walls": { "color": "#DCDCDA" },
   "ceiling": { "color": "#F2F2F0" },
-  "floor": { "color": "#3A3A3D", "capture_border": { "color": "#E6E6E3", "width_cm": 5 } },
+  "floor": { "color": "#3A3A3D", "walkway_m": 1.2, "capture_border": { "color": "#E6E6E3", "width_cm": 5 } },
   "accent": { "enabled": false, "color": "#4D2994" },
   "mount": {
     "truss_min_side_m": 10,

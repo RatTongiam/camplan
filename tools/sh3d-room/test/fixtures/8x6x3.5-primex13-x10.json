@@ -43,20 +43,20 @@
   "cameras": [
     {
       "index": 1,
-      "x": 0,
+      "x": 1.33,
       "y": 0,
-      "z": 2.34,
-      "yaw_deg": 37,
-      "pitch_deg": 18.5,
+      "z": 1.8,
+      "yaw_deg": 54.5,
+      "pitch_deg": 16,
       "roll_deg": 0,
       "forward": [
-        0.7574,
-        0.5707,
-        -0.3173
+        0.5582,
+        0.7826,
+        -0.2756
       ],
       "aim_point": [
-        2.96,
-        2.23,
+        2.748,
+        1.987,
         1.1
       ],
       "fov_deg": [
@@ -64,26 +64,26 @@
         46
       ],
       "mount": "wall",
-      "wall": "x0",
+      "wall": "y0",
       "model": "PrimeX 13",
       "lens": "5.5 mm f/1.8"
     },
     {
       "index": 2,
-      "x": 8,
-      "y": 0,
-      "z": 2.34,
-      "yaw_deg": 143,
-      "pitch_deg": 18.5,
+      "x": 6.67,
+      "y": 6,
+      "z": 1.8,
+      "yaw_deg": 234.5,
+      "pitch_deg": 16,
       "roll_deg": 0,
       "forward": [
-        -0.7574,
-        0.5707,
-        -0.3173
+        -0.5582,
+        -0.7826,
+        -0.2756
       ],
       "aim_point": [
-        5.04,
-        2.23,
+        5.252,
+        4.013,
         1.1
       ],
       "fov_deg": [
@@ -91,26 +91,26 @@
         46
       ],
       "mount": "wall",
-      "wall": "xW",
+      "wall": "yL",
       "model": "PrimeX 13",
       "lens": "5.5 mm f/1.8"
     },
     {
       "index": 3,
-      "x": 8,
-      "y": 6,
-      "z": 2.34,
-      "yaw_deg": 217,
-      "pitch_deg": 18.5,
+      "x": 6.67,
+      "y": 0,
+      "z": 1.8,
+      "yaw_deg": 125.5,
+      "pitch_deg": 16,
       "roll_deg": 0,
       "forward": [
-        -0.7574,
-        -0.5707,
-        -0.3173
+        -0.5582,
+        0.7826,
+        -0.2756
       ],
       "aim_point": [
-        5.04,
-        3.77,
+        5.252,
+        1.987,
         1.1
       ],
       "fov_deg": [
@@ -118,26 +118,26 @@
         46
       ],
       "mount": "wall",
-      "wall": "xW",
+      "wall": "y0",
       "model": "PrimeX 13",
       "lens": "5.5 mm f/1.8"
     },
     {
       "index": 4,
-      "x": 0,
+      "x": 1.33,
       "y": 6,
-      "z": 2.34,
-      "yaw_deg": 323,
-      "pitch_deg": 18.5,
+      "z": 1.8,
+      "yaw_deg": 305.5,
+      "pitch_deg": 16,
       "roll_deg": 0,
       "forward": [
-        0.7574,
-        -0.5707,
-        -0.3173
+        0.5582,
+        -0.7826,
+        -0.2756
       ],
       "aim_point": [
-        2.96,
-        3.77,
+        2.748,
+        4.013,
         1.1
       ],
       "fov_deg": [
@@ -145,26 +145,26 @@
         46
       ],
       "mount": "wall",
-      "wall": "x0",
+      "wall": "yL",
       "model": "PrimeX 13",
       "lens": "5.5 mm f/1.8"
     },
     {
       "index": 5,
-      "x": 1.73,
+      "x": 4,
       "y": 0,
-      "z": 2.34,
-      "yaw_deg": 53,
-      "pitch_deg": 24,
+      "z": 1.8,
+      "yaw_deg": 90,
+      "pitch_deg": 21,
       "roll_deg": 0,
       "forward": [
-        0.5498,
-        0.7296,
-        -0.4067
+        0,
+        0.9336,
+        -0.3584
       ],
       "aim_point": [
-        3.406,
-        2.224,
+        4,
+        1.824,
         1.1
       ],
       "fov_deg": [
@@ -178,20 +178,20 @@
     },
     {
       "index": 6,
-      "x": 6.27,
+      "x": 4,
       "y": 6,
-      "z": 2.34,
-      "yaw_deg": 233,
-      "pitch_deg": 24,
+      "z": 1.8,
+      "yaw_deg": 270,
+      "pitch_deg": 21,
       "roll_deg": 0,
       "forward": [
-        -0.5498,
-        -0.7296,
-        -0.4067
+        0,
+        -0.9336,
+        -0.3584
       ],
       "aim_point": [
-        4.594,
-        3.776,
+        4,
+        4.176,
         1.1
       ],
       "fov_deg": [
@@ -205,20 +205,20 @@
     },
     {
       "index": 7,
-      "x": 6.27,
-      "y": 0,
-      "z": 2.34,
-      "yaw_deg": 127,
-      "pitch_deg": 24,
+      "x": 8,
+      "y": 1.5,
+      "z": 1.8,
+      "yaw_deg": 162.5,
+      "pitch_deg": 15,
       "roll_deg": 0,
       "forward": [
-        -0.5498,
-        0.7296,
-        -0.4067
+        -0.9212,
+        0.2905,
+        -0.2588
       ],
       "aim_point": [
-        4.594,
-        2.224,
+        5.508,
+        2.286,
         1.1
       ],
       "fov_deg": [
@@ -226,26 +226,26 @@
         46
       ],
       "mount": "wall",
-      "wall": "y0",
+      "wall": "xW",
       "model": "PrimeX 13",
       "lens": "5.5 mm f/1.8"
     },
     {
       "index": 8,
-      "x": 1.73,
-      "y": 6,
-      "z": 2.34,
-      "yaw_deg": 307,
-      "pitch_deg": 24,
+      "x": 0,
+      "y": 4.5,
+      "z": 1.8,
+      "yaw_deg": 342.5,
+      "pitch_deg": 15,
       "roll_deg": 0,
       "forward": [
-        0.5498,
-        -0.7296,
-        -0.4067
+        0.9212,
+        -0.2905,
+        -0.2588
       ],
       "aim_point": [
-        3.406,
-        3.776,
+        2.492,
+        3.714,
         1.1
       ],
       "fov_deg": [
@@ -253,26 +253,26 @@
         46
       ],
       "mount": "wall",
-      "wall": "yL",
+      "wall": "x0",
       "model": "PrimeX 13",
       "lens": "5.5 mm f/1.8"
     },
     {
       "index": 9,
       "x": 8,
-      "y": 3,
-      "z": 2.34,
-      "yaw_deg": 180,
-      "pitch_deg": 23,
+      "y": 4.5,
+      "z": 1.8,
+      "yaw_deg": 197.5,
+      "pitch_deg": 15,
       "roll_deg": 0,
       "forward": [
-        -0.9205,
-        0,
-        -0.3907
+        -0.9212,
+        -0.2905,
+        -0.2588
       ],
       "aim_point": [
-        5.079,
-        3,
+        5.508,
+        3.714,
         1.1
       ],
       "fov_deg": [
@@ -287,19 +287,19 @@
     {
       "index": 10,
       "x": 0,
-      "y": 3,
-      "z": 2.34,
-      "yaw_deg": 0,
-      "pitch_deg": 23,
+      "y": 1.5,
+      "z": 1.8,
+      "yaw_deg": 17.5,
+      "pitch_deg": 15,
       "roll_deg": 0,
       "forward": [
-        0.9205,
-        0,
-        -0.3907
+        0.9212,
+        0.2905,
+        -0.2588
       ],
       "aim_point": [
-        2.921,
-        3,
+        2.492,
+        2.286,
         1.1
       ],
       "fov_deg": [
@@ -315,20 +315,20 @@
   "capture_area": {
     "rect": [
       [
-        0.3,
-        0.3
+        1.2,
+        1.2
       ],
       [
-        7.7,
-        5.7
+        6.8,
+        4.8
       ]
     ],
     "capture_height_m": 2.2
   },
   "covered_footprint": {
     "cell_size_m": [
-      0.1947,
-      0.1929
+      0.1556,
+      0.1565
     ],
     "slices": [
       {
@@ -336,12 +336,12 @@
         "rectangles": [
           [
             [
-              0.3,
-              0.3
+              1.2,
+              1.2
             ],
             [
-              7.7,
-              5.7
+              6.8,
+              4.8
             ]
           ]
         ]
@@ -351,12 +351,12 @@
         "rectangles": [
           [
             [
-              0.3,
-              0.3
+              1.2,
+              1.2
             ],
             [
-              7.7,
-              5.7
+              6.8,
+              4.8
             ]
           ]
         ]
@@ -366,12 +366,12 @@
         "rectangles": [
           [
             [
-              0.3,
-              0.3
+              1.2,
+              1.2
             ],
             [
-              7.7,
-              5.7
+              6.8,
+              4.8
             ]
           ]
         ]
@@ -380,16 +380,16 @@
   },
   "covered_bbox": [
     [
-      0.3,
-      0.3,
+      1.2,
+      1.2,
       0
     ],
     [
-      7.7,
-      5.7,
+      6.8,
+      4.8,
       2.2
     ]
   ],
-  "share_url": "https://camplan.primamotion.tech/?w=8&l=6&h=3.5&ch=2.2&mg=0.3&n=10&k=3&tr=1&zl=1.2&mk=14&mp=4&sg=0.1&ed=1.0&an=4&am=3&ac=0.15&br=optitrack&md=x13&ln=0&mt=passive&pm=cal&up=1&st=1&wo=1&ar=0&adv=0&lang=th&mq=0&mqp=A&mqm=static&mqj=0.35&mqh=1.70&mqa=0&mqe=1&mqv=3.0&mqr=90&mqt=45&mqg=R&mqgp=45&mqgx=45&ly=sym&cams=v1.AAAAAAkkAXIBch9AAAAJJAWWAXIfQBdwCSQIegFyAAAXcAkkDJ4BcgbCAAAJJAISAeAYfhdwCSQJGgHgGH4AAAkkBPYB4AbCF3AJJAv-AeAfQAu4CSQHCAHMAAALuAkkAAABzA",
+  "share_url": "https://camplan.primamotion.tech/?w=8&l=6&h=3.5&ch=2.2&mg=1.2&n=10&k=3&tr=1&zl=1.2&mk=14&mp=4&sg=0.1&ed=1.0&an=4&am=3&ac=0.15&br=optitrack&md=x13&ln=0&mt=passive&pm=cal&up=1&st=1&wo=1&ar=0&adv=0&lang=th&mq=0&mqp=A&mqm=static&mqj=0.35&mqh=1.70&mqa=0&mqe=1&mqv=3.0&mqr=90&mqt=45&mqg=R&mqgp=45&mqgx=45&ly=sym&cams=v1.BTIAAAcIAiEBQBoOF3AHCAkpAUAaDgAABwgE5wFABTIXcAcIC-8BQA-gAAAHCAOEAaQPoBdwBwgKjAGkH0AF3AcIBlkBLAAAEZQHCA1hASwfQBGUBwgHtwEsAAAF3AcIAK8BLA",
   "coreHash": "f64c20c262a1508b9201d178982da65142b759690496293295320ed381d09704"
 }

@@ -1,0 +1,1737 @@
+{
+  "tools": [
+    {
+      "name": "checkpoint",
+      "description": "Creates an in-memory snapshot of the current scene for quick rollback. Call this BEFORE making a block of changes so the user can undo them instantly. If the cursor is not at the end of the timeline (after a restore), forward history is discarded (fork). Use restore_checkpoint to undo, list_checkpoints to see all snapshots. Maximum 32 checkpoints are kept.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Short description of the checkpoint purpose (e.g. 'Before adding bedroom furniture'). If omitted, auto-generated from scene contents."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "restore_checkpoint",
+      "description": "Restores the scene from a previously saved checkpoint. Without parameters, moves one step back (undo). With 'id', jumps to a specific checkpoint (can also move forward = redo). With 'force', re-applies the checkpoint even if it is already the current position (useful when the scene has been modified after a previous restore). Snapshots are NOT deleted on restore — forward history is only discarded when a new checkpoint is created after a restore (fork). Use list_checkpoints to see available snapshots and the current position.\n\nNote: calling restore_checkpoint without 'force' when already at the target checkpoint returns an error ('already current'). Use force=true to re-apply the checkpoint and discard any changes made since the last restore.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Checkpoint ID to restore (from list_checkpoints). If omitted, restores the previous checkpoint (one step back)."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Force restore even if the checkpoint is already the current position. Useful when the scene has been modified after a previous restore.",
+            "default": false
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "list_checkpoints",
+      "description": "Returns all saved checkpoints with their IDs, descriptions, and timestamps. The 'current' field marks the checkpoint that was last restored (the current position in the undo/redo timeline). Use restore_checkpoint with an ID to jump to any checkpoint.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "add_dimension_line",
+      "description": "Add a dimension line (measurement annotation) to the 2D plan. Shows the distance between two points with extension lines and an auto-calculated length label. All coordinates in centimeters. Offset is the perpendicular distance from the measured segment to the dimension line (typical value: 20-50). Positive = on the right-hand side when going from start to end (below a left-to-right line, left of a top-to-bottom line; the plan's Y axis points down), negative = on the opposite side.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "xStart": {
+            "type": "number",
+            "description": "X coordinate of the start point in centimeters"
+          },
+          "yStart": {
+            "type": "number",
+            "description": "Y coordinate of the start point in centimeters"
+          },
+          "xEnd": {
+            "type": "number",
+            "description": "X coordinate of the end point in centimeters"
+          },
+          "yEnd": {
+            "type": "number",
+            "description": "Y coordinate of the end point in centimeters"
+          },
+          "offset": {
+            "type": "number",
+            "description": "Perpendicular distance (cm) from the measured segment to the dimension line. Positive = on the right-hand side when going from start to end (below a left-to-right line, left of a top-to-bottom line; the plan's Y axis points down), negative = on the opposite side. Typical: 20-50. Default: 25",
+            "default": 25
+          }
+        },
+        "required": [
+          "xStart",
+          "yStart",
+          "xEnd",
+          "yEnd"
+        ]
+      }
+    },
+    {
+      "name": "add_label",
+      "description": "Add a text label (annotation) to the 2D plan. Labels can display room names, dimensions, notes, or any text. Coordinates are in centimeters. Optionally set font size, style, color, rotation angle, and 3D elevation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Label text content (e.g. 'Living Room', '5.0m', 'Entry')"
+          },
+          "x": {
+            "type": "number",
+            "description": "X position in centimeters"
+          },
+          "y": {
+            "type": "number",
+            "description": "Y position in centimeters"
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Text color as hex '#RRGGBB' (e.g. '#000000' for black), or null for default"
+          },
+          "outlineColor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Outline color as hex '#RRGGBB', or null for no outline"
+          },
+          "angle": {
+            "type": "number",
+            "description": "Rotation angle in degrees (clockwise)",
+            "default": 0
+          },
+          "fontSize": {
+            "type": "number",
+            "description": "Font size in points (e.g. 18, 24, 36). If set, creates a TextStyle"
+          },
+          "bold": {
+            "type": "boolean",
+            "description": "Bold text (requires fontSize)",
+            "default": false
+          },
+          "italic": {
+            "type": "boolean",
+            "description": "Italic text (requires fontSize)",
+            "default": false
+          },
+          "alignment": {
+            "type": "string",
+            "description": "Text alignment (requires fontSize). Default: CENTER",
+            "enum": [
+              "LEFT",
+              "CENTER",
+              "RIGHT"
+            ],
+            "default": "CENTER"
+          },
+          "elevation": {
+            "type": "number",
+            "description": "Elevation in 3D view (cm). 0 = on the floor",
+            "default": 0
+          },
+          "pitch": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Pitch angle in degrees for 3D view. null = flat on plan (default). 90 = vertical (like a wall sign)"
+          }
+        },
+        "required": [
+          "text",
+          "x",
+          "y"
+        ]
+      }
+    },
+    {
+      "name": "add_level",
+      "description": "Creates a new level (floor/storey) in the home. The new level becomes the active (selected) level. All subsequent create commands (walls, rooms, furniture) will be placed on the selected level. Elevation is the bottom height of the level in cm (e.g., 0 for ground floor, 262 for second floor). Height is the floor-to-ceiling height of the level (default 250 cm), separate from floorThickness. An upper level typically starts at the previous level's elevation + height + floorThickness. Use list_levels to see all levels, set_selected_level to switch between them. When the home has objects but no levels, existing objects are assigned to the new level at elevation 0, or to an automatically created ground level if the requested elevation is nonzero.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the level (e.g., 'Ground Floor', 'Second Floor', 'Attic')"
+          },
+          "elevation": {
+            "type": "number",
+            "description": "Bottom elevation of the level in cm. 0 for ground floor, typically previous level's elevation + height + floorThickness for upper floors"
+          },
+          "height": {
+            "type": "number",
+            "description": "Floor-to-ceiling height of this level in cm",
+            "default": 250
+          },
+          "floorThickness": {
+            "type": "number",
+            "description": "Floor/ceiling slab thickness in cm",
+            "default": 12
+          }
+        },
+        "required": [
+          "name",
+          "elevation"
+        ]
+      }
+    },
+    {
+      "name": "apply_texture",
+      "description": "Applies a texture from the catalog to a wall side or room surface. Use list_textures_catalog to find available texture names first. For walls: surface can be 'left', 'right', or 'both' (sides relative to wall direction from start to end). For rooms: surface can be 'floor', 'ceiling', or 'both'. Setting a texture overrides any solid color on that surface; to switch back to solid color, first remove the texture by passing textureName=null, then use modify_wall/modify_room to set the color. Use angle (degrees) to rotate and scale to resize the texture pattern.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "targetType": {
+            "type": "string",
+            "description": "Type of object to apply texture to",
+            "enum": [
+              "wall",
+              "room"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "description": "Object ID from get_state"
+          },
+          "surface": {
+            "type": "string",
+            "description": "Surface to apply texture to. Walls: 'left', 'right', 'both'. Rooms: 'floor', 'ceiling', 'both'"
+          },
+          "textureName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact texture name from list_textures_catalog, or null to remove texture"
+          },
+          "textureCategory": {
+            "type": "string",
+            "description": "Category name to disambiguate if multiple textures share the same name"
+          },
+          "angle": {
+            "type": "number",
+            "description": "Texture rotation angle in degrees (default 0)"
+          },
+          "scale": {
+            "type": "number",
+            "description": "Texture scale factor (default 1.0, values > 1 enlarge the pattern)"
+          }
+        },
+        "required": [
+          "targetType",
+          "targetId",
+          "surface",
+          "textureName"
+        ]
+      }
+    },
+    {
+      "name": "clear_scene",
+      "description": "Removes ALL objects from the scene: walls, furniture, rooms, polylines, labels, and dimension lines. Returns the count of deleted objects by type. An automatic checkpoint is created before clearing, so you can use restore_checkpoint to undo. Levels are preserved; use delete_level to remove them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "connect_walls",
+      "description": "Connects two walls at their endpoints for proper corner rendering. Use after creating individual walls with create_wall. If wall1End/wall2End are omitted, automatically detects the closest endpoints. Connection is bidirectional (both walls reference each other).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "wall1Id": {
+            "type": "string",
+            "description": "ID of the first wall (from get_state)"
+          },
+          "wall2Id": {
+            "type": "string",
+            "description": "ID of the second wall (from get_state)"
+          },
+          "wall1End": {
+            "type": "string",
+            "description": "Which endpoint of wall1 to connect: 'start' or 'end'. Auto-detected if omitted.",
+            "enum": [
+              "start",
+              "end"
+            ]
+          },
+          "wall2End": {
+            "type": "string",
+            "description": "Which endpoint of wall2 to connect: 'start' or 'end'. Auto-detected if omitted.",
+            "enum": [
+              "start",
+              "end"
+            ]
+          }
+        },
+        "required": [
+          "wall1Id",
+          "wall2Id"
+        ]
+      }
+    },
+    {
+      "name": "create_room_polygon",
+      "description": "Creates a room (floor/ceiling polygon) from an array of points. Rooms define floor and ceiling surfaces, independent of walls. Coordinates are in centimeters. Minimum 3 points required. Use create_walls for rectangular wall outlines.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "description": "Polygon vertices in cm. Minimum 3 points. Example: [{\"x\":0,\"y\":0},{\"x\":500,\"y\":0},{\"x\":500,\"y\":400},{\"x\":0,\"y\":400}]",
+            "items": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "X coordinate in cm"
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Y coordinate in cm"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            },
+            "minItems": 3
+          },
+          "name": {
+            "type": "string",
+            "description": "Room name (e.g. 'Living Room')"
+          },
+          "floorVisible": {
+            "type": "boolean",
+            "description": "Whether floor is visible",
+            "default": true
+          },
+          "ceilingVisible": {
+            "type": "boolean",
+            "description": "Whether ceiling is visible",
+            "default": true
+          },
+          "floorColor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Floor color as hex '#RRGGBB' (e.g. '#CCBB99'), or null for default"
+          },
+          "ceilingColor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ceiling color as hex '#RRGGBB', or null for default"
+          },
+          "areaVisible": {
+            "type": "boolean",
+            "description": "Whether area label is shown",
+            "default": false
+          }
+        },
+        "required": [
+          "points"
+        ]
+      }
+    },
+    {
+      "name": "create_wall",
+      "description": "Creates a single wall between two points in Sweet Home 3D. Coordinates are in centimeters (e.g., 500 = 5 meters). X points right, Y points down. Omitting height or setting it to 0 uses the home's default wall height (normally 250 cm), not the level height. Returns the wall ID for use with connect_walls, delete_wall, modify_wall.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "xStart": {
+            "type": "number",
+            "description": "X coordinate of wall start point in cm"
+          },
+          "yStart": {
+            "type": "number",
+            "description": "Y coordinate of wall start point in cm"
+          },
+          "xEnd": {
+            "type": "number",
+            "description": "X coordinate of wall end point in cm"
+          },
+          "yEnd": {
+            "type": "number",
+            "description": "Y coordinate of wall end point in cm"
+          },
+          "thickness": {
+            "type": "number",
+            "description": "Wall thickness in cm",
+            "default": 10
+          },
+          "height": {
+            "type": "number",
+            "description": "Wall height in cm (0 or omitted = home default, normally 250)",
+            "default": 0
+          }
+        },
+        "required": [
+          "xStart",
+          "yStart",
+          "xEnd",
+          "yEnd"
+        ]
+      }
+    },
+    {
+      "name": "create_walls",
+      "description": "Creates a rectangular room by adding 4 connected walls in Sweet Home 3D. Coordinates and dimensions are in centimeters (e.g., 500 = 5 meters). The coordinate system has X pointing right and Y pointing down. Returns wallIds array (top, right, bottom, left) for use with connect_walls, modify_wall, place_door_or_window, delete_wall.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "description": "X coordinate of top-left corner in cm"
+          },
+          "y": {
+            "type": "number",
+            "description": "Y coordinate of top-left corner in cm"
+          },
+          "width": {
+            "type": "number",
+            "description": "Room width in cm (e.g., 500 = 5m)"
+          },
+          "height": {
+            "type": "number",
+            "description": "Room height/depth in cm (e.g., 400 = 4m)"
+          },
+          "thickness": {
+            "type": "number",
+            "description": "Wall thickness in cm",
+            "default": 10
+          },
+          "wallHeight": {
+            "type": "number",
+            "description": "Wall height in cm (0 = use default)",
+            "default": 0
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ]
+      }
+    },
+    {
+      "name": "delete_dimension_line",
+      "description": "Deletes a dimension line from the 2D plan by its ID. Use get_state to find dimension line IDs before deleting.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Dimension line ID from get_state"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "delete_furniture",
+      "description": "Deletes a piece of furniture from the scene by its ID. Use get_state to find furniture IDs before deleting.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Furniture ID from get_state"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "delete_label",
+      "description": "Deletes a text label from the 2D plan by its ID. Use get_state to find label IDs before deleting.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Label ID from get_state"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "delete_level",
+      "description": "Deletes a level (floor) by its ID. WARNING: this also deletes ALL objects on that level (walls, furniture, rooms, labels, dimension lines). Use list_levels or get_state to find level IDs. Returns counts of deleted objects for each type.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Level ID from list_levels or get_state"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "delete_room",
+      "description": "Deletes a room from the scene by its ID. Use get_state to find room IDs before deleting. Walls are NOT deleted — only the room polygon is removed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Room ID from get_state"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "delete_wall",
+      "description": "Deletes a wall from the scene by its ID. Use get_state to find wall IDs before deleting.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Wall ID from get_state"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "duplicate_objects",
+      "description": "Duplicates one or more scene objects by their IDs. Supports all object types: furniture (including doors/windows and custom shapes), walls (connections preserved when all connected walls are included), rooms, labels, dimension lines, and polylines. Each duplicate gets a new unique ID and is shifted by the specified offset. Use get_state to find object IDs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "Array of object IDs to duplicate (from get_state). Supports furniture, walls, rooms, labels, dimension lines, polylines. Maximum 50.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "offsetX": {
+            "type": "number",
+            "description": "X offset for duplicated objects in cm. Positive = right. Default: 20",
+            "default": 20
+          },
+          "offsetY": {
+            "type": "number",
+            "description": "Y offset for duplicated objects in cm. Positive = down. Default: 20",
+            "default": 20
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      }
+    },
+    {
+      "name": "generate_shape",
+      "description": "Generates a custom 3D shape and adds it to the scene as furniture. RECOMMENDED: For custom furniture (tables, shelves, cabinets), build from multiple parametric primitives and group them with group_furniture. Example: a table = 1 box (tabletop) + 4 cylinders (legs), then group_furniture to combine. This is much simpler than computing mesh vertices manually. Supports parametric primitives: box (width, depth, height), sphere (radius), cylinder (radius, height), cone (radiusBottom, radiusTop, height). Also supports: wedge (width, depth, height, taper), arch (width, height, depth, arcAngle), stairs (width, height, depth, steps), torus (majorRadius, minorRadius), hemisphere (radius, cutAngle — dome/half-sphere with adjustable cut), pipe (outerRadius, innerRadius, height — hollow cylinder with optional arcAngle for partial pipe), csg (Boolean operations: union/subtract/intersect on two primitives — e.g. box minus cylinder = box with hole). For curved surfaces, use divisions >= 24 for smooth appearance. Two modes: 'extrude' creates a prism by extruding a 2D polygon to a given height (ideal for custom walls, beams, countertops, L-shaped structures). 'mesh' creates an arbitrary shape from vertices and triangle indices (ideal for roofs, stairs, pyramids). All coordinates are in centimeters. In extrude mode, polygon points use SH3D plan coordinates (X right, Y down). In mesh mode, vertices are [x, y, z] where x/y are plan coordinates and z is height above floor. All modes support optional: name, color (#RRGGBB or integer), transparency (0-1), elevation, x, y, angle.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "Shape generation mode: 'extrude' (2D polygon + height), 'mesh' (vertices + triangles), 'box', 'sphere', 'cylinder', 'cone', 'wedge', 'arch', 'stairs', 'torus', 'hemisphere', 'pipe', or 'csg'",
+            "enum": [
+              "extrude",
+              "mesh",
+              "box",
+              "sphere",
+              "cylinder",
+              "cone",
+              "wedge",
+              "arch",
+              "stairs",
+              "torus",
+              "hemisphere",
+              "pipe",
+              "csg"
+            ]
+          },
+          "polygon": {
+            "type": "array",
+            "description": "Extrude mode only. Array of [x, y] points defining the 2D polygon base. Points are in SH3D plan coordinates (cm). Minimum 3 points. Example for a 400x10cm wall base: [[0,0],[400,0],[400,10],[0,10]]",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 3
+          },
+          "height": {
+            "type": "number",
+            "description": "Height in cm. Used by extrude (extrusion height), box, cylinder, cone, wedge, arch and stairs (total rise) modes"
+          },
+          "vertices": {
+            "type": "array",
+            "description": "Mesh mode only. Array of [x, y, z] vertices. x/y = SH3D plan coordinates, z = height above floor (cm)",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "minItems": 3
+          },
+          "triangles": {
+            "type": "array",
+            "description": "Mesh mode only. Array of [i0, i1, i2] vertex index triples defining triangular faces. Indices are 0-based.",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the shape (default: 'Extruded Shape' or 'Custom Mesh')"
+          },
+          "transparency": {
+            "type": "number",
+            "description": "Transparency from 0.0 (opaque) to 1.0 (invisible). Default 0",
+            "default": 0
+          },
+          "elevation": {
+            "type": "number",
+            "description": "Elevation above floor in cm. Default 0 (on floor)",
+            "default": 0
+          },
+          "color": {
+            "type": "integer",
+            "description": "Color as RGB integer (e.g., 16711680 for red = 0xFF0000). Can also be hex string like '#FF0000'"
+          },
+          "radius": {
+            "type": "number",
+            "description": "Sphere/Cylinder/Cone/Hemisphere mode. Radius in cm"
+          },
+          "radiusBottom": {
+            "type": "number",
+            "description": "Cone mode only. Bottom radius in cm"
+          },
+          "radiusTop": {
+            "type": "number",
+            "description": "Cone mode only. Top radius in cm (0 = pointed cone)"
+          },
+          "divisions": {
+            "type": "integer",
+            "description": "Sphere/Cylinder/Cone/Hemisphere/Pipe mode. Number of segments (default 32, min 8, max 64)",
+            "default": 32
+          },
+          "outerRadius": {
+            "type": "number",
+            "description": "Pipe mode only. Outer radius of the pipe in cm"
+          },
+          "innerRadius": {
+            "type": "number",
+            "description": "Pipe mode only. Inner radius of the pipe in cm (must be less than outerRadius)"
+          },
+          "width": {
+            "type": "number",
+            "description": "Box/Wedge/Arch/Stairs modes. Width in cm (X axis)"
+          },
+          "depth": {
+            "type": "number",
+            "description": "Box/Wedge/Arch/Stairs modes. Depth in cm (Y axis); total horizontal run for stairs"
+          },
+          "x": {
+            "type": "number",
+            "description": "All modes. Position X in plan coordinates (cm)"
+          },
+          "y": {
+            "type": "number",
+            "description": "All modes. Position Y in plan coordinates (cm)"
+          },
+          "angle": {
+            "type": "number",
+            "description": "All modes. Rotation angle in degrees"
+          },
+          "taper": {
+            "type": "string",
+            "description": "Wedge mode only. Axis along which the shape tapers to zero: 'x' or 'y'",
+            "enum": [
+              "x",
+              "y"
+            ]
+          },
+          "arcAngle": {
+            "type": "number",
+            "description": "Arch/Pipe mode. Arc angle in degrees (arch default 180 = semicircle, pipe default 360 = full circle)",
+            "default": 180
+          },
+          "steps": {
+            "type": "integer",
+            "description": "Stairs mode only. Number of steps"
+          },
+          "majorRadius": {
+            "type": "number",
+            "description": "Torus mode only. Distance from center of torus to center of tube (cm)"
+          },
+          "minorRadius": {
+            "type": "number",
+            "description": "Torus mode only. Radius of the tube (cm)"
+          },
+          "majorDivisions": {
+            "type": "integer",
+            "description": "Torus mode only. Number of segments around the ring (default 32)",
+            "default": 32
+          },
+          "minorDivisions": {
+            "type": "integer",
+            "description": "Torus mode only. Number of segments around the tube cross-section (default 16)",
+            "default": 16
+          },
+          "wallThickness": {
+            "type": "number",
+            "description": "Mesh mode only. Wall thickness in cm. When set, the thin shell mesh is solidified: outer surface + inner surface (offset inward) + side faces on boundary edges. Must be positive."
+          },
+          "cutAngle": {
+            "type": "number",
+            "description": "Hemisphere mode only. Cut angle in degrees (default 90 = half-sphere). Range 1-179",
+            "default": 90
+          },
+          "operation": {
+            "type": "string",
+            "description": "CSG mode only. Boolean operation: 'union' (combine), 'subtract' (A minus B), 'intersect' (overlap)",
+            "enum": [
+              "union",
+              "subtract",
+              "intersect"
+            ]
+          },
+          "operandA": {
+            "type": "object",
+            "description": "CSG mode only. First operand shape definition: {mode, width, height, depth, radius, ...}. Supported modes: box, sphere, cylinder, hemisphere. Use offsetX/offsetY/offsetZ to position relative to origin"
+          },
+          "operandB": {
+            "type": "object",
+            "description": "CSG mode only. Second operand shape definition (same format as operandA)"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      }
+    },
+    {
+      "name": "modify_dimension_line",
+      "description": "Modifies an existing dimension line on the 2D plan by ID. Use get_state to find dimension line IDs. Only provided properties are changed; omitted ones remain unchanged. Moving the endpoints changes the measured length, which is always recalculated. Offset is the perpendicular distance from the measured segment to the dimension line; use it to shift a dimension outside a room without changing what it measures. Positive = on the right-hand side when going from start to end (below a left-to-right line, left of a top-to-bottom line; the plan's Y axis points down), negative = on the opposite side.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Dimension line ID from get_state"
+          },
+          "xStart": {
+            "type": "number",
+            "description": "New X coordinate of the start point in centimeters"
+          },
+          "yStart": {
+            "type": "number",
+            "description": "New Y coordinate of the start point in centimeters"
+          },
+          "xEnd": {
+            "type": "number",
+            "description": "New X coordinate of the end point in centimeters"
+          },
+          "yEnd": {
+            "type": "number",
+            "description": "New Y coordinate of the end point in centimeters"
+          },
+          "offset": {
+            "type": "number",
+            "description": "Perpendicular distance (cm) from the measured segment to the dimension line. Positive = on the right-hand side when going from start to end (below a left-to-right line, left of a top-to-bottom line; the plan's Y axis points down), negative = on the opposite side"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "modify_furniture",
+      "description": "Modifies properties of existing furniture by ID. Use get_state to find furniture IDs. Only provided properties are changed; omitted properties remain unchanged. Coordinates are in centimeters, angle in degrees. Color is a hex string like '#FF0000' (red) or null to reset to default.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Furniture ID from get_state"
+          },
+          "x": {
+            "type": "number",
+            "description": "New X coordinate in cm"
+          },
+          "y": {
+            "type": "number",
+            "description": "New Y coordinate in cm"
+          },
+          "angle": {
+            "type": "number",
+            "description": "New rotation angle in degrees (0-360)"
+          },
+          "elevation": {
+            "type": "number",
+            "description": "Height above floor in cm"
+          },
+          "width": {
+            "type": "number",
+            "description": "New width in cm"
+          },
+          "depth": {
+            "type": "number",
+            "description": "New depth in cm"
+          },
+          "height": {
+            "type": "number",
+            "description": "New height in cm"
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Color as hex '#RRGGBB' (e.g. '#FF0000' for red), or null to reset"
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether furniture is visible in the scene"
+          },
+          "mirrored": {
+            "type": "boolean",
+            "description": "Whether furniture model is mirrored"
+          },
+          "name": {
+            "type": "string",
+            "description": "New display name for the furniture"
+          },
+          "sashPreset": {
+            "type": "string",
+            "description": "Doors/windows only. Swing arc drawn in the 2D plan, opening toward the piece's front like Sweet Home 3D's own doors: 'single_left' (hinge at the piece's left end), 'single_right', 'double' (two leaves meeting in the middle), 'none'. Use when the catalog model has no sash data (get_state reports sashes=0); 'mirrored' swaps the hinge side",
+            "enum": [
+              "single_left",
+              "single_right",
+              "double",
+              "none"
+            ]
+          },
+          "sashes": {
+            "type": "array",
+            "description": "Doors/windows only. Explicit sash list in Sweet Home 3D's convention (a left-hinged leaf opening to the front: startAngle 0, endAngle -90; right-hinged: xAxis 1, startAngle 180, endAngle 270). Overrides sashPreset; [] removes all sashes",
+            "items": {
+              "type": "object",
+              "properties": {
+                "xAxis": {
+                  "type": "number",
+                  "description": "Hinge X as a fraction of the piece width: 0 = left end, 1 = right end (default 0)"
+                },
+                "yAxis": {
+                  "type": "number",
+                  "description": "Hinge Y as a fraction of the piece depth from its back (default: front face of the frame, where Sweet Home 3D's own doors are hinged)"
+                },
+                "width": {
+                  "type": "number",
+                  "description": "Leaf width as a fraction of the piece width, > 0 (default 1)"
+                },
+                "startAngle": {
+                  "type": "number",
+                  "description": "Closed-leaf angle in degrees in the piece's frame: 0 = along the piece toward its right end, 180 = toward its left end (default 0)"
+                },
+                "endAngle": {
+                  "type": "number",
+                  "description": "Open-leaf angle in degrees; the arc sweeps from startAngle to endAngle, -90 or 270 = toward the piece's front, 90 = toward its back (default -90)"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "modify_label",
+      "description": "Modifies an existing text label on the 2D plan by ID. Use get_state to find label IDs. Only provided properties are changed; omitted ones remain unchanged. fontSize, bold, italic and alignment can each be changed on their own; a label without its own text style starts from Sweet Home 3D's default label style. Works on labels of any level; the label stays on its level.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Label ID from get_state"
+          },
+          "text": {
+            "type": "string",
+            "description": "New label text (non-empty)"
+          },
+          "x": {
+            "type": "number",
+            "description": "New X position in centimeters"
+          },
+          "y": {
+            "type": "number",
+            "description": "New Y position in centimeters"
+          },
+          "angle": {
+            "type": "number",
+            "description": "Rotation angle in degrees (clockwise)"
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Text color as hex '#RRGGBB', or null for the default color"
+          },
+          "outlineColor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Outline color as hex '#RRGGBB', or null for no outline"
+          },
+          "fontSize": {
+            "type": "number",
+            "description": "Font size in points (greater than 0)"
+          },
+          "bold": {
+            "type": "boolean",
+            "description": "Bold text"
+          },
+          "italic": {
+            "type": "boolean",
+            "description": "Italic text"
+          },
+          "alignment": {
+            "type": "string",
+            "description": "Text alignment",
+            "enum": [
+              "LEFT",
+              "CENTER",
+              "RIGHT"
+            ]
+          },
+          "elevation": {
+            "type": "number",
+            "description": "Elevation in 3D view (cm). 0 = on the floor"
+          },
+          "pitch": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Pitch angle in degrees for 3D view. null = flat on plan. 90 = vertical (like a wall sign)"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "modify_room",
+      "description": "Modifies properties of an existing room by ID. Use get_state to find room IDs. Only provided properties are changed; omitted ones remain unchanged. Colors are hex strings like '#CCBB99' (beige floor), or null to reset to default. Shininess ranges from 0.0 (matte) to 1.0 (glossy). Room geometry (points) cannot be modified — use delete_room + create_room_polygon instead.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Room ID from get_state"
+          },
+          "name": {
+            "type": "string",
+            "description": "Room name (e.g. 'Kitchen', 'Living Room')"
+          },
+          "floorVisible": {
+            "type": "boolean",
+            "description": "Whether floor surface is visible in 3D"
+          },
+          "ceilingVisible": {
+            "type": "boolean",
+            "description": "Whether ceiling surface is visible in 3D"
+          },
+          "areaVisible": {
+            "type": "boolean",
+            "description": "Whether area label is shown on the plan"
+          },
+          "floorColor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Floor color as '#RRGGBB' (e.g. '#CCBB99' for beige), or null to reset"
+          },
+          "ceilingColor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ceiling color as '#RRGGBB', or null to reset"
+          },
+          "floorShininess": {
+            "type": "number",
+            "description": "Floor shininess: 0.0 (matte) to 1.0 (glossy)"
+          },
+          "ceilingShininess": {
+            "type": "number",
+            "description": "Ceiling shininess: 0.0 (matte) to 1.0 (glossy)"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "modify_wall",
+      "description": "Modifies properties of an existing wall by ID. Use get_state to find wall IDs. Only provided properties are changed; omitted ones remain unchanged. Wall sides are relative to direction from start to end point: 'left' is the side on your left when walking from start to end, 'right' is the other side. Use 'color' to set all sides at once, or 'leftSideColor'/'rightSideColor'/'topColor' individually. Shininess 0.0 = matte, 1.0 = glossy.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Wall ID from get_state"
+          },
+          "xStart": {
+            "type": "number",
+            "description": "New X coordinate of wall start point in cm"
+          },
+          "yStart": {
+            "type": "number",
+            "description": "New Y coordinate of wall start point in cm"
+          },
+          "xEnd": {
+            "type": "number",
+            "description": "New X coordinate of wall end point in cm"
+          },
+          "yEnd": {
+            "type": "number",
+            "description": "New Y coordinate of wall end point in cm"
+          },
+          "height": {
+            "type": "number",
+            "description": "Wall height in cm (e.g. 250 for 2.5m)"
+          },
+          "heightAtEnd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Height at end point in cm for sloped walls (null = same as height)"
+          },
+          "thickness": {
+            "type": "number",
+            "description": "Wall thickness in cm"
+          },
+          "arcExtent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Arc extent in degrees for curved walls (positive = curve left, negative = curve right, null = straight)"
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Color as '#RRGGBB' for all sides at once, or null to reset all sides"
+          },
+          "leftSideColor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Left side color as '#RRGGBB', or null to reset"
+          },
+          "rightSideColor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Right side color as '#RRGGBB', or null to reset"
+          },
+          "topColor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Top color as '#RRGGBB', or null to reset"
+          },
+          "shininess": {
+            "type": "number",
+            "description": "Shininess for both sides: 0.0 (matte) to 1.0 (glossy)"
+          },
+          "leftSideShininess": {
+            "type": "number",
+            "description": "Left side shininess: 0.0 (matte) to 1.0 (glossy)"
+          },
+          "rightSideShininess": {
+            "type": "number",
+            "description": "Right side shininess: 0.0 (matte) to 1.0 (glossy)"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "place_door_or_window",
+      "description": "Places a door or window from the catalog into a specific wall. Searches the catalog by name, filtering only doors and windows (not regular furniture). The piece is automatically positioned and rotated to align with the wall. Use 'position' (0.0-1.0) to control placement along the wall: 0.0 = wall start, 0.5 = center (default), 1.0 = wall end; along the arc for round walls. Use 'elevation' for windows (typically 80-100 cm above floor). Doors usually have elevation 0 (default from catalog). Use get_state to find wall IDs and list_furniture_catalog to browse available doors/windows. Use 'catalogId' for precise selection when multiple items share the same name. Returns the furniture id for use with modify_furniture, delete_furniture.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Door/window name to search in catalog (e.g., 'door', 'window', 'French door')"
+          },
+          "catalogId": {
+            "type": "string",
+            "description": "Exact catalog ID for precise selection (bypasses name search). Use list_furniture_catalog to find catalog IDs"
+          },
+          "wallId": {
+            "type": "string",
+            "description": "ID of the wall to place the door/window in (from get_state)"
+          },
+          "position": {
+            "type": "number",
+            "description": "Position along the wall (along the arc for round walls): 0.0 = start, 0.5 = center, 1.0 = end",
+            "default": 0.5
+          },
+          "elevation": {
+            "type": "number",
+            "description": "Height above floor in cm. Doors default to 0, windows typically 80-100"
+          },
+          "mirrored": {
+            "type": "boolean",
+            "description": "Mirror the door/window model (e.g., change hinge side)",
+            "default": false
+          },
+          "sashPreset": {
+            "type": "string",
+            "description": "Doors/windows only. Swing arc drawn in the 2D plan, opening toward the piece's front like Sweet Home 3D's own doors: 'single_left' (hinge at the piece's left end), 'single_right', 'double' (two leaves meeting in the middle), 'none'. Use when the catalog model has no sash data (get_state reports sashes=0); 'mirrored' swaps the hinge side",
+            "enum": [
+              "single_left",
+              "single_right",
+              "double",
+              "none"
+            ]
+          },
+          "sashes": {
+            "type": "array",
+            "description": "Doors/windows only. Explicit sash list in Sweet Home 3D's convention (a left-hinged leaf opening to the front: startAngle 0, endAngle -90; right-hinged: xAxis 1, startAngle 180, endAngle 270). Overrides sashPreset; [] removes all sashes",
+            "items": {
+              "type": "object",
+              "properties": {
+                "xAxis": {
+                  "type": "number",
+                  "description": "Hinge X as a fraction of the piece width: 0 = left end, 1 = right end (default 0)"
+                },
+                "yAxis": {
+                  "type": "number",
+                  "description": "Hinge Y as a fraction of the piece depth from its back (default: front face of the frame, where Sweet Home 3D's own doors are hinged)"
+                },
+                "width": {
+                  "type": "number",
+                  "description": "Leaf width as a fraction of the piece width, > 0 (default 1)"
+                },
+                "startAngle": {
+                  "type": "number",
+                  "description": "Closed-leaf angle in degrees in the piece's frame: 0 = along the piece toward its right end, 180 = toward its left end (default 0)"
+                },
+                "endAngle": {
+                  "type": "number",
+                  "description": "Open-leaf angle in degrees; the arc sweeps from startAngle to endAngle, -90 or 270 = toward the piece's front, 90 = toward its back (default -90)"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "wallId"
+        ]
+      }
+    },
+    {
+      "name": "place_furniture",
+      "description": "Places a piece of furniture from the Sweet Home 3D catalog. Searches the catalog by name (case-insensitive, partial match). Coordinates are in centimeters. Angle is in degrees (0 = default orientation, 90 = rotated clockwise). Use 'catalogId' for precise selection when multiple items share the same name. Returns the furniture id for use with modify_furniture, delete_furniture.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Furniture name to search in catalog (e.g., 'bed', 'sofa', 'table')"
+          },
+          "catalogId": {
+            "type": "string",
+            "description": "Exact catalog ID for precise selection (bypasses name search). Use list_furniture_catalog to find catalog IDs"
+          },
+          "x": {
+            "type": "number",
+            "description": "X coordinate in cm"
+          },
+          "y": {
+            "type": "number",
+            "description": "Y coordinate in cm"
+          },
+          "angle": {
+            "type": "number",
+            "description": "Rotation angle in degrees",
+            "default": 0
+          },
+          "elevation": {
+            "type": "number",
+            "description": "Elevation above floor in cm (e.g., for wall-mounted items)",
+            "default": 0
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ]
+      }
+    },
+    {
+      "name": "get_state",
+      "description": "Returns the full state of the Sweet Home 3D scene: walls with coordinates, furniture with positions and IDs, rooms with polygons, labels, dimension lines, camera settings, environment (ground, sky, light, wallsAlpha, drawingMode), and levels. Each object has a stable string 'id' field that can be used in subsequent commands (delete, modify, etc.). Always call this before making changes to understand the current scene.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "list_categories",
+      "description": "Lists all furniture catalog categories with item counts. RECOMMENDED first step before browsing furniture — call this to see available categories, then use list_furniture_catalog with a category filter to browse items within a specific category. This saves tokens by avoiding a full catalog dump.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "list_furniture_catalog",
+      "description": "Lists furniture in the Sweet Home 3D catalog. Can filter by name query, category, and/or type (furniture vs doors/windows). Returns furniture names, categories, dimensions, and isDoorOrWindow flag. TIP: Call list_categories first to see available categories, then use the category filter here to browse a specific category. Use query for direct name search when you know what you're looking for. Use type='doorOrWindow' to list only doors and windows for place_door_or_window.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search query for furniture name"
+          },
+          "category": {
+            "type": "string",
+            "description": "Filter by category name"
+          },
+          "type": {
+            "type": "string",
+            "description": "Filter by type: 'all' (default), 'furniture' (excludes doors/windows), 'doorOrWindow' (only doors and windows)",
+            "enum": [
+              "all",
+              "furniture",
+              "doorOrWindow"
+            ]
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "list_levels",
+      "description": "Returns all levels (floors) in the home with their properties. Each level has: id (stable string), index (list position), name, elevation, height, floorThickness, viewable, and selected (true if this is the currently active level). Use set_selected_level to switch between levels. If no levels exist, returns an empty list (single-level homes have no explicit levels).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "list_textures_catalog",
+      "description": "Lists available textures in the Sweet Home 3D catalog. Can filter by name query and/or category. Returns texture names, categories, dimensions (width x height in cm), and creator. Use this to find the correct texture name before applying it to walls, floors, or ceilings.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search query for texture name"
+          },
+          "category": {
+            "type": "string",
+            "description": "Filter by category name"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "render_photo",
+      "description": "Renders a 3D photo of the current scene using ray-tracing (Sunflow). Returns images as native MCP image content (JPEG by default for compact size). Use format='png' for lossless quality.\n\nRECOMMENDED: Use view='overhead' for scene assessment — it automatically renders the scene from 4 bird's eye angles (NW, SE, NE, SW) with a single call, providing comprehensive 3D coverage. This is the most informative option for evaluating the scene before making changes.\n\nUse focusOn='furniture:<id>' or focusOn='room:<id>' to zoom into a specific object for detailed inspection of placement, rotation, and proportions.\n\nWALLS: By default walls are hidden in overhead mode for unobstructed view of furniture. Set hideWalls=false to show walls (useful for checking wall textures, doors, or windows).\n\nStandard mode (view omitted): returns a single image from the current or specified camera position. If 'filePath' is provided, saves image(s) to disk and returns only metadata (no base64). Use quality 'low' for quick preview, 'medium' for supersampled output (renders at 2x resolution then downscales — smoother than low, similar speed), or 'high' for photo-realistic ray-traced output.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "description": "View mode (if omitted, uses the current camera): 'overhead' for automatic bird's eye orbit rendering from 4 diagonal angles. Recommended for scene assessment. Incompatible with x/y/z/yaw parameters.",
+            "enum": [
+              "overhead"
+            ]
+          },
+          "angles": {
+            "type": "integer",
+            "description": "Number of orbital angles for overhead view: 1 (single NW-to-SE view) or 4 (all four diagonal directions). Only used with view='overhead'.",
+            "default": 4
+          },
+          "focusOn": {
+            "type": "string",
+            "description": "Focus on a specific object: 'furniture:<id>' or 'room:<id>'. Zooms the overhead camera to show only the specified object with context. Requires view='overhead'. Default angles=1 for furniture, angles=4 for room."
+          },
+          "hideWalls": {
+            "type": "boolean",
+            "description": "Hide walls in overhead render by reducing them to 1cm height. Default: true (walls hidden for unobstructed view of furniture). Set to false to show walls (e.g. to check wall textures or door/window placement). Only used with view='overhead'.",
+            "default": true
+          },
+          "width": {
+            "type": "integer",
+            "description": "Image width in pixels",
+            "default": 800
+          },
+          "height": {
+            "type": "integer",
+            "description": "Image height in pixels",
+            "default": 600
+          },
+          "quality": {
+            "type": "string",
+            "description": "Quality: 'low' (fast preview), 'medium' (supersampled — renders at 2x resolution then downscales for smoother output, same speed as low), or 'high' (ray-traced, slow)",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "default": "low"
+          },
+          "format": {
+            "type": "string",
+            "description": "Image format: 'jpeg' (smaller, default for inline) or 'png' (lossless, default for filePath). JPEG typically produces 5-10x smaller images than PNG for 3D renders.",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "default": "jpeg"
+          },
+          "filePath": {
+            "type": "string",
+            "description": "Absolute path to save image file(s). Extension is auto-corrected to match format. For overhead with angles=4, files are saved as {path}_1 through {path}_4."
+          },
+          "x": {
+            "type": "number",
+            "description": "Camera X position in cm (standard mode only)"
+          },
+          "y": {
+            "type": "number",
+            "description": "Camera Y position in cm (standard mode only)"
+          },
+          "z": {
+            "type": "number",
+            "description": "Camera Z (height) position in cm (standard mode only)"
+          },
+          "yaw": {
+            "type": "number",
+            "description": "Camera horizontal rotation in degrees (standard mode only)"
+          },
+          "pitch": {
+            "type": "number",
+            "description": "Camera vertical tilt in degrees. For overhead mode: bird's eye angle (default 30, range 0-90). For standard mode: positive = looking down."
+          },
+          "fov": {
+            "type": "number",
+            "description": "Camera field of view in degrees",
+            "default": 63
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "load_home",
+      "description": "Loads a .sh3d file from disk, replacing the current scene with the file contents. This is the inverse of save_home. Only the file's Home.xml entry is read (files saved by Sweet Home 3D 5.3 or later); files without it, or whose XML declares a DOCTYPE, are refused. All current objects (walls, furniture, rooms, labels, dimension lines, levels) are removed and replaced with the contents of the loaded file. Camera positions, environment settings, and stored cameras are also restored. The home name is set to the loaded file path.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "filePath": {
+            "type": "string",
+            "description": "Absolute path to the .sh3d file to load. The file must exist and be readable."
+          }
+        },
+        "required": [
+          "filePath"
+        ]
+      }
+    },
+    {
+      "name": "save_home",
+      "description": "Saves the current home to a .sh3d file on disk. If filePath is provided, saves to that location (Save As). If filePath is omitted, saves to the current file path (requires home to have been saved before). Returns the absolute path and file size in bytes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "filePath": {
+            "type": "string",
+            "description": "Absolute path for the .sh3d file. If omitted, saves to the current file (Home > Save). The .sh3d extension is added automatically if missing."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "export_plan_image",
+      "description": "Exports the current 2D floor plan as a PNG image (base64-encoded). Much faster than render_photo — returns the plan view as seen in the editor, showing walls, rooms, furniture outlines, labels, and dimension lines. Ideal for quick visual feedback after scene modifications. Optionally specify width to scale the output image. If filePath is provided, saves the PNG to disk and returns only metadata (no base64).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "description": "Target image width in pixels (height scales proportionally). If omitted, returns at the natural plan view size."
+          },
+          "filePath": {
+            "type": "string",
+            "description": "Absolute path to save the PNG file. Extension is auto-corrected to .png. If provided, returns metadata only (no base64 image data)."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "export_svg",
+      "description": "Exports the current 2D floor plan as SVG (Scalable Vector Graphics). Returns the SVG content as a string. Shows walls, furniture, rooms, labels, and dimension lines exactly as they appear in the plan view. If filePath is provided, saves the SVG to disk and returns only metadata. Use filePath for scenes with more than a few objects to avoid a large SVG in the response.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "filePath": {
+            "type": "string",
+            "description": "Recommended for large scenes: use filePath to save the SVG file. Absolute path. Extension is auto-corrected to .svg. If provided, returns metadata only (no SVG content in response)."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "export_to_obj",
+      "description": "Exports the entire 3D scene to Wavefront OBJ format. Returns a base64-encoded ZIP archive containing the OBJ file, MTL material definitions, and texture images. The exported model includes walls, rooms, furniture, ground, and all applied materials/textures. If 'filePath' is provided, saves the ZIP archive to disk and returns only metadata (no base64). This is recommended for large scenes to avoid oversized responses.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "filePath": {
+            "type": "string",
+            "description": "Absolute path to save the ZIP file. Extension is auto-corrected to .zip. If provided, returns metadata only (no base64 data)."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "set_camera",
+      "description": "Sets the camera mode and optionally adjusts position. Use mode 'top' for a top-down 2D view, or 'observer' for a 3D perspective view. Alternatively, use 'name' to restore a previously stored camera viewpoint (saved via store_camera). When 'name' is provided, 'mode' is not required.\n\nCOORDINATE SYSTEM (observer mode):\n- X axis: increases to the right on the 2D plan\n- Y axis: increases downward on the 2D plan (screen coordinates)\n- Z axis: height above ground floor, increases upward\n\nYAW (horizontal rotation, degrees):\n- 0 = looking south (toward +Y)\n- 90 = looking west (toward -X)\n- 180 = looking north (toward -Y)\n- 270 = looking east (toward +X)\n- Increases clockwise when viewed from above\n\nPITCH (vertical tilt, degrees):\n- 0 = looking horizontally\n- Positive values = looking downward\n- Negative values = looking upward\n\nLOOKAT: Instead of specifying yaw/pitch manually, provide a lookAt object with {x, y, z} coordinates of the target point. The camera will automatically compute yaw and pitch to look at that point. Mutually exclusive with yaw/pitch.\n\nTARGET: Auto-aim at scene center or a specific object. Values:\n- 'center' — aims at the center of the scene bounding box\n- 'furniture:<id>' — aims at the center of a furniture piece\n- 'wall:<id>' — aims at the center of a wall\n- 'room:<id>' — aims at the center of a room\nMutually exclusive with lookAt and yaw/pitch.\n\nTYPICAL VALUES:\n- z=170 approximates human eye height (170 cm)\n- pitch=10..20 gives a natural slight downward look\n- fov=63 is the default field of view\n\nEXAMPLE: To place a camera in the NW corner looking at a specific point, use x=50, y=50, z=170, lookAt={x:400, y:300, z:0}.\nEXAMPLE: To aim the camera at the scene center from the NW corner, use x=50, y=50, z=170, target='center'.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "Camera mode: 'top' (2D plan view) or 'observer' (3D perspective). Not required if 'name' is provided.",
+            "enum": [
+              "observer",
+              "top"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of a stored camera viewpoint to restore (saved via store_camera). When provided, mode is not required."
+          },
+          "x": {
+            "type": "number",
+            "description": "Camera X position in cm. X increases to the right on the 2D plan. Observer mode only."
+          },
+          "y": {
+            "type": "number",
+            "description": "Camera Y position in cm. Y increases downward on the 2D plan (screen coordinates). Observer mode only."
+          },
+          "z": {
+            "type": "number",
+            "description": "Camera height above ground in cm. Typical: 170 (eye level). Observer mode only."
+          },
+          "yaw": {
+            "type": "number",
+            "description": "Horizontal rotation in degrees. 0=south(+Y), 90=west(-X), 180=north(-Y), 270=east(+X). Increases clockwise from above. Observer mode only. Mutually exclusive with lookAt and target."
+          },
+          "pitch": {
+            "type": "number",
+            "description": "Vertical tilt in degrees. 0=horizontal, positive=down, negative=up. Typical: 10-20 for natural view. Observer mode only. Mutually exclusive with lookAt and target."
+          },
+          "fov": {
+            "type": "number",
+            "description": "Field of view in degrees. Default ~63. Observer mode only."
+          },
+          "lookAt": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "description": "Target X position in cm"
+              },
+              "y": {
+                "type": "number",
+                "description": "Target Y position in cm"
+              },
+              "z": {
+                "type": "number",
+                "description": "Target Z (height) in cm. Default: 0 (ground level)"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "description": "Target point {x, y, z} to look at. Camera yaw and pitch will be computed automatically. z is optional (defaults to 0 = ground level). Mutually exclusive with yaw/pitch and target. Observer mode only."
+          },
+          "target": {
+            "type": "string",
+            "description": "Auto-aim target. Values: 'center' (scene center), 'furniture:<id>' (aim at furniture), 'wall:<id>' (aim at wall), 'room:<id>' (aim at room). Mutually exclusive with lookAt and yaw/pitch. Observer mode only."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "set_environment",
+      "description": "Configures the 3D scene environment: ground/sky colors and textures, lighting, wall transparency, and drawing mode. All parameters are optional — only provided settings are changed. Use get_state to see current environment values. Ground and sky can have either a solid color or a texture from list_textures_catalog (texture overrides color in 3D view). Set groundTexture/skyTexture to null to remove the texture and revert to solid color. wallsAlpha controls wall transparency in 3D: 0.0 = fully opaque (default), 1.0 = fully transparent (useful for seeing inside rooms). Default colors are supplied by Sweet Home 3D.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "groundColor": {
+            "type": "string",
+            "description": "Ground color as '#RRGGBB'"
+          },
+          "groundTexture": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ground texture name from list_textures_catalog, or null to remove texture"
+          },
+          "groundTextureCategory": {
+            "type": "string",
+            "description": "Category to disambiguate ground texture name"
+          },
+          "skyColor": {
+            "type": "string",
+            "description": "Sky color as '#RRGGBB' (default '#CCE4FC' light blue)"
+          },
+          "skyTexture": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sky texture name from list_textures_catalog, or null to remove texture"
+          },
+          "skyTextureCategory": {
+            "type": "string",
+            "description": "Category to disambiguate sky texture name"
+          },
+          "lightColor": {
+            "type": "string",
+            "description": "Main light color as '#RRGGBB'. Affects 3D rendering brightness and tone"
+          },
+          "ceilingLightColor": {
+            "type": "string",
+            "description": "Ceiling light color as '#RRGGBB'. Affects ceiling illumination in 3D"
+          },
+          "wallsAlpha": {
+            "type": "number",
+            "description": "Wall transparency: 0.0 (fully opaque, default) to 1.0 (fully transparent)"
+          },
+          "drawingMode": {
+            "type": "string",
+            "description": "2D plan drawing mode: how surfaces are rendered on the plan",
+            "enum": [
+              "FILL",
+              "OUTLINE",
+              "FILL_AND_OUTLINE"
+            ]
+          },
+          "allLevelsVisible": {
+            "type": "boolean",
+            "description": "Whether all levels/floors are visible simultaneously in the plan"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "set_selected_level",
+      "description": "Sets the active (selected) level by its ID. All subsequent create commands (walls, rooms, furniture) will be placed on the selected level. Use list_levels or get_state to find level IDs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Level ID from list_levels or get_state"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "store_camera",
+      "description": "Saves the current camera position as a named viewpoint (stored camera). Use this to bookmark important views (e.g., 'Kitchen overview', 'Living room angle'). If a camera with the same name exists, it will be overwritten. Set delete=true to remove a stored camera by name.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name for the stored camera viewpoint (e.g., 'Kitchen overview')"
+          },
+          "delete": {
+            "type": "boolean",
+            "description": "Set to true to delete a stored camera by name instead of storing"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "get_cameras",
+      "description": "Returns all stored camera viewpoints (bookmarked views). Each camera has an id, name, position (x, y, z in cm), and orientation (yaw, pitch, fov in degrees). Use store_camera to save viewpoints, and set_camera with name parameter to restore one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "group_furniture",
+      "description": "Groups multiple furniture pieces into a single object (HomeFurnitureGroup). The group can be moved, rotated, and scaled as one unit. Use this after building custom furniture from primitives (e.g., a table = 1 box tabletop + 4 cylinder legs). Use get_state to find furniture IDs. Use ungroup_furniture to break the group apart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "Array of furniture IDs to group (minimum 2). All items must be top-level furniture (not already inside another group).",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2
+          },
+          "name": {
+            "type": "string",
+            "description": "Name for the group (e.g., 'Dining Table', 'Bookshelf'). Default: 'Group'"
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      }
+    },
+    {
+      "name": "ungroup_furniture",
+      "description": "Use ungroup_furniture to break a furniture group apart, returning its items to the scene as individual pieces. Only works on groups created by group_furniture or SH3D UI (Furniture > Group). Use get_state to find group IDs (items with isGroup: true).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the furniture group to ungroup (from get_state)"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "batch_commands",
+      "description": "Executes multiple commands in a single request. All commands run sequentially; failures do not stop execution. Returns individual results for each command. Maximum 50 commands per batch.\n\nEach command uses 'action' and 'params' keys (NOT 'name'/'arguments' as in MCP tools/call). Example: {\"action\":\"create_wall\",\"params\":{\"xStart\":0,\"yStart\":0,\"xEnd\":500,\"yEnd\":0}}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "commands": {
+            "type": "array",
+            "description": "Array of commands to execute sequentially. Each element is an object with 'action' (string) and optional 'params' (object).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "description": "Command action name (e.g. 'create_wall')"
+                },
+                "params": {
+                  "type": "object",
+                  "description": "Command parameters (varies per action)"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "commands"
+        ]
+      }
+    }
+  ]
+}

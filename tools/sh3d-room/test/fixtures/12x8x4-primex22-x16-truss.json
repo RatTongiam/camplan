@@ -52,20 +52,20 @@
   "cameras": [
     {
       "index": 1,
-      "x": 1.08,
+      "x": 0,
       "y": 0,
       "z": 1.8,
-      "yaw_deg": 46,
-      "pitch_deg": 8.5,
+      "yaw_deg": 27.5,
+      "pitch_deg": 10,
       "roll_deg": 0,
       "forward": [
-        0.687,
-        0.7114,
-        -0.1478
+        0.8735,
+        0.4547,
+        -0.1736
       ],
       "aim_point": [
-        4.334,
-        3.369,
+        3.521,
+        1.833,
         1.1
       ],
       "fov_deg": [
@@ -73,26 +73,26 @@
         49
       ],
       "mount": "wall",
-      "wall": "y0",
+      "wall": "x0",
       "model": "PrimeX 22",
       "lens": "6.8 mm f/1.6"
     },
     {
       "index": 2,
-      "x": 9.72,
-      "y": 6.8,
+      "x": 10.8,
+      "y": 0,
       "z": 1.8,
-      "yaw_deg": 226,
-      "pitch_deg": 8.5,
+      "yaw_deg": 152.5,
+      "pitch_deg": 10,
       "roll_deg": 0,
       "forward": [
-        -0.687,
-        -0.7114,
-        -0.1478
+        -0.8735,
+        0.4547,
+        -0.1736
       ],
       "aim_point": [
-        6.466,
-        3.431,
+        7.279,
+        1.833,
         1.1
       ],
       "fov_deg": [
@@ -100,26 +100,26 @@
         49
       ],
       "mount": "wall",
-      "wall": "yL",
+      "wall": "xW",
       "model": "PrimeX 22",
       "lens": "6.8 mm f/1.6"
     },
     {
       "index": 3,
-      "x": 9.72,
-      "y": 0,
+      "x": 10.8,
+      "y": 6.8,
       "z": 1.8,
-      "yaw_deg": 134,
-      "pitch_deg": 8.5,
+      "yaw_deg": 207.5,
+      "pitch_deg": 10,
       "roll_deg": 0,
       "forward": [
-        -0.687,
-        0.7114,
-        -0.1478
+        -0.8735,
+        -0.4547,
+        -0.1736
       ],
       "aim_point": [
-        6.466,
-        3.369,
+        7.279,
+        4.967,
         1.1
       ],
       "fov_deg": [
@@ -127,26 +127,26 @@
         49
       ],
       "mount": "wall",
-      "wall": "y0",
+      "wall": "xW",
       "model": "PrimeX 22",
       "lens": "6.8 mm f/1.6"
     },
     {
       "index": 4,
-      "x": 1.08,
+      "x": 0,
       "y": 6.8,
       "z": 1.8,
-      "yaw_deg": 314,
-      "pitch_deg": 8.5,
+      "yaw_deg": 332.5,
+      "pitch_deg": 10,
       "roll_deg": 0,
       "forward": [
-        0.687,
-        -0.7114,
-        -0.1478
+        0.8735,
+        -0.4547,
+        -0.1736
       ],
       "aim_point": [
-        4.334,
-        3.431,
+        3.521,
+        4.967,
         1.1
       ],
       "fov_deg": [
@@ -154,26 +154,26 @@
         49
       ],
       "mount": "wall",
-      "wall": "yL",
+      "wall": "x0",
       "model": "PrimeX 22",
       "lens": "6.8 mm f/1.6"
     },
     {
       "index": 5,
-      "x": 3.24,
+      "x": 1.48,
       "y": 0,
       "z": 1.8,
-      "yaw_deg": 62.5,
-      "pitch_deg": 11.5,
+      "yaw_deg": 48.5,
+      "pitch_deg": 12.5,
       "roll_deg": 0,
       "forward": [
-        0.4525,
-        0.8692,
-        -0.1994
+        0.6469,
+        0.7312,
+        -0.2164
       ],
       "aim_point": [
-        4.829,
-        3.052,
+        3.572,
+        2.365,
         1.1
       ],
       "fov_deg": [
@@ -187,20 +187,20 @@
     },
     {
       "index": 6,
-      "x": 7.56,
+      "x": 9.32,
       "y": 6.8,
       "z": 1.8,
-      "yaw_deg": 242.5,
-      "pitch_deg": 11.5,
+      "yaw_deg": 228.5,
+      "pitch_deg": 12.5,
       "roll_deg": 0,
       "forward": [
-        -0.4525,
-        -0.8692,
-        -0.1994
+        -0.6469,
+        -0.7312,
+        -0.2164
       ],
       "aim_point": [
-        5.971,
-        3.748,
+        7.228,
+        4.435,
         1.1
       ],
       "fov_deg": [
@@ -214,20 +214,20 @@
     },
     {
       "index": 7,
-      "x": 7.56,
+      "x": 9.32,
       "y": 0,
       "z": 1.8,
-      "yaw_deg": 117.5,
-      "pitch_deg": 11.5,
+      "yaw_deg": 131.5,
+      "pitch_deg": 12.5,
       "roll_deg": 0,
       "forward": [
-        -0.4525,
-        0.8692,
-        -0.1994
+        -0.6469,
+        0.7312,
+        -0.2164
       ],
       "aim_point": [
-        5.971,
-        3.052,
+        7.228,
+        2.365,
         1.1
       ],
       "fov_deg": [
@@ -241,20 +241,20 @@
     },
     {
       "index": 8,
-      "x": 3.24,
+      "x": 1.48,
       "y": 6.8,
       "z": 1.8,
-      "yaw_deg": 297.5,
-      "pitch_deg": 11.5,
+      "yaw_deg": 311.5,
+      "pitch_deg": 12.5,
       "roll_deg": 0,
       "forward": [
-        0.4525,
-        -0.8692,
-        -0.1994
+        0.6469,
+        -0.7312,
+        -0.2164
       ],
       "aim_point": [
-        4.829,
-        3.748,
+        3.572,
+        4.435,
         1.1
       ],
       "fov_deg": [
@@ -268,20 +268,20 @@
     },
     {
       "index": 9,
-      "x": 5.4,
+      "x": 4.09,
       "y": 0,
       "z": 1.8,
-      "yaw_deg": 90,
-      "pitch_deg": 13.5,
+      "yaw_deg": 72,
+      "pitch_deg": 17.5,
       "roll_deg": 0,
       "forward": [
-        0,
-        0.9724,
-        -0.2334
+        0.2947,
+        0.907,
+        -0.3007
       ],
       "aim_point": [
-        5.4,
-        2.916,
+        4.776,
+        2.111,
         1.1
       ],
       "fov_deg": [
@@ -295,20 +295,20 @@
     },
     {
       "index": 10,
-      "x": 5.4,
+      "x": 6.71,
       "y": 6.8,
       "z": 1.8,
-      "yaw_deg": 270,
-      "pitch_deg": 13.5,
+      "yaw_deg": 252,
+      "pitch_deg": 17.5,
       "roll_deg": 0,
       "forward": [
-        0,
-        -0.9724,
-        -0.2334
+        -0.2947,
+        -0.907,
+        -0.3007
       ],
       "aim_point": [
-        5.4,
-        3.884,
+        6.024,
+        4.689,
         1.1
       ],
       "fov_deg": [
@@ -322,20 +322,20 @@
     },
     {
       "index": 11,
-      "x": 10.8,
-      "y": 1.13,
+      "x": 6.71,
+      "y": 0,
       "z": 1.8,
-      "yaw_deg": 160.5,
-      "pitch_deg": 8,
+      "yaw_deg": 108,
+      "pitch_deg": 17.5,
       "roll_deg": 0,
       "forward": [
-        -0.9335,
-        0.3306,
-        -0.1392
+        -0.2947,
+        0.907,
+        -0.3007
       ],
       "aim_point": [
-        6.105,
-        2.793,
+        6.024,
+        2.111,
         1.1
       ],
       "fov_deg": [
@@ -343,26 +343,26 @@
         49
       ],
       "mount": "wall",
-      "wall": "xW",
+      "wall": "y0",
       "model": "PrimeX 22",
       "lens": "6.8 mm f/1.6"
     },
     {
       "index": 12,
-      "x": 0,
-      "y": 5.67,
+      "x": 4.09,
+      "y": 6.8,
       "z": 1.8,
-      "yaw_deg": 340.5,
-      "pitch_deg": 8,
+      "yaw_deg": 288,
+      "pitch_deg": 17.5,
       "roll_deg": 0,
       "forward": [
-        0.9335,
-        -0.3306,
-        -0.1392
+        0.2947,
+        -0.907,
+        -0.3007
       ],
       "aim_point": [
-        4.695,
-        4.007,
+        4.776,
+        4.689,
         1.1
       ],
       "fov_deg": [
@@ -370,26 +370,26 @@
         49
       ],
       "mount": "wall",
-      "wall": "x0",
+      "wall": "yL",
       "model": "PrimeX 22",
       "lens": "6.8 mm f/1.6"
     },
     {
       "index": 13,
       "x": 10.8,
-      "y": 5.67,
+      "y": 1.53,
       "z": 1.8,
-      "yaw_deg": 199.5,
-      "pitch_deg": 8,
+      "yaw_deg": 164,
+      "pitch_deg": 11.5,
       "roll_deg": 0,
       "forward": [
-        -0.9335,
-        -0.3306,
-        -0.1392
+        -0.942,
+        0.2701,
+        -0.1994
       ],
       "aim_point": [
-        6.105,
-        4.007,
+        7.493,
+        2.478,
         1.1
       ],
       "fov_deg": [
@@ -404,19 +404,19 @@
     {
       "index": 14,
       "x": 0,
-      "y": 1.13,
+      "y": 5.27,
       "z": 1.8,
-      "yaw_deg": 19.5,
-      "pitch_deg": 8,
+      "yaw_deg": 344,
+      "pitch_deg": 11.5,
       "roll_deg": 0,
       "forward": [
-        0.9335,
-        0.3306,
-        -0.1392
+        0.942,
+        -0.2701,
+        -0.1994
       ],
       "aim_point": [
-        4.695,
-        2.793,
+        3.307,
+        4.322,
         1.1
       ],
       "fov_deg": [
@@ -431,19 +431,19 @@
     {
       "index": 15,
       "x": 10.8,
-      "y": 3.4,
+      "y": 5.27,
       "z": 1.8,
-      "yaw_deg": 180,
-      "pitch_deg": 8.5,
+      "yaw_deg": 196,
+      "pitch_deg": 11.5,
       "roll_deg": 0,
       "forward": [
-        -0.989,
-        0,
-        -0.1478
+        -0.942,
+        -0.2701,
+        -0.1994
       ],
       "aim_point": [
-        6.116,
-        3.4,
+        7.493,
+        4.322,
         1.1
       ],
       "fov_deg": [
@@ -458,19 +458,19 @@
     {
       "index": 16,
       "x": 0,
-      "y": 3.4,
+      "y": 1.53,
       "z": 1.8,
-      "yaw_deg": 0,
-      "pitch_deg": 8.5,
+      "yaw_deg": 16,
+      "pitch_deg": 11.5,
       "roll_deg": 0,
       "forward": [
-        0.989,
-        0,
-        -0.1478
+        0.942,
+        0.2701,
+        -0.1994
       ],
       "aim_point": [
-        4.684,
-        3.4,
+        3.307,
+        2.478,
         1.1
       ],
       "fov_deg": [
@@ -486,20 +486,20 @@
   "capture_area": {
     "rect": [
       [
-        0.3,
-        0.3
+        0.6,
+        0.6
       ],
       [
-        10.5,
-        6.5
+        10.2,
+        6.2
       ]
     ],
     "capture_height_m": 2.2
   },
   "covered_footprint": {
     "cell_size_m": [
-      0.2267,
-      0.2296
+      0.2133,
+      0.2154
     ],
     "slices": [
       {
@@ -507,12 +507,12 @@
         "rectangles": [
           [
             [
-              0.3,
-              0.3
+              0.6,
+              0.6
             ],
             [
-              10.5,
-              6.5
+              10.2,
+              6.2
             ]
           ]
         ]
@@ -522,12 +522,12 @@
         "rectangles": [
           [
             [
-              0.3,
-              0.3
+              0.6,
+              0.6
             ],
             [
-              10.5,
-              6.5
+              10.2,
+              6.2
             ]
           ]
         ]
@@ -537,12 +537,12 @@
         "rectangles": [
           [
             [
-              0.3,
-              0.3
+              0.6,
+              0.6
             ],
             [
-              10.5,
-              6.5
+              10.2,
+              6.2
             ]
           ]
         ]
@@ -551,16 +551,16 @@
   },
   "covered_bbox": [
     [
-      0.3,
-      0.3,
+      0.6,
+      0.6,
       0
     ],
     [
-      10.5,
-      6.5,
+      10.2,
+      6.2,
       2.2
     ]
   ],
-  "share_url": "https://camplan.primamotion.tech/?w=10.8&l=6.8&h=3.6&ch=2.2&mg=0.3&n=16&k=3&tr=1&zl=1.2&mk=14&mp=4&sg=0.1&ed=1.0&an=4&am=3&ac=0.15&br=optitrack&md=x22&ln=0&mt=passive&pm=cal&up=1&st=1&wo=1&ar=0&adv=0&lang=th&mq=0&mqp=A&mqm=static&mqj=0.35&mqh=1.70&mqa=0&mqe=1&mqv=3.0&mqr=90&mqt=45&mqg=R&mqgp=45&mqgx=45&ly=sym&cams=v1.BDgAAAcIAcwAqiX4GpAHCAjUAKol-AAABwgFPACqBDgakAcIDEQAqgyoAAAHCAJxAOYdiBqQBwgJeQDmHYgAAAcIBJcA5gyoGpAHCAufAOYVGAAABwgDhAEOFRgakAcICowBDiowBGoHCAZFAKAAABYmBwgNTQCgKjAWJgcIB8sAoAAABGoHCADDAKAqMA1IBwgHCACqAAANSAcIAAAAqg",
+  "share_url": "https://camplan.primamotion.tech/?w=10.8&l=6.8&h=3.6&ch=2.2&mg=0.6&n=16&k=3&tr=1&zl=1.2&mk=14&mp=4&sg=0.1&ed=1.0&an=4&am=3&ac=0.15&br=optitrack&md=x22&ln=0&mt=passive&pm=cal&up=1&st=1&wo=1&ar=0&adv=0&lang=th&mq=0&mqp=A&mqm=static&mqj=0.35&mqh=1.70&mqa=0&mqe=1&mqv=3.0&mqr=90&mqt=45&mqg=R&mqgp=45&mqgx=45&ly=sym&cams=v1.AAAAAAcIARMAyCowAAAHCAX1AMgqMBqQBwgIGwDIAAAakAcIDP0AyAXIAAAHCAHlAPokaBqQBwgI7QD6JGgAAAcIBSMA-gXIGpAHCAwrAPoP-gAABwgC0AFeGjYakAcICdgBXho2AAAHCAQ4AV4P-hqQBwgLQAFeKjAF-gcIBmgA5gAAFJYHCA1wAOYqMBSWBwgHqADmAAAF-gcIAKAA5g",
   "coreHash": "f64c20c262a1508b9201d178982da65142b759690496293295320ed381d09704"
 }

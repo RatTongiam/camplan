@@ -25,24 +25,20 @@ for (const tc of CASES) {
     const plan = buildPlan({ room: tc.room, exportData, theme, options: { forcePlates: 2 } });
     const W = tc.room.w * 100, L = tc.room.l * 100;
 
-    // Mount mode rule: truss only when max side > 10 m
     assert.equal(determineMountMode(tc.room, theme), tc.expectedMode);
     assert.equal(plan.mountMode, tc.expectedMode);
 
-    // Truss camera alignment (± 2 cm on truss line)
     if (tc.expectedMode === 'truss') {
       const ins = theme.mount.truss.inset_cm;
       for (const c of plan.cameras) {
         const d = Math.min(Math.abs(c.xCm - ins), Math.abs(c.xCm - (W - ins)), Math.abs(c.yCm - ins), Math.abs(c.yCm - (L - ins)));
         assert.ok(d <= 2.01, `Camera C${c.index} off truss line by ${d} cm`);
       }
-      // Every truss leg outside capture rect
       for (const [lx, ly] of plan.trussLegs) {
         assert.ok(outsideCaptureRect(plan.captureRect, lx, ly, 0), `Truss leg (${lx}, ${ly}) inside capture rect`);
       }
     }
 
-    // All placed cameras, lights, and station inside room (bay counts as room)
     for (const c of plan.cameras) {
       assert.ok(c.xCm >= -0.1 && c.xCm <= W + 0.1 && c.yCm >= -plan.bayWindow.depth - 0.1 && c.yCm <= L + 0.1);
     }
@@ -54,7 +50,7 @@ for (const tc of CASES) {
       }
     }
 
-    // Even light spacing (max - min spacing <= 1 cm per axis) on unskipped grid coordinates
+    // Even light spacing on rail mode
     const xs = [...new Set(plan.lights.map((p) => p[0]))].sort((a, b) => a - b);
     const ys = [...new Set(plan.lights.map((p) => p[1]))].sort((a, b) => a - b);
     if (xs.length >= 3 && tc.expectedMode === 'rail') {
@@ -66,31 +62,27 @@ for (const tc of CASES) {
       assert.ok(Math.max(...dys) - Math.min(...dys) <= 1.01, `Uneven light Y spacing: ${dys}`);
     }
 
-    // Control station outside capture rect (unless room is warned too tight)
-    if (!plan.warnings.some((w) => w.includes('too tight'))) {
-      assert.ok(outsideCaptureRect(plan.captureRect, plan.stationPos[0], plan.stationPos[1], 0), 'Control station inside capture rect');
-    }
+    // With walkway_m = 1.2, control station fits outside capture rect with no "too tight" warning
+    assert.ok(!plan.warnings.some((w) => w.includes('too tight')), `Unexpected too-tight warning: ${plan.warnings}`);
+    assert.ok(outsideCaptureRect(plan.captureRect, plan.stationPos[0], plan.stationPos[1], 0), 'Control station inside capture rect');
 
-    // Door (south) and bay window (north) on opposite walls and not overlapping rail-mode cameras
+    // High rail cameras do not trigger bay/door overlap warnings
     assert.equal(theme.door.wall, 'south');
     assert.equal(theme.bay_window.wall, 'north');
+    const doorHead = (theme.door.height_cm || 208) + 20;
+    const winHead = theme.bay_window.sill_cm + 174 + 20;
     if (tc.expectedMode === 'rail') {
       for (const c of plan.cameras) {
-        if (c.wall === 'yL' && !plan.warnings.some((w) => w.includes('Door overlaps'))) {
-          assert.ok(c.xCm <= plan.door.x0 - 49.9 || c.xCm >= plan.door.x1 + 49.9, `Door overlaps C${c.index}`);
+        if (c.wall === 'yL' && c.zCm < doorHead && !plan.warnings.some((w) => w.includes('Door overlaps'))) {
+          assert.ok(c.xCm <= plan.door.x0 - 49.9 || c.xCm >= plan.door.x1 + 49.9, `Door overlaps low C${c.index}`);
         }
-        if (c.wall === 'y0' && !plan.warnings.some((w) => w.includes('Bay window overlaps'))) {
-          assert.ok(c.xCm <= plan.bayWindow.x0 - 49.9 || c.xCm >= plan.bayWindow.x1 + 49.9, `Bay window overlaps C${c.index}`);
+        if (c.wall === 'y0' && c.zCm < winHead && !plan.warnings.some((w) => w.includes('Bay window overlaps'))) {
+          assert.ok(c.xCm <= plan.bayWindow.x0 - 49.9 || c.xCm >= plan.bayWindow.x1 + 49.9, `Bay window overlaps low C${c.index}`);
         }
       }
     }
 
-    // <= 50 commands per batch
-    for (const b of plan.batches) {
-      assert.ok(b.commands.length <= 50, `Batch exceeded 50 commands: ${b.commands.length}`);
-    }
-
-    // Determinism: identical input -> identical JSON
+    for (const b of plan.batches) assert.ok(b.commands.length <= 50);
     const plan2 = buildPlan({ room: tc.room, exportData, theme, options: { forcePlates: 2 } });
     assert.equal(JSON.stringify(plan.batches), JSON.stringify(plan2.batches));
   });

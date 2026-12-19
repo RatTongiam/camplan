@@ -92,6 +92,7 @@ export function buildThreeScene(THREE, sceneJson) {
   // Procedural objects
   for (const obj of sceneJson.objects) {
     const grp = buildAsset(THREE, obj);
+    grp.name = obj.id;
     grp.position.set(obj.position[0], obj.position[1], obj.position[2]);
     grp.rotation.y = ((obj.rotationDeg || 0) * Math.PI) / 180;
     s.add(grp);

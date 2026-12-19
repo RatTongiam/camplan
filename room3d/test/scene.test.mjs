@@ -135,10 +135,74 @@ test('F17e geometry invariants: horizontal rails, downward ceiling over room, su
     assert.ok(nAttr && nAttr.getY(0) < -0.9, `Ceiling "${cl.name}" normal Y=${nAttr?.getY(0)} should point down`);
   }
 
-  // 3. Subject forward vector is parallel (±10 deg) to treadmill forward vector toward console
-  const tm = sc.objects.find((o) => o.id === 'TREADMILL');
-  const subj = sc.objects.find((o) => o.id === 'SUBJECT');
-  assert.ok(tm && subj);
-  const diff = Math.abs((((subj.rotationDeg - tm.rotationDeg) + 540) % 360) - 180);
-  assert.ok(diff <= 10, `Subject rotation (${subj.rotationDeg}) misaligned with treadmill (${tm.rotationDeg}) by ${diff} deg`);
+  // 3. F17f geometry-based alignment: belt long axis, console direction, human heel->toe forward vector, zero handrail/leg collision
+  const tmObj = scene.children.find((c) => c.name === 'TREADMILL');
+  const subjObj = scene.children.find((c) => c.name === 'SUBJECT');
+  assert.ok(tmObj && subjObj);
+  const beltMesh = tmObj.getObjectByName('treadmill_belt');
+  const consoleMesh = tmObj.getObjectByName('treadmill_console');
+  const heelL = subjObj.getObjectByName('human_heel_L');
+  const toeL = subjObj.getObjectByName('human_toe_L');
+  assert.ok(beltMesh && consoleMesh && heelL && toeL, 'Missing named sub-meshes for geometry check');
+
+  const beltBox = new THREE.Box3().setFromObject(beltMesh);
+  const beltSize = new THREE.Vector3();
+  const beltCenter = new THREE.Vector3();
+  beltBox.getSize(beltSize);
+  beltBox.getCenter(beltCenter);
+  const consoleCenter = new THREE.Box3().setFromObject(consoleMesh).getCenter(new THREE.Vector3());
+
+  const beltToConsole = new THREE.Vector3(consoleCenter.x - beltCenter.x, 0, consoleCenter.z - beltCenter.z).normalize();
+  const longAxis = beltSize.x >= beltSize.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+  if (longAxis.dot(beltToConsole) < 0) longAxis.negate();
+
+  const heelPos = new THREE.Vector3();
+  const toePos = new THREE.Vector3();
+  heelL.getWorldPosition(heelPos);
+  toeL.getWorldPosition(toePos);
+  const humanFwd = new THREE.Vector3(toePos.x - heelPos.x, 0, toePos.z - heelPos.z).normalize();
+
+  const angleDeg = Math.acos(Math.min(1, Math.max(-1, humanFwd.dot(beltToConsole)))) * 180 / Math.PI;
+  assert.ok(angleDeg <= 10, `Human heel->toe forward (${humanFwd.toArray().map((n) => n.toFixed(2))}) differs from belt->console by ${angleDeg.toFixed(1)} deg`);
+
+  const subjBox = new THREE.Box3().setFromObject(subjObj);
+  const subjCenter = subjBox.getCenter(new THREE.Vector3());
+  const perpDist = Math.abs((subjCenter.x - beltCenter.x) * beltToConsole.z - (subjCenter.z - beltCenter.z) * beltToConsole.x);
+  assert.ok(perpDist <= 0.10, `Subject off belt centerline by ${perpDist.toFixed(3)} m`);
+
+  for (const rName of ['treadmill_handrail_L', 'treadmill_handrail_R']) {
+    const rMesh = tmObj.getObjectByName(rName);
+    const rBox = new THREE.Box3().setFromObject(rMesh);
+    for (const lName of ['human_thigh_L', 'human_thigh_R', 'human_shin_L', 'human_shin_R']) {
+      const lMesh = subjObj.getObjectByName(lName);
+      const lBox = new THREE.Box3().setFromObject(lMesh);
+      assert.equal(rBox.intersectsBox(lBox), false, `Handrail ${rName} intersects leg ${lName}`);
+    }
+  }
+});
+
+test('F17f cycle geometry alignment', () => {
+  const entry = links['rat-5x4x3-treadmill'];
+  const cycLink = entry.link.replace('mqm=treadmill', 'mqm=cycle');
+  const sc = buildScene({ layout: entry.exportData, theme, scene: parseSceneFromLink(cycLink) });
+  const { scene } = buildThreeScene(THREE, sc);
+  scene.updateMatrixWorld(true);
+
+  const bkObj = scene.children.find((c) => c.name === 'BICYCLE');
+  const subjObj = scene.children.find((c) => c.name === 'SUBJECT');
+  assert.ok(bkObj && subjObj);
+  const fWheel = bkObj.getObjectByName('bicycle_front_wheel');
+  const saddle = bkObj.getObjectByName('bicycle_saddle');
+  const heelL = subjObj.getObjectByName('human_heel_L');
+  const toeL = subjObj.getObjectByName('human_toe_L');
+  assert.ok(fWheel && saddle && heelL && toeL);
+
+  const fwPos = fWheel.getWorldPosition(new THREE.Vector3());
+  const sdPos = saddle.getWorldPosition(new THREE.Vector3());
+  const bikeFwd = new THREE.Vector3(fwPos.x - sdPos.x, 0, fwPos.z - sdPos.z).normalize();
+  const hPos = heelL.getWorldPosition(new THREE.Vector3());
+  const tPos = toeL.getWorldPosition(new THREE.Vector3());
+  const humanFwd = new THREE.Vector3(tPos.x - hPos.x, 0, tPos.z - hPos.z).normalize();
+  const angleDeg = Math.acos(Math.min(1, Math.max(-1, humanFwd.dot(bikeFwd)))) * 180 / Math.PI;
+  assert.ok(angleDeg <= 10, `Cycle human forward differs from bike forward by ${angleDeg.toFixed(1)} deg`);
 });

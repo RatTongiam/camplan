@@ -1,4 +1,11 @@
-// Procedural Three.js geometry builders for room3d (F17a). Zero third-party models, zero DOM.
+// Procedural Three.js geometry builders for room3d (F17a/F17f). Zero third-party models, zero DOM.
+// Unified directional convention (F17f):
+//   - At rotationDeg = 0, directional assets (human, treadmill, bicycle) face local +X (forward), length along X, Y up.
+//     * treadmill: belt length along X, console + uprights at +X end.
+//     * bicycle: front wheel at +X end, rear trainer at -X end.
+//     * human: chest/toes/knees point +X.
+//   - Room furniture (desk, chair, monitor, keyboard, sofa, counter) keeps +Z front facing the user/room;
+//     wall-aligned items (doors, windows, curtains, rails, truss, strips) span along X with depth along Z.
 import { buildHumanGroup } from '../human.mjs';
 
 function stdMat(THREE, color, roughness = 0.6, metalness = 0.05, extra = {}) {
@@ -138,43 +145,57 @@ export function buildAsset(THREE, obj) {
     }
 
     case 'treadmill': {
+      // Built along local +X forward: length = sx (along X), height = sy (along Y), width = sz (along Z).
+      // Console & uprights at the +X end; belt top at y = 0.20 m.
       const frame = stdMat(THREE, mc.color || '#2A2A30', 0.45, 0.4);
-      const belt = stdMat(THREE, '#18181C', 0.85, 0.0);
+      const beltMat = stdMat(THREE, '#18181C', 0.85, 0.0);
       const trim = stdMat(THREE, '#B8BAC0', 0.35, 0.6);
       // Deck + belt (top at y = 0.20 m)
       g.add(box(THREE, sx, 0.18, sz, frame, 0, 0.09, 0));
-      g.add(box(THREE, sx - 0.22, 0.02, sz - 0.16, belt, 0, 0.19, -0.02));
-      // Front uprights (+Z is front/console)
-      for (const side of [-1, 1]) {
-        g.add(box(THREE, 0.06, 1.05, 0.08, trim, side * (sx / 2 - 0.06), 0.70, sz / 2 - 0.18));
-        g.add(box(THREE, 0.04, 0.04, 0.62, trim, side * (sx / 2 - 0.06), 0.96, sz / 2 - 0.48));
+      const belt = box(THREE, sx - 0.16, 0.02, sz - 0.22, beltMat, -0.02, 0.19, 0);
+      belt.name = 'treadmill_belt';
+      g.add(belt);
+      // Front uprights & side handrails (+X is front/console), kept clearly outside the belt width
+      for (const [side, label] of [[-1, 'L'], [1, 'R']]) {
+        const zOff = side * (sz / 2 - 0.04);
+        const up = box(THREE, 0.08, 1.05, 0.06, trim, sx / 2 - 0.18, 0.70, zOff);
+        up.name = `treadmill_upright_${label}`;
+        g.add(up);
+        const rail = box(THREE, 0.62, 0.04, 0.04, trim, sx / 2 - 0.48, 0.96, zOff);
+        rail.name = `treadmill_handrail_${label}`;
+        g.add(rail);
       }
-      // Console bar & screen
-      g.add(box(THREE, sx - 0.08, 0.26, 0.08, frame, 0, 1.24, sz / 2 - 0.18));
-      g.add(box(THREE, 0.34, 0.18, 0.015, stdMat(THREE, '#203048', 0.2, 0.1, { emissive: '#1D3354', emissiveIntensity: 0.4 }), 0, 1.25, sz / 2 - 0.225));
+      // Console bar & screen at +X end
+      const consoleBox = box(THREE, 0.08, 0.26, sz - 0.08, frame, sx / 2 - 0.18, 1.24, 0);
+      consoleBox.name = 'treadmill_console';
+      g.add(consoleBox);
+      g.add(box(THREE, 0.015, 0.18, 0.34, stdMat(THREE, '#203048', 0.2, 0.1, { emissive: '#1D3354', emissiveIntensity: 0.4 }), sx / 2 - 0.225, 1.25, 0));
       break;
     }
 
     case 'bicycle': {
+      // Built along local +X forward: length = sx (along X), front wheel at +X, rear trainer at -X.
       const frame = stdMat(THREE, mc.color || '#323640', 0.35, 0.7);
       const tire = stdMat(THREE, '#19191D', 0.85);
       // Rear trainer block
-      g.add(box(THREE, 0.36, 0.22, 0.28, frame, 0, 0.11, -0.45));
-      // Wheels (front at +Z)
+      g.add(box(THREE, 0.28, 0.22, 0.36, frame, -0.45, 0.11, 0));
+      // Wheels (lying in XY plane, spinning around Z)
       const fWheel = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.022, 10, 24), tire);
-      fWheel.rotation.y = Math.PI / 2;
-      fWheel.position.set(0, 0.32, 0.56);
+      fWheel.name = 'bicycle_front_wheel';
+      fWheel.position.set(0.56, 0.32, 0);
       g.add(fWheel);
       const rWheel = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.022, 10, 24), tire);
-      rWheel.rotation.y = Math.PI / 2;
-      rWheel.position.set(0, 0.32, -0.45);
+      rWheel.name = 'bicycle_rear_wheel';
+      rWheel.position.set(-0.45, 0.32, 0);
       g.add(rWheel);
       // Frame tubes
-      g.add(box(THREE, 0.035, 0.52, 0.035, frame, 0, 0.56, -0.18)); // seat tube
-      g.add(box(THREE, 0.14, 0.05, 0.24, tire, 0, 0.86, -0.20)); // saddle
-      g.add(box(THREE, 0.035, 0.035, 0.65, frame, 0, 0.70, 0.12)); // top tube
-      g.add(box(THREE, 0.44, 0.03, 0.03, frame, 0, 0.82, 0.44)); // handlebar
-      g.add(box(THREE, 0.035, 0.50, 0.035, frame, 0, 0.58, 0.48)); // fork
+      g.add(box(THREE, 0.035, 0.52, 0.035, frame, -0.18, 0.56, 0)); // seat tube
+      const saddle = box(THREE, 0.24, 0.05, 0.14, tire, -0.20, 0.86, 0);
+      saddle.name = 'bicycle_saddle';
+      g.add(saddle);
+      g.add(box(THREE, 0.65, 0.035, 0.035, frame, 0.12, 0.70, 0)); // top tube
+      g.add(box(THREE, 0.03, 0.03, 0.44, frame, 0.44, 0.82, 0)); // handlebar
+      g.add(box(THREE, 0.035, 0.50, 0.035, frame, 0.48, 0.58, 0)); // fork
       break;
     }
 

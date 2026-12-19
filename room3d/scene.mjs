@@ -4,9 +4,9 @@
 //   camplan room: metres, x = east (right on plan), y = south (down on plan), z = up (ceiling)
 //   glTF / room3d: metres, Y up -> [x_gltf, y_gltf, z_gltf] = [x_camplan, z_camplan, y_camplan]
 //     +X = east, +Y = up, +Z = south, -Z = north
-//   Rotation: camplan yaw 0 deg faces +X (east), 90 deg faces +Y (south).
-//   In glTF Y-up, an asset's local front is +Z. Rotating around +Y by rotYDeg maps +Z -> [sin(rotY), 0, cos(rotY)].
-//   So camplanYawToGltfYDeg(yaw) = (90 - yaw + 360) % 360.
+//   Rotation (F17f): directional assets (human, treadmill, bicycle) face local +X at rotationDeg = 0.
+//   Rotating +X around +Y by rotYDeg maps +X -> [cos(rotY), 0, -sin(rotY)].
+//   So camplanYawToGltfYDeg(yaw) = (-yaw + 360) % 360 (yaw 0 east -> 0, yaw 90 south -> 270).
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -17,7 +17,7 @@ export function camplanToGltf(x, y, z) {
 }
 
 export function camplanYawToGltfYDeg(yawDeg = 0, offsetDeg = 0) {
-  return r1(((90 - Number(yawDeg || 0) + offsetDeg) % 360 + 360) % 360);
+  return r1(((-Number(yawDeg || 0) + offsetDeg) % 360 + 360) % 360);
 }
 
 function clamp(v, lo, hi) {
@@ -380,7 +380,7 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
   objects.push({ id: 'KEYBOARD', asset: 'keyboard', position: camplanToGltf(deskX + 0.12, deskY - 0.18, deskH), rotationDeg: 180, size: [0.42, 0.02, 0.14], material: { color: '#2B2B30', roughness: 0.6 } });
   const opX = r3(deskX + 0.12), opY = r3(deskY - deskD / 2 - 0.28);
   objects.push({ id: 'CHAIR operator', asset: 'chair', position: camplanToGltf(opX, opY, 0), rotationDeg: 0, size: [0.58, 0.96, 0.58], material: { color: cs.chair_color, roughness: 0.7 } });
-  objects.push({ id: 'OPERATOR', asset: 'human', pose: 'seated', height: 1.72, position: camplanToGltf(opX, opY, 0), rotationDeg: 0, material: { color: cs.operator_color, accentColor: theme.subject.accent_color, roughness: 0.75 } });
+  objects.push({ id: 'OPERATOR', asset: 'human', pose: 'seated', height: 1.72, position: camplanToGltf(opX, opY, 0), rotationDeg: 270, material: { color: cs.operator_color, accentColor: theme.subject.accent_color, roughness: 0.75 } });
 
   // Mannequin scene or default standing subject at capture centre
   const heroPos = [r3(W - 0.60), r3(L - 0.60), 1.65];
@@ -403,12 +403,12 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
       const len = Math.min(6.0, Math.max(0.5, Math.min(W, L) - 0.2));
       objects.push({ id: 'SCENE walkway', asset: 'strip', position: camplanToGltf(sx, sy, 0), rotationDeg: rotY, size: [0.90, 0.003, len], material: { color: theme.floor.capture_border.color, roughness: 0.85, opacity: theme.scene.walkway_alpha } });
     } else if (mode === 'treadmill' && scene.equip !== false) {
-      objects.push({ id: 'TREADMILL', asset: 'treadmill', position: camplanToGltf(sx, sy, 0), rotationDeg: rotY, size: [0.85, 1.38, 1.90], material: { color: theme.scene.treadmill_color, roughness: 0.45 } });
+      objects.push({ id: 'TREADMILL', asset: 'treadmill', position: camplanToGltf(sx, sy, 0), rotationDeg: rotY, size: [1.90, 1.38, 0.85], material: { color: theme.scene.treadmill_color, roughness: 0.45 } });
       subjElev = theme.scene.treadmill_belt_m ?? 0.20;
       subjX = r3(clamp(sx - fx * 0.15, 0, W));
       subjY = r3(clamp(sy - fy * 0.15, 0, L));
     } else if (mode === 'cycle' && scene.equip !== false) {
-      objects.push({ id: 'BICYCLE', asset: 'bicycle', position: camplanToGltf(sx, sy, 0), rotationDeg: rotY, size: [0.50, 1.05, 1.55], material: { color: theme.scene.bicycle_color, roughness: 0.4, metalness: 0.6 } });
+      objects.push({ id: 'BICYCLE', asset: 'bicycle', position: camplanToGltf(sx, sy, 0), rotationDeg: rotY, size: [1.55, 1.05, 0.50], material: { color: theme.scene.bicycle_color, roughness: 0.4, metalness: 0.6 } });
       subjX = r3(clamp(sx + rx * 0.65, 0.2, W - 0.2));
       subjY = r3(clamp(sy + ry * 0.65, 0.2, L - 0.2));
       pose = 'static';
@@ -424,7 +424,7 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
     lookY = sy;
     subjectInfo = { active: true, mode, x: subjX, y: subjY, centerX: sx, centerY: sy, yaw: yawDeg, rotationDeg: rotY, height: h, elevation: subjElev };
   } else {
-    const faceHero = r1(((Math.atan2(heroPos[0] - capCx, heroPos[1] - capCy) * 180) / Math.PI + 360) % 360);
+    const faceHero = r1(((Math.atan2(-(heroPos[1] - capCy), heroPos[0] - capCx) * 180) / Math.PI + 360) % 360);
     objects.push({ id: 'SUBJECT', asset: 'human', pose: 'static', height: 1.70, position: camplanToGltf(capCx, capCy, 0), rotationDeg: faceHero, material: { color: theme.subject.color, accentColor: theme.subject.accent_color, roughness: 0.72 } });
   }
 
@@ -466,7 +466,7 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
     labels.push({ text: 'PRIMA MOTION', position: [1.70, cyMid], room: 'lobby' });
     if (lobbyCfg.receptionist !== false) {
       objects.push({ id: 'CHAIR receptionist', asset: 'chair', position: camplanToGltf(0.58, cyMid, 0), rotationDeg: 90, size: [0.58, 0.96, 0.58], material: { color: cs.chair_color, roughness: 0.7 } });
-      objects.push({ id: 'RECEPTIONIST', asset: 'human', pose: 'seated', height: 1.70, position: camplanToGltf(0.68, cyMid, 0), rotationDeg: 90, material: { color: cs.operator_color, accentColor: lobbyCfg.counter_color, roughness: 0.75 } });
+      objects.push({ id: 'RECEPTIONIST', asset: 'human', pose: 'seated', height: 1.70, position: camplanToGltf(0.68, cyMid, 0), rotationDeg: 0, material: { color: cs.operator_color, accentColor: lobbyCfg.counter_color, roughness: 0.75 } });
     }
 
     const sofaY = r3(cyMid + 0.18);

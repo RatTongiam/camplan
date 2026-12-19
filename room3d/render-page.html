@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>room3d headless render</title></head>
+<body style="margin:0;background:#000">
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three-mesh-bvh": "/node_modules/three-mesh-bvh/build/index.module.js",
+    "three-gpu-pathtracer": "/node_modules/three-gpu-pathtracer/build/index.module.js"
+  }
+}
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  import * as PT from 'three-gpu-pathtracer';
+  import { buildThreeScene } from './three-scene.mjs';
+  import { startRender } from './render.mjs';
+
+  window.__getGpuRenderer = () => {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (!gl) return 'none';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  };
+
+  window.__renderViewpoint = async (sceneJson, vpName, width, height, samples) => {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(width, height);
+    document.body.innerHTML = '';
+    document.body.appendChild(renderer.domElement);
+    const { scene, cameras } = buildThreeScene(THREE, sceneJson);
+    scene.background = new THREE.Color('#DCE5EF');
+    const camera = cameras.find((c) => c.name === vpName) || cameras[0];
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    const blob = await startRender({ renderer, scene, camera, THREE, samples, ptModule: PT });
+    return new Promise((resolve) => {
+      const r = new FileReader();
+      r.onloadend = () => resolve(r.result);
+      r.readAsDataURL(blob);
+    });
+  };
+</script>
+</body>
+</html>

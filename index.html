@@ -405,6 +405,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="sb-footer">
 <div class="runrow"><button class="run" id="run">คำนวณตำแหน่งกล้อง</button><button class="btn icon-only" id="copyLink" data-icon="link" data-tip-th="คัดลอกลิงก์แชร์การตั้งค่านี้" data-tip-en="Copy a shareable link to these settings"></button><button class="btn icon-only" id="copyLayout" data-icon="layout" data-tip-th="คัดลอกลิงก์พร้อม layout นี้" data-tip-en="Copy link with this exact layout"></button></div>
 <button class="btn" id="optBtn" style="width:100%;margin-top:6px" data-en="Optimize layout">หา layout ที่ดีกว่า (optimize)</button>
+<button class="btn" id="room3dBtn" style="width:100%;margin-top:6px" data-en="3D Room">ห้อง 3D</button>
 <div class="bar"><div id="prog"></div></div>
 <div id="linkMsg" hidden><div class="note" id="linkTxt"></div><input type="text" class="linkbox" id="linkBox" readonly></div>
 </div>
@@ -2715,6 +2716,37 @@ function wire() {
     $('linkMsg').hidden = false; box.value = url; box.focus(); box.select();
     $('linkTxt').textContent = TX('คัดลอกลิงก์ไม่สำเร็จอัตโนมัติ กดคัดลอกจากช่องด้านล่าง', 'Could not copy automatically; copy the link below');
     try { navigator.clipboard.writeText(url).then(() => { $('linkTxt').textContent = TX('คัดลอกลิงก์พร้อม layout นี้แล้ว', 'Link with this exact layout copied'); }, () => {}); } catch (err) { /* keep fallback text */ }
+  });
+  $('room3dBtn').addEventListener('click', async () => {
+    if (!sim) return;
+    const btn = $('room3dBtn'), prev = btn.textContent;
+    btn.disabled = true; btn.textContent = TX('กำลังโหลด 3D…', 'Loading 3D…');
+    try {
+      const P = sim.P, res = currentRes();
+      const layout = {
+        room: { w: P.W, l: P.L, h: P.H },
+        cameras: res.cams.map((c, i) => ({
+          index: i + 1, x: c.x, y: c.y, z: c.z,
+          yaw_deg: c.yaw * 180 / Math.PI, pitch_deg: c.pitch * 180 / Math.PI,
+          fov_deg: [P.hfov, P.vfov],
+          mount: (Math.abs(c.x) < 0.05 || Math.abs(c.x - P.W) < 0.05 || Math.abs(c.y) < 0.05 || Math.abs(c.y - P.L) < 0.05) ? 'wall' : 'free'
+        })),
+        capture_area: { rect: [[P.margin, P.margin], [P.W - P.margin, P.L - P.margin]] },
+        camera_body_mm: { w: 70, h: 70, d: 60 },
+        share_url: location.href.split(/[?#]/)[0] + '?' + stateToQuery(res.cams)
+      };
+      const mq = {
+        on: !!S.mq.on, mode: S.mq.mode || 'static',
+        x: S.mq.x === '' ? null : Number(S.mq.x), y: S.mq.y === '' ? null : Number(S.mq.y),
+        yaw: Number(S.mq.yaw || 0), h: Number(S.mq.h || 1.7), pose: S.mq.pose || 'A', equip: S.mq.equip !== false
+      };
+      const { openRoom3DViewer } = await import('./room3d/viewer.mjs');
+      await openRoom3DViewer({ layout, scene: mq, lang: S.lang });
+    } catch (err) {
+      alert((TX('เปิดห้อง 3D ไม่สำเร็จ: ', 'Failed to open 3D Room: ')) + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = prev;
+    }
   });
   $('pinA').addEventListener('click', () => { if (curM) { pinA = Object.assign({}, curM); renderAB(); } });
   $('pinB').addEventListener('click', () => { if (curM) { pinB = Object.assign({}, curM); renderAB(); } });

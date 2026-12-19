@@ -163,10 +163,13 @@ export function buildThreeScene(THREE, sceneJson) {
     }
   }
 
-  // Lighting (ambient + rectangular area lights matching downlights)
-  const amb = new THREE.AmbientLight('#EAECEF', 0.45);
+  // Lighting (hemisphere + ambient for crisp live WebGL preview + rectangular area lights for path tracer)
+  const amb = new THREE.AmbientLight('#EAECEF', 0.65);
   amb.name = 'AMBIENT';
   s.add(amb);
+  const hemi = new THREE.HemisphereLight('#F8F9FC', '#5C5A62', 1.15);
+  hemi.name = 'HEMI';
+  s.add(hemi);
   for (const l of sceneJson.lights) {
     if (l.type === 'area') {
       const rect = new THREE.RectAreaLight(l.color || '#FFF0DA', l.power ? l.power / 6 : 2.5, l.size[0], l.size[1]);

@@ -3,10 +3,10 @@ import { buildThreeScene } from './three-scene.mjs';
 
 export async function exportSceneGlb(sceneJson, THREE, GLTFExporter) {
   const { scene } = buildThreeScene(THREE, sceneJson);
-  // Strip AmbientLight / RectAreaLight before glTF export (glTF only supports directional/point/spot; lights live in scene.json).
+  // Strip AmbientLight / HemisphereLight / RectAreaLight before glTF export (glTF only supports directional/point/spot; lights live in scene.json).
   for (let i = scene.children.length - 1; i >= 0; i--) {
     const ch = scene.children[i];
-    if (ch.isAmbientLight || ch.isRectAreaLight) scene.remove(ch);
+    if (ch.isAmbientLight || ch.isHemisphereLight || ch.isRectAreaLight) scene.remove(ch);
   }
   const exporter = new GLTFExporter();
   return new Promise((resolve, reject) => {

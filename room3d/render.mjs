@@ -5,6 +5,7 @@ const PT_CDN = 'https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/i
 
 let activeCancelled = false;
 let activeRaf = 0;
+let activeFinish = null;
 
 export function checkPathTracerSupport(renderer) {
   const gl = renderer?.getContext?.();
@@ -21,6 +22,11 @@ export function stopRender() {
   if (activeRaf && typeof cancelAnimationFrame === 'function') {
     cancelAnimationFrame(activeRaf);
     activeRaf = 0;
+  }
+  if (typeof activeFinish === 'function') {
+    const fn = activeFinish;
+    activeFinish = null;
+    fn();
   }
 }
 
@@ -40,26 +46,36 @@ export async function startRender({ renderer, scene, camera, THREE, samples = 25
   pt.bounces = 4;
   pt.multipleImportanceSampling = true;
   pt.filterGlossyFactor = 0.5;
+  pt.minSamples = 0;
+  pt.fadeDuration = 0;
+  pt.enablePathTracing = true;
   pt.setScene(scene, camera);
 
   return new Promise((resolve) => {
-    const step = () => {
-      if (activeCancelled) {
-        pt.renderSample();
-        return finish();
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      activeFinish = null;
+      if (activeRaf && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(activeRaf);
+        activeRaf = 0;
       }
+      renderer.domElement.toBlob((blob) => {
+        try { pt.dispose?.(); } catch { /* ignore */ }
+        resolve(blob);
+      }, 'image/png');
+    };
+    activeFinish = finish;
+
+    const step = () => {
+      if (finished) return;
+      if (activeCancelled) return finish();
       pt.renderSample();
       const done = Math.floor(pt.samples);
       if (typeof onProgress === 'function') onProgress(Math.min(done, samples), samples);
       if (done >= samples) return finish();
       activeRaf = requestAnimationFrame(step);
-    };
-
-    const finish = () => {
-      renderer.domElement.toBlob((blob) => {
-        try { pt.dispose?.(); } catch { /* ignore */ }
-        resolve(blob);
-      }, 'image/png');
     };
 
     activeRaf = requestAnimationFrame(step);

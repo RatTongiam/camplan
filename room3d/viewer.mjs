@@ -180,6 +180,8 @@ export async function openRoom3DViewer({ layout, scene: sceneOpts, lang = 'en' }
         onProgress: (d, t) => { prog.textContent = `${d} / ${t}`; }
       });
       if (blob) downloadBlob(blob, `${state.activeVp}-${curSceneJson.room.w}x${curSceneJson.room.l}m.png`);
+    } catch (err) {
+      alert((th ? 'Render ไม่สำเร็จ: ' : 'Render failed: ') + err.message);
     } finally {
       state.rendering = false;
       hud.style.display = 'none';

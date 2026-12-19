@@ -10,7 +10,23 @@
     "rail": { "section_cm": 4.1, "color": "#A7A9AC", "standoff_cm": 3, "clamp_color": "#2A2A2D" },
     "stand": { "section_cm": 4, "base_cm": 50, "base_h_cm": 2, "color": "#A7A9AC" }
   },
-  "door": { "catalogId": "OlaKristianHoff#double_door", "wall": "south", "width_cm": 170, "height_cm": 208 },
+  "door": { "catalogId": "Artist373#frenchDoors", "wall": "south", "width_cm": 239.2, "height_cm": 210, "sashPreset": "none" },
+  "lobby": {
+    "enabled": true,
+    "depth_cm": 300,
+    "wall_color": "#E6E3DD",
+    "floor_texture": "Wooden floor",
+    "floor_color": "#B89B72",
+    "ceiling_color": "#F2F2F0",
+    "entrance_door": "OlaKristianHoff#double_door",
+    "entrance_width_cm": 170,
+    "counter_color": "#4D2994",
+    "counter_top_color": "#EFEBE2",
+    "sofa": "Scopia#beige_sofa",
+    "coffee_table": "eTeks#coffeeTable",
+    "plant": "Blend Swap CC-0#decorativePlant",
+    "receptionist": true
+  },
   "window_wall": {
     "sill_cm": 80,
     "window": "eTeks#doubleWindow126x163",

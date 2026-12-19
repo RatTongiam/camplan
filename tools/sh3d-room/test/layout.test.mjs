@@ -63,10 +63,12 @@ for (const tc of CASES) {
       }
     }
 
-    // 4. Walls: exactly 4, rectangle, all height H
+    // 4. Walls: exactly 4 lab walls (plus 3 lobby walls when lobby enabled), all height H
     const allCmds = plan.batches.flatMap((b) => b.commands);
     const walls = allCmds.filter((c) => c.action === 'create_wall');
-    assert.equal(walls.length, 4, `Expected 4 flat walls, got ${walls.length}`);
+    const labWalls = walls.filter((w) => !String(w._storeId || '').includes('lobby'));
+    assert.equal(labWalls.length, 4, `Expected 4 flat lab walls, got ${labWalls.length}`);
+    assert.equal(walls.length, plan.lobby.enabled ? 7 : 4);
     for (const w of walls) assert.equal(w.params.height, H);
 
     // 5. Openings never within blocking zone of a camera after sliding (or a warning)
@@ -202,4 +204,34 @@ test('F14f scene modes: treadmill (Rat link), cycle, golf, walk, mqe=0, mq=0', (
   const offPlan = buildPlan({ exportData: rat.exportData, theme, scene: parseSceneFromLink(offLink) });
   assert.equal(offPlan.scene.active, false);
   assert.ok(!offPlan.batches.flatMap((b) => b.commands).some((c) => c.params?.catalogId === theme.scene.treadmill));
+});
+
+test('F14g reception lobby and --no-lobby flag', () => {
+  const rat = links['rat-5x4x3-treadmill'];
+  const W = rat.exportData.room.w * 100;
+  const L = rat.exportData.room.l * 100;
+
+  // With lobby enabled (default)
+  const plan = buildPlan({ exportData: rat.exportData, theme, scene: parseSceneFromLink(rat.link) });
+  assert.equal(plan.lobby.enabled, true);
+  assert.equal(plan.lobby.entrance.wall, 'lobby-south');
+  assert.equal(plan.door.wall, 'south');
+  assert.ok(plan.lobby.clearPathCm >= 120, `Lobby clear path ${plan.lobby.clearPathCm} < 120 cm`);
+  const [[lx0, ly0], [lx1, ly1]] = plan.lobby.bounds;
+  assert.equal(lx0, 0);
+  assert.equal(lx1, W);
+  assert.equal(ly0, L);
+  assert.ok(ly1 >= L + 250);
+  // Counter strictly inside lobby west side, not blocking entrance or lab door X span
+  const [[cx0, cy0], [cx1, cy1]] = plan.lobby.counterBounds;
+  assert.ok(cx0 >= 0 && cx1 <= W && cy0 >= L && cy1 <= ly1);
+  assert.ok(cx1 < plan.lobby.entrance.center - plan.lobby.entrance.width / 2 + 10 || cy1 < ly1 - 40);
+  assert.ok(plan.storedCameras.some((c) => c.name === 'Lobby'));
+
+  // With --no-lobby
+  const noLobbyPlan = buildPlan({ exportData: rat.exportData, theme, scene: parseSceneFromLink(rat.link), options: { noLobby: true } });
+  assert.equal(noLobbyPlan.lobby.enabled, false);
+  const noLobbyWalls = noLobbyPlan.batches.flatMap((b) => b.commands).filter((c) => c.action === 'create_wall');
+  assert.equal(noLobbyWalls.length, 4);
+  assert.ok(!noLobbyPlan.storedCameras.some((c) => c.name === 'Lobby'));
 });

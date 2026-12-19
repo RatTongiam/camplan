@@ -333,15 +333,32 @@ export function buildPlan({ exportData, theme, scene = null, options = {} }) {
     windows.push({ start: s, end: r2(s + winW), center: r2(s + winW / 2) });
   }
 
-  // ---------- Stage 1: exactly 4 flat walls + room polygon + environment
+  const lobbyCfg = theme.lobby || {};
+  const lobbyEnabled = lobbyCfg.enabled !== false && !options.noLobby;
+  const lobbyD = r2(Math.max(250, lobbyCfg.depth_cm || 300));
+  let lobbyInfo = { enabled: false };
+
+  // ---------- Stage 1: exactly 4 flat lab walls (+ 3 lobby walls if enabled) + room polygon + environment
   const wallDefs = [
     ['north', -halfT, -halfT, W + halfT, -halfT],
     ['east', W + halfT, -halfT, W + halfT, L + halfT],
     ['south', W + halfT, L + halfT, -halfT, L + halfT],
     ['west', -halfT, L + halfT, -halfT, -halfT]
   ];
+  const lobbyWallDefs = lobbyEnabled ? [
+    ['lobby-east', W + halfT, L + halfT, W + halfT, L + lobbyD + halfT],
+    ['lobby-south', W + halfT, L + lobbyD + halfT, -halfT, L + lobbyD + halfT],
+    ['lobby-west', -halfT, L + lobbyD + halfT, -halfT, L + halfT]
+  ] : [];
   const stage1 = [];
   for (const [label, xStart, yStart, xEnd, yEnd] of wallDefs) {
+    stage1.push({
+      action: 'create_wall',
+      _storeId: `wall:${label}`,
+      params: { xStart: r2(xStart), yStart: r2(yStart), xEnd: r2(xEnd), yEnd: r2(yEnd), thickness: wallThick, height: H }
+    });
+  }
+  for (const [label, xStart, yStart, xEnd, yEnd] of lobbyWallDefs) {
     stage1.push({
       action: 'create_wall',
       _storeId: `wall:${label}`,
@@ -360,6 +377,20 @@ export function buildPlan({ exportData, theme, scene = null, options = {} }) {
       ceilingColor: theme.ceiling.color
     }
   });
+  if (lobbyEnabled) {
+    stage1.push({
+      action: 'create_room_polygon',
+      _storeId: 'room:lobby',
+      params: {
+        name: 'Reception',
+        points: [{ x: 0, y: L }, { x: W, y: L }, { x: W, y: L + lobbyD }, { x: 0, y: L + lobbyD }],
+        ceilingVisible: true,
+        areaVisible: false,
+        floorColor: lobbyCfg.floor_color || '#B89B72',
+        ceilingColor: lobbyCfg.ceiling_color || theme.ceiling.color
+      }
+    });
+  }
   stage1.push({
     action: 'set_environment',
     params: {
@@ -389,11 +420,6 @@ export function buildPlan({ exportData, theme, scene = null, options = {} }) {
       }
     });
   }
-  stage2.push({
-    action: 'modify_room',
-    params: { id: '$room:main', floorShininess: 0, ceilingShininess: 0 }
-  });
-
   const posOnWall = (wallName, coord) => {
     if (wallName === 'north') return clamp((coord + halfT) / (W + wallThick), 0.05, 0.95);
     if (wallName === 'south') return clamp((W + halfT - coord) / (W + wallThick), 0.05, 0.95);
@@ -402,13 +428,59 @@ export function buildPlan({ exportData, theme, scene = null, options = {} }) {
   };
 
   stage2.push({
+    action: 'modify_room',
+    params: { id: '$room:main', floorShininess: 0, ceilingShininess: 0 }
+  });
+  if (lobbyEnabled) {
+    for (const [label] of lobbyWallDefs) {
+      stage2.push({
+        action: 'modify_wall',
+        params: { id: `$wall:${label}`, color: lobbyCfg.wall_color || '#E6E3DD', shininess: 0 }
+      });
+    }
+    stage2.push({
+      action: 'connect_walls',
+      params: { wall1Id: '$wall:lobby-east', wall2Id: '$wall:lobby-south', wall1End: 'end', wall2End: 'start' }
+    });
+    stage2.push({
+      action: 'connect_walls',
+      params: { wall1Id: '$wall:lobby-south', wall2Id: '$wall:lobby-west', wall1End: 'end', wall2End: 'start' }
+    });
+    stage2.push({
+      action: 'modify_room',
+      params: { id: '$room:lobby', floorShininess: 0, ceilingShininess: 0 }
+    });
+    if (lobbyCfg.floor_texture) {
+      stage2.push({
+        action: 'apply_texture',
+        params: { targetType: 'room', targetId: '$room:lobby', surface: 'floor', textureName: lobbyCfg.floor_texture }
+      });
+    }
+    // Main entrance double door on lobby-south (opposite lab glass door), offset opposite counter (slightly east)
+    const entW = lobbyCfg.entrance_width_cm || 170;
+    const entCenter = r2(clamp(doorCenter + 20, 120 + entW / 2 + 10, W - entW / 2 - 20));
+    stage2.push({
+      action: 'place_door_or_window',
+      params: {
+        catalogId: lobbyCfg.entrance_door || 'OlaKristianHoff#double_door',
+        wallId: '$wall:lobby-south',
+        position: r2(posOnWall('south', entCenter)),
+        elevation: 0,
+        sashPreset: 'double'
+      }
+    });
+    lobbyInfo._entCenter = entCenter;
+    lobbyInfo._entW = entW;
+  }
+
+  stage2.push({
     action: 'place_door_or_window',
     params: {
       catalogId: theme.door.catalogId,
       wallId: `$wall:${doorWall}`,
       position: r2(posOnWall(doorWall, doorCenter)),
       elevation: 0,
-      sashPreset: 'double'
+      sashPreset: theme.door.sashPreset || 'double'
     }
   });
   for (const win of windows) {
@@ -907,6 +979,94 @@ export function buildPlan({ exportData, theme, scene = null, options = {} }) {
     { name: 'Operator', x: opCamX, y: opCamY, z: 145, lookAt: { x: lookX, y: lookY, z: 100 }, fov: 62 },
     { name: 'Overview', x: ovCamX, y: ovCamY, z: r2(H - 30), lookAt: { x: lookX, y: lookY, z: 90 }, fov: 70 }
   ];
+
+  // Reception lobby furniture, counter, lighting, and stored camera (F14g)
+  if (lobbyEnabled) {
+    const entCenter = lobbyInfo._entCenter;
+    const entW = lobbyInfo._entW;
+    const ctrCol = lobbyCfg.counter_color || '#4D2994';
+    const ctrTopCol = lobbyCfg.counter_top_color || '#EFEBE2';
+    const cyMid = r2(L + lobbyD / 2);
+    // Custom reception counter on west side, facing +X east (towards entrance & sofa)
+    // Shift east so the receptionist sits cleanly inside the lobby without touching the west wall.
+    const cY0 = r2(cyMid - 90), cY1 = r2(cyMid + 90);
+    // Front panel 180 x 40 x 110 cm (depth along X, length along Y)
+    rest.push(extrudeRect('LOBBY counter front', 105, cY0, 145, cY1, 0, 110, ctrCol));
+    // Light top 190 x 60 x 3 cm at 110 cm
+    rest.push(extrudeRect('LOBBY counter top', 95, cY0 - 5, 155, cY1 + 5, 110, 3, ctrTopCol));
+    // Work desk behind it at 75 cm (180 x 60)
+    rest.push(extrudeRect('LOBBY counter desk', 45, cY0, 105, cY1, 72, 3, ctrTopCol));
+    rest.push({ action: 'add_label', params: { text: 'PRIMA MOTION', x: 170, y: cyMid } });
+
+    const counterBounds = [[45, cY0 - 5], [155, cY1 + 5]];
+    if (lobbyCfg.receptionist !== false) {
+      // Reuse F14e seated operator pair behind counter facing east (+X => angle 270)
+      rest.push({
+        action: 'place_furniture',
+        params: { catalogId: cs.chair, x: r2(78 - (cs.chair_back_offset_cm || 0)), y: cyMid, elevation: 0, angle: 270 }
+      });
+      rest.push({
+        action: 'place_furniture',
+        params: { catalogId: cs.operator, x: 78, y: cyMid, elevation: Number(cs.operator_elevation_cm || 0), angle: 270 }
+      });
+    }
+
+    // Waiting area on east side: sofa against lobby-east wall, coffee table in front, plant in north-east corner
+    const sofaX = r2(W - 37);
+    const sofaY = r2(cyMid + 18);
+    rest.push({
+      action: 'place_furniture',
+      params: { catalogId: lobbyCfg.sofa || 'Scopia#beige_sofa', x: sofaX, y: sofaY, elevation: 0, angle: 90 }
+    });
+    const tableX = r2(W - 74 - 22 - 23);
+    const tableY = sofaY;
+    rest.push({
+      action: 'place_furniture',
+      params: { catalogId: lobbyCfg.coffee_table || 'eTeks#coffeeTable', x: tableX, y: tableY, elevation: 0, angle: 90 }
+    });
+    rest.push({
+      action: 'place_furniture',
+      params: { catalogId: lobbyCfg.plant || 'Blend Swap CC-0#decorativePlant', x: r2(W - 35), y: r2(L + 30), elevation: 0, angle: 0 }
+    });
+
+    // Clear path check from entrance to lab glass door: between counter front (x=155) and coffee table west edge (W-142)
+    const tableWestX = r2(W - 74 - 22 - 46);
+    const clearPathCm = r2(tableWestX - 155);
+    if (clearPathCm < 120) {
+      warnings.push(`lobby clear path is ${clearPathCm} cm (< 120 cm)`);
+    }
+
+    // Lobby downlights on even grid + 2 downlights over the sofa waiting area
+    const lobbyLx = gridCoords(W);
+    const lobbyLyRaw = gridCoords(lobbyD).map((y) => r2(L + y));
+    for (const x of lobbyLx) {
+      for (const y of lobbyLyRaw) {
+        rest.push({ action: 'place_furniture', _light: true, params: { catalogId: lg.catalogId, x, y, elevation: lightZ, angle: 0 } });
+      }
+    }
+    rest.push({ action: 'place_furniture', _light: true, params: { catalogId: lg.catalogId, x: r2(W - 65), y: r2(cyMid - 60), elevation: lightZ, angle: 0 } });
+    rest.push({ action: 'place_furniture', _light: true, params: { catalogId: lg.catalogId, x: r2(W - 65), y: r2(cyMid + 60), elevation: lightZ, angle: 0 } });
+
+    storedCameras.push({
+      name: 'Lobby',
+      x: entCenter,
+      y: r2(L + lobbyD - 25),
+      z: 160,
+      lookAt: { x: doorCenter, y: L, z: 120 },
+      fov: 65
+    });
+
+    lobbyInfo = {
+      enabled: true,
+      bounds: [[0, L], [W, L + lobbyD]],
+      depthCm: lobbyD,
+      entrance: { wall: 'lobby-south', center: entCenter, width: entW },
+      counterBounds,
+      sofaBounds: [[W - 74, cyMid - 112], [W, cyMid + 112]],
+      tableWestX,
+      clearPathCm
+    };
+  }
   for (const sc of storedCameras) {
     postFix.push({ action: 'set_camera', params: { mode: 'observer', x: sc.x, y: sc.y, z: sc.z, lookAt: sc.lookAt, fov: sc.fov } });
     postFix.push({ action: 'store_camera', params: { name: sc.name } });
@@ -936,6 +1096,7 @@ export function buildPlan({ exportData, theme, scene = null, options = {} }) {
     desk: { x: deskX, y: deskY, angle: deskAngle, bounds: deskBounds },
     stationPos,
     scene: sceneInfo,
+    lobby: lobbyInfo,
     storedCameras,
     warnings,
     batches

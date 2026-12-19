@@ -11,7 +11,7 @@ const CAMPLAN_MCP = 'https://mcp.primamotion.tech/mcp';
 const SH3D_MCP = process.env.SH3D_MCP_URL || 'http://127.0.0.1:9877/mcp';
 
 function parseArgs(argv) {
-  const out = { link: null, theme: 'prima-lab', forcePlates: 0, curtains: null, overlays: false, out: null, preview: null, dryRun: null };
+  const out = { link: null, theme: 'prima-lab', forcePlates: 0, curtains: null, overlays: false, noLobby: false, out: null, preview: null, dryRun: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--link') out.link = argv[++i];
@@ -19,6 +19,7 @@ function parseArgs(argv) {
     else if (a === '--force-plates') out.forcePlates = Number(argv[++i]);
     else if (a === '--curtains') out.curtains = argv[++i];
     else if (a === '--overlays') out.overlays = true;
+    else if (a === '--no-lobby') out.noLobby = true;
     else if (a === '--out') out.out = argv[++i];
     else if (a === '--preview') out.preview = argv[++i];
     else if (a === '--dry-run') out.dryRun = argv[++i];

@@ -35,7 +35,7 @@ function rectContains(rect, x, y) {
 const WALL_NAMES = { y0: 'north', yL: 'south', x0: 'west', xW: 'east' };
 const OPPOSITE_WALL = { south: 'north', north: 'south', west: 'east', east: 'west' };
 
-function inferWallKey(c, W, L, tol = 0.05) {
+function inferWallKey(c, W, L, tol = 0.10) {
   if (c.mount === 'free') return null;
   if (c.wall && WALL_NAMES[c.wall]) return c.wall;
   if (Math.abs(c.y) <= tol) return 'y0';

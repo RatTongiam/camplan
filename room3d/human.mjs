@@ -87,10 +87,12 @@ export function buildHumanGroup(THREE, { height = 1.7, pose = 'static', color = 
     shR = [0.14, 1.10, 0.22]; elR = [0.02, 0.92, 0.36];
   }
 
-  // Torso, neck, head
-  addSeg([0, hipY, 0], [0, hipY + 0.50, leanZ], 0.11, accentMat);
-  addSeg([0, hipY + 0.50, leanZ], [0, hipY + 0.59, leanZ], 0.045);
-  addJoint([0, hipY + 0.70, leanZ], 0.102);
+  // Torso, neck, head (overlapping slightly so no gaps appear at joints)
+  addSeg([0, hipY - 0.04, 0], [0, hipY + 0.52, leanZ], 0.115, accentMat);
+  addSeg([0, hipY + 0.48, leanZ], [0, hipY + 0.64, leanZ], 0.048);
+  addJoint([0, hipY + 0.70, leanZ], 0.105);
+  addJoint([-0.10, hipY, 0], 0.075, accentMat);
+  addJoint([0.10, hipY, 0], 0.075, accentMat);
 
   // Shoulders
   const shY = hipY + 0.46;

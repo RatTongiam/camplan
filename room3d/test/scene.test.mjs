@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import validator from 'gltf-validator';
 import { buildScene } from '../scene.mjs';
+import { buildThreeScene } from '../three-scene.mjs';
 import { exportSceneGlb } from '../glb.mjs';
 import { buildPlanSvg } from '../plan-svg.mjs';
 import { parseSceneFromLink } from '../../tools/sh3d-room/build.mjs';
@@ -105,4 +106,39 @@ test('plan.svg snapshot (Rat 5x4x3 treadmill)', () => {
   assert.ok(svg1.includes('<svg') && svg1.includes('width="420mm"'));
   assert.ok(svg1.includes('Prima Motion Lab'));
   assert.ok(svg1.includes('C1') && svg1.includes('C8'));
+});
+
+test('F17e geometry invariants: horizontal rails, downward ceiling over room, subject aligned with treadmill', () => {
+  const entry = links['rat-5x4x3-treadmill'];
+  const sc = buildScene({ layout: entry.exportData, theme, scene: parseSceneFromLink(entry.link) });
+  const { scene } = buildThreeScene(THREE, sc);
+  scene.updateMatrixWorld(true);
+
+  // 1. Every rail's bounding box height <= 0.2 m, and all 8 wall cameras mount on rails (0 stands)
+  const rails = scene.children.filter((c) => c.name.startsWith('RAIL '));
+  const stands = scene.children.filter((c) => c.name.startsWith('STAND '));
+  assert.equal(rails.length, 4, `Expected 4 horizontal rails, got ${rails.length}`);
+  assert.equal(stands.length, 0, `Expected 0 floor stands, got ${stands.length}`);
+  for (const r of rails) {
+    const box = new THREE.Box3().setFromObject(r);
+    const h = box.max.y - box.min.y;
+    assert.ok(h <= 0.2, `Rail "${r.name}" height ${h.toFixed(3)} m > 0.2 m`);
+  }
+
+  // 2. Ceilings sit over the room (+Z > 0) and normals point down (normal.y < -0.9)
+  const ceilings = scene.children.filter((c) => c.name.startsWith('ceiling-'));
+  assert.equal(ceilings.length, 2);
+  for (const cl of ceilings) {
+    const box = new THREE.Box3().setFromObject(cl);
+    assert.ok(box.min.z >= -0.01 && box.max.z > 0.5, `Ceiling "${cl.name}" Z bounds outside room: [${box.min.z}, ${box.max.z}]`);
+    const nAttr = cl.geometry.attributes.normal;
+    assert.ok(nAttr && nAttr.getY(0) < -0.9, `Ceiling "${cl.name}" normal Y=${nAttr?.getY(0)} should point down`);
+  }
+
+  // 3. Subject forward vector is parallel (±10 deg) to treadmill forward vector toward console
+  const tm = sc.objects.find((o) => o.id === 'TREADMILL');
+  const subj = sc.objects.find((o) => o.id === 'SUBJECT');
+  assert.ok(tm && subj);
+  const diff = Math.abs((((subj.rotationDeg - tm.rotationDeg) + 540) % 360) - 180);
+  assert.ok(diff <= 10, `Subject rotation (${subj.rotationDeg}) misaligned with treadmill (${tm.rotationDeg}) by ${diff} deg`);
 });

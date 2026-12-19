@@ -2740,7 +2740,7 @@ function wire() {
           index: i + 1, x: c.x, y: c.y, z: c.z,
           yaw_deg: c.yaw * 180 / Math.PI, pitch_deg: c.pitch * 180 / Math.PI,
           fov_deg: [P.hfov, P.vfov],
-          mount: (Math.abs(c.x) < 0.05 || Math.abs(c.x - P.W) < 0.05 || Math.abs(c.y) < 0.05 || Math.abs(c.y - P.L) < 0.05) ? 'wall' : 'free'
+          mount: (Math.abs(c.x) <= 0.10 || Math.abs(c.x - P.W) <= 0.10 || Math.abs(c.y) <= 0.10 || Math.abs(c.y - P.L) <= 0.10) ? 'wall' : 'free'
         })),
         capture_area: { rect: [[P.margin, P.margin], [P.W - P.margin, P.L - P.margin]] },
         camera_body_mm: { w: 70, h: 70, d: 60 },

@@ -68,8 +68,8 @@ export function buildThreeScene(THREE, sceneJson) {
     fl.polygon.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, -y) : shape.lineTo(x, -y)));
     shape.closePath();
     const geo = new THREE.ShapeGeometry(shape);
-    geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: fl.color, roughness: fl.roughness ?? 0.85, metalness: 0.0 });
+    geo.rotateX(-Math.PI / 2); // (x, -y, 0) -> (x, 0, +y), normal (0, +1, 0) up
+    const mat = new THREE.MeshStandardMaterial({ color: fl.color, roughness: fl.roughness ?? 0.85, metalness: 0.0, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = fl.id;
     mesh.position.y = fl.y;
@@ -78,11 +78,11 @@ export function buildThreeScene(THREE, sceneJson) {
   }
   for (const cl of sceneJson.ceilings) {
     const shape = new THREE.Shape();
-    cl.polygon.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, -y) : shape.lineTo(x, -y)));
+    cl.polygon.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
     shape.closePath();
     const geo = new THREE.ShapeGeometry(shape);
-    geo.rotateX(Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: cl.color, roughness: cl.roughness ?? 0.95, metalness: 0.0 });
+    geo.rotateX(Math.PI / 2); // (x, +y, 0) -> (x, 0, +y), normal (0, -1, 0) down into room
+    const mat = new THREE.MeshStandardMaterial({ color: cl.color, roughness: cl.roughness ?? 0.95, metalness: 0.0, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = cl.id;
     mesh.position.y = cl.y;

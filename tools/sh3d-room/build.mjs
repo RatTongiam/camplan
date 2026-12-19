@@ -40,6 +40,64 @@ function hasSavedCamsParam(link) {
   }
 }
 
+const MQ_MODES = ['static', 'cmj', 'walk', 'treadmill', 'cycle', 'golf'];
+export function parseSceneFromLink(link) {
+  const def = {
+    on: false,
+    mode: 'static',
+    x: null,
+    y: null,
+    yaw: 0,
+    pose: 'A',
+    h: 1.70,
+    jh: 0.35,
+    equip: true,
+    treadSpd: 3.0,
+    cycRpm: 90,
+    cycTr: 45,
+    golfHand: 'R',
+    golfPel: 45,
+    golfXf: 45
+  };
+  if (!link) return def;
+  let sp;
+  try {
+    sp = new URL(link).searchParams;
+  } catch {
+    const qIdx = String(link).indexOf('?');
+    sp = new URLSearchParams(qIdx >= 0 ? String(link).slice(qIdx + 1) : String(link));
+  }
+  const parseNum = (key, fallback) => {
+    const raw = sp.get(key);
+    if (raw === null || raw.trim() === '') return fallback;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  if (sp.get('mq') === '1') def.on = true;
+  if (sp.get('mq') === '0') def.on = false;
+  const m = sp.get('mqm');
+  if (m && MQ_MODES.includes(m)) def.mode = m;
+  const xRaw = sp.get('mqx');
+  if (xRaw !== null && xRaw.trim() !== '' && Number.isFinite(Number(xRaw))) def.x = Number(xRaw);
+  const yRaw = sp.get('mqy');
+  if (yRaw !== null && yRaw.trim() !== '' && Number.isFinite(Number(yRaw))) def.y = Number(yRaw);
+  def.yaw = parseNum('mqa', def.yaw);
+  const p = sp.get('mqp');
+  if (p === 'A' || p === 'T') def.pose = p;
+  def.h = Math.min(2.0, Math.max(1.4, parseNum('mqh', def.h)));
+  def.jh = parseNum('mqj', def.jh);
+  if (sp.get('mqe') === '0') def.equip = false;
+  if (sp.get('mqe') === '1') def.equip = true;
+  def.treadSpd = parseNum('mqv', def.treadSpd);
+  def.cycRpm = parseNum('mqr', def.cycRpm);
+  def.cycTr = parseNum('mqt', def.cycTr);
+  const g = sp.get('mqg');
+  if (g === 'L' || g === 'R') def.golfHand = g;
+  def.golfPel = parseNum('mqgp', def.golfPel);
+  def.golfXf = parseNum('mqgx', def.golfXf);
+  return def;
+}
+
 function modelLabelFromLink(link, exportData) {
   try {
     const u = new URL(link || exportData?.share_url || '');
@@ -149,8 +207,9 @@ export async function runBuilder(opts) {
     console.warn('[warn] link has no saved camera layout — camplan computed one; open the link in camplan, adjust, copy the share link again');
   }
 
+  const scene = opts.scene || parseSceneFromLink(opts.link);
   const exportData = opts.exportData || await fetchCamplanExport(opts.link);
-  const plan = buildPlan({ exportData, theme, options: opts });
+  const plan = buildPlan({ exportData, theme, scene, options: opts });
   const room = exportData.room;
   const modelLabel = modelLabelFromLink(opts.link, exportData);
   const defaultOut = path.join(os.homedir(), 'Documents', 'Prima Rooms', `Lab ${room.w}x${room.l}x${room.h} ${modelLabel} x${exportData.cameras.length}.sh3d`);

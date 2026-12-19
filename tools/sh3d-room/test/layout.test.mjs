@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildPlan, determineMountMode } from '../layout.mjs';
+import { buildPlan, determineMountMode, camplanYawToSh3dAngle } from '../layout.mjs';
+import { parseSceneFromLink } from '../build.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const theme = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'themes', 'prima-lab.json'), 'utf8'));
@@ -127,4 +128,78 @@ test('free cameras get floor stands', () => {
   const plan = buildPlan({ exportData: base, theme });
   assert.deepEqual(plan.stands, [11]);
   assert.ok(plan.mountSummary.some((l) => l.startsWith('stand: C11')));
+});
+
+// Heading conversion check (camplan index.html: +x forward, +y left, +z up):
+// - mqa = 0 deg  => faces +X (east, right on the plan) => SH3D angle 270 deg
+// - mqa = 90 deg => faces +Y (south, down on the plan) => SH3D angle 0 deg
+test('F14f heading conversion matches camplan plan view', () => {
+  assert.equal(camplanYawToSh3dAngle(0), 270);
+  assert.equal(camplanYawToSh3dAngle(90), 0);
+  assert.equal(camplanYawToSh3dAngle(180), 90);
+  assert.equal(camplanYawToSh3dAngle(270), 180);
+});
+
+test('F14f scene modes: treadmill (Rat link), cycle, golf, walk, mqe=0, mq=0', () => {
+  const rat = links['rat-5x4x3-treadmill'];
+  const W = rat.exportData.room.w * 100;
+  const L = rat.exportData.room.l * 100;
+
+  // 1. Rat's treadmill link (5x4x3, mq=1, mqm=treadmill, mqe=1, mqh=1.70, mqa=0)
+  const tmScene = parseSceneFromLink(rat.link);
+  assert.equal(tmScene.on, true);
+  assert.equal(tmScene.mode, 'treadmill');
+  assert.equal(tmScene.equip, true);
+  assert.equal(tmScene.h, 1.70);
+  assert.equal(tmScene.yaw, 0);
+
+  const tmPlan = buildPlan({ exportData: rat.exportData, theme, scene: tmScene });
+  const tmCmds = tmPlan.batches.flatMap((b) => b.commands);
+  const tmItem = tmCmds.find((c) => c.action === 'place_furniture' && c.params.catalogId === theme.scene.treadmill);
+  assert.ok(tmItem, 'Treadmill must be placed when mqe=1');
+  assert.equal(tmItem.params.angle, camplanYawToSh3dAngle(0, theme.angle_offsets_deg.treadmill), 'treadmill console must face subject (+X east)');
+  assert.equal(tmPlan.scene.angle, 270, 'subject mqa=0 must face +X (east, SH3D 270 deg)');
+  assert.ok(tmItem.params.x >= 0 && tmItem.params.x <= W && tmItem.params.y >= 0 && tmItem.params.y <= L);
+  assert.equal(tmPlan.scene.elevation, theme.scene.treadmill_belt_cm);
+  assert.ok(Math.abs(tmPlan.scene.heightCm - 170) <= 1, `Subject height ${tmPlan.scene.heightCm} != 170`);
+  const hero = tmPlan.storedCameras.find((c) => c.name === 'Hero');
+  assert.equal(hero.lookAt.x, tmPlan.scene.centerX);
+  assert.equal(hero.lookAt.y, tmPlan.scene.centerY);
+
+  // 2. Treadmill with mqe=0 => no treadmill placed, elevation 0
+  const tmNoEq = parseSceneFromLink(rat.link.replace('mqe=1', 'mqe=0'));
+  const tmNoEqPlan = buildPlan({ exportData: rat.exportData, theme, scene: tmNoEq });
+  assert.ok(!tmNoEqPlan.batches.flatMap((b) => b.commands).some((c) => c.params?.catalogId === theme.scene.treadmill));
+  assert.equal(tmNoEqPlan.scene.elevation, 0);
+
+  // 3. Cycle with mqe=1 and mqa=90 (+Y south => SH3D 0 deg)
+  const cycLink = rat.link.replace('mqm=treadmill', 'mqm=cycle').replace('mqa=0', 'mqa=90').replace('mqh=1.70', 'mqh=1.82');
+  const cycPlan = buildPlan({ exportData: rat.exportData, theme, scene: parseSceneFromLink(cycLink) });
+  const bkItem = cycPlan.batches.flatMap((b) => b.commands).find((c) => c.params?.catalogId === theme.scene.bicycle);
+  assert.ok(bkItem, 'Bicycle must be placed when mqe=1');
+  assert.equal(bkItem.params.angle, 0, 'mqa=90 must face +Y (south, SH3D 0 deg)');
+  assert.ok(Math.abs(cycPlan.scene.heightCm - 182) <= 1);
+  assert.ok(cycPlan.scene.x >= 0 && cycPlan.scene.x <= W && cycPlan.scene.y >= 0 && cycPlan.scene.y <= L);
+
+  // 4. Golf => 150x150 cm hitting mat (#2F4A3A)
+  const golfLink = rat.link.replace('mqm=treadmill', 'mqm=golf');
+  const golfPlan = buildPlan({ exportData: rat.exportData, theme, scene: parseSceneFromLink(golfLink) });
+  const mat = golfPlan.batches.flatMap((b) => b.commands).find((c) => c.action === 'generate_shape' && c.params.name === 'SCENE golf mat');
+  assert.ok(mat, 'Golf mat must be placed');
+  assert.equal(mat.params.height, 1);
+
+  // 5. Walk => walkway strip clipped to room
+  const walkLink = rat.link.replace('mqm=treadmill', 'mqm=walk');
+  const walkPlan = buildPlan({ exportData: rat.exportData, theme, scene: parseSceneFromLink(walkLink) });
+  const strip = walkPlan.batches.flatMap((b) => b.commands).find((c) => c.action === 'generate_shape' && c.params.name === 'SCENE walkway');
+  assert.ok(strip, 'Walkway strip must be placed');
+  for (const [px, py] of strip.params.polygon) {
+    assert.ok(px >= -0.01 && px <= W + 0.01 && py >= -0.01 && py <= L + 0.01, `Walkway point outside room: ${px},${py}`);
+  }
+
+  // 6. mq=0 => default F14e standing subject at capture centre, no equipment
+  const offLink = rat.link.replace('mq=1', 'mq=0');
+  const offPlan = buildPlan({ exportData: rat.exportData, theme, scene: parseSceneFromLink(offLink) });
+  assert.equal(offPlan.scene.active, false);
+  assert.ok(!offPlan.batches.flatMap((b) => b.commands).some((c) => c.params?.catalogId === theme.scene.treadmill));
 });

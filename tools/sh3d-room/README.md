@@ -28,6 +28,10 @@ node tools/sh3d-room/build.mjs --link "<camplan share_url>" \
 
 Copy `tools/sh3d-room/themes/prima-lab.json` to `themes/<name>.json`, edit colors, catalog IDs, dimensions, or `angle_offsets_deg`, and pass `--theme <name>`.
 
+Scene equipment catalog IDs (used when `mq=1&mqe=1` in the camplan link):
+- Treadmill: `Blend Swap CC-BY#treadmill` (88.5 × 195.8 × 152.6 cm)
+- Bicycle: `Scopia#bicycle` (46 × 149.2 × 84.3 cm)
+
 ## Tests
 
 ```bash

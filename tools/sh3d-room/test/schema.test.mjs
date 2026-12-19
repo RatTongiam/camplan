@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildPlan } from '../layout.mjs';
+import { parseSceneFromLink } from '../build.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const theme = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'themes', 'prima-lab.json'), 'utf8'));
@@ -26,12 +27,14 @@ function checkType(val, expected) {
 const CASES = [
   { name: 'schema: 5x5x3 Flex 3 x6', key: '5x5x3-flex3-x6' },
   { name: 'schema: 8x6x3.5 PrimeX 13 x10', key: '8x6x3.5-primex13-x10' },
-  { name: 'schema: 12x8x4 PrimeX 22 x16', key: '12x8x4-primex22-x16' }
+  { name: 'schema: 12x8x4 PrimeX 22 x16', key: '12x8x4-primex22-x16' },
+  { name: 'schema: Rat 5x4x3 treadmill', key: 'rat-5x4x3-treadmill' }
 ];
 
 for (const tc of CASES) {
   test(tc.name, () => {
-    const plan = buildPlan({ exportData: links[tc.key].exportData, theme, options: { forcePlates: 2 } });
+    const entry = links[tc.key];
+    const plan = buildPlan({ exportData: entry.exportData, theme, scene: parseSceneFromLink(entry.link), options: { forcePlates: 2 } });
     for (let bi = 0; bi < plan.batches.length; bi++) {
       const b = plan.batches[bi];
       assert.ok(b.commands.length <= 50, `Batch ${bi} has ${b.commands.length} commands`);

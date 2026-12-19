@@ -46,7 +46,18 @@
   },
   "subject": {
     "catalogId": "Scopia#mannequinBrunette",
+    "width_cm": 58.5,
+    "depth_cm": 26.8,
+    "height_cm": 175,
     "_note": "Replace with an imported athletic sportswear model later."
+  },
+  "scene": {
+    "treadmill": "Blend Swap CC-BY#treadmill",
+    "bicycle": "Scopia#bicycle",
+    "walkway_alpha": 0.4,
+    "golf_mat_color": "#2F4A3A",
+    "treadmill_belt_cm": 31,
+    "_note": "Replace bicycle + standing subject with an imported rider model later."
   },
   "force_plate": { "w_mm": 400, "l_mm": 600, "color": "#C8CCD2", "frame_color": "#2A2A2D" },
   "cameras": { "body_color": "#272030", "lens_color": "#AB1D79" },
@@ -67,6 +78,8 @@
     "mouse": 0,
     "drawers": 0,
     "subject": 0,
-    "curtain": 0
+    "curtain": 0,
+    "treadmill": 180,
+    "bicycle": 0
   }
 }

@@ -128,6 +128,48 @@ function angleFacing(fromX, fromY, toX, toY, offsetDeg = 0) {
   return r1(((base + offsetDeg) % 360 + 360) % 360);
 }
 
+// Convert camplan mannequin yaw (index.html: +x forward, +y left, +z up; yaw 0 = +X east, 90 = +Y south, 180 = -X west, 270 = -Y north)
+// to Sweet Home 3D angle (0 = +Y south, 90 = -X west, 180 = -Y north, 270 = +X east).
+export function camplanYawToSh3dAngle(yawDeg = 0, offsetDeg = 0) {
+  return r1(((270 + Number(yawDeg || 0) + offsetDeg) % 360 + 360) % 360);
+}
+
+function extrudePolygon(name, polygon, z0, height, colorHex, transparency = 0) {
+  return {
+    action: 'generate_shape',
+    params: {
+      name,
+      mode: 'extrude',
+      polygon: polygon.map(([x, y]) => [r2(x), r2(y)]),
+      elevation: r2(z0),
+      height: r2(Math.max(0.1, height)),
+      color: hexToInt(colorHex),
+      ...(transparency > 0 ? { transparency } : {})
+    }
+  };
+}
+
+// Clip a convex polygon to room bounds [0..W] x [0..L] using Sutherland-Hodgman
+function clipPolyToRect(poly, W, L) {
+  const clip = (pts, inside, intersect) => {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const ia = inside(a), ib = inside(b);
+      if (ia && ib) out.push(b);
+      else if (ia && !ib) out.push(intersect(a, b));
+      else if (!ia && ib) { out.push(intersect(a, b)); out.push(b); }
+    }
+    return out;
+  };
+  let pts = poly;
+  pts = clip(pts, (p) => p[0] >= 0, (a, b) => [0, a[1] + ((b[1] - a[1]) * (0 - a[0])) / (b[0] - a[0])]);
+  pts = clip(pts, (p) => p[0] <= W, (a, b) => [W, a[1] + ((b[1] - a[1]) * (W - a[0])) / (b[0] - a[0])]);
+  pts = clip(pts, (p) => p[1] >= 0, (a, b) => [a[0] + ((b[0] - a[0]) * (0 - a[1])) / (b[1] - a[1]), 0]);
+  pts = clip(pts, (p) => p[1] <= L, (a, b) => [a[0] + ((b[0] - a[0]) * (L - a[1])) / (b[1] - a[1]), L]);
+  return pts;
+}
+
 function clamp(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));
 }
@@ -171,7 +213,7 @@ function clusterHeights(list, tolCm = 10) {
   return groups;
 }
 
-export function buildPlan({ exportData, theme, options = {} }) {
+export function buildPlan({ exportData, theme, scene = null, options = {} }) {
   const room = exportData.room;
   const W = r2(room.w * 100);
   const L = r2(room.l * 100);
@@ -708,7 +750,7 @@ export function buildPlan({ exportData, theme, options = {} }) {
   });
 
   // Stored cameras
-  // Hero: door wall corner opposite desk, 60 cm from both walls, z 165, lookAt capture centre z 100, fov 62
+  // Hero: door wall corner opposite desk, 60 cm from both walls, z 165, lookAt scene x/y (or capture centre if mq=0) z 100, fov 62
   const heroX = r2(W - 60), heroY = r2(L - 60);
   // Operator: behind operator's shoulder, z 145, lookAt subject
   const opCamX = r2(clamp(opX - 35, 35, W - 35));
@@ -716,17 +758,112 @@ export function buildPlan({ exportData, theme, options = {} }) {
   // Overview: corner opposite the door, z H - 30, fov 70
   const ovCamX = r2(W - 40), ovCamY = 40;
 
-  // Standing subject at capture centre, facing Hero camera
-  rest.push({
-    action: 'place_furniture',
-    params: {
-      catalogId: theme.subject.catalogId,
-      x: capCx,
-      y: capCy,
-      elevation: 0,
-      angle: angleFacing(capCx, capCy, heroX, heroY, off.subject || 0)
+  // Mannequin scene from camplan link (F14f) or F14e default when mq=0
+  const scCfg = theme.scene || {};
+  const subjNatW = theme.subject.width_cm || 58.5;
+  const subjNatD = theme.subject.depth_cm || 26.8;
+  const subjNatH = theme.subject.height_cm || 175;
+  let sceneInfo = { active: false, mode: 'default', x: capCx, y: capCy, yaw: 0, heightCm: subjNatH, equipment: null };
+  let lookX = capCx, lookY = capCy;
+
+  if (scene && scene.on) {
+    const mode = scene.mode || 'static';
+    const sx = scene.x !== null && scene.x !== undefined ? r2(clamp(scene.x * 100, 0, W)) : r2(W / 2);
+    const sy = scene.y !== null && scene.y !== undefined ? r2(clamp(scene.y * 100, 0, L)) : r2(L / 2);
+    const yawDeg = Number(scene.yaw || 0);
+    const yawRad = (yawDeg * Math.PI) / 180;
+    const fx = Math.cos(yawRad), fy = Math.sin(yawRad); // camplan room forward: 0 -> +X, 90 -> +Y
+    const rx = -fy, ry = fx; // left/side vector
+    const targetH = r2(Math.min(200, Math.max(140, (scene.h || 1.70) * 100)));
+    const scale = targetH / subjNatH;
+    const scaledW = r2(subjNatW * scale);
+    const scaledD = r2(subjNatD * scale);
+    const subjAngle = camplanYawToSh3dAngle(yawDeg, off.subject || 0);
+    let subjX = sx, subjY = sy, subjElev = 0;
+    let equipPlaced = null;
+
+    if (mode === 'walk') {
+      const halfLen = 300, halfW = 45; // 6 m walkway strip
+      const poly = [
+        [sx - fx * halfLen - rx * halfW, sy - fy * halfLen - ry * halfW],
+        [sx + fx * halfLen - rx * halfW, sy + fy * halfLen - ry * halfW],
+        [sx + fx * halfLen + rx * halfW, sy + fy * halfLen + ry * halfW],
+        [sx - fx * halfLen + rx * halfW, sy - fy * halfLen + ry * halfW]
+      ];
+      const clipped = clipPolyToRect(poly, W, L);
+      if (clipped.length >= 3) {
+        const transp = r2(clamp(1 - (scCfg.walkway_alpha ?? 0.4), 0, 0.99));
+        rest.push(extrudePolygon('SCENE walkway', clipped, 0, 0.2, theme.floor.capture_border.color, transp));
+      }
+    } else if (mode === 'treadmill') {
+      if (scene.equip !== false) {
+        const tmAngle = camplanYawToSh3dAngle(yawDeg, off.treadmill || 0);
+        rest.push({
+          action: 'place_furniture',
+          _storeId: 'scene:treadmill',
+          params: { catalogId: scCfg.treadmill || 'Blend Swap CC-BY#treadmill', x: sx, y: sy, elevation: 0, angle: tmAngle }
+        });
+        subjElev = r2(scCfg.treadmill_belt_cm ?? 18);
+        // Stand slightly back on the belt facing the console
+        subjX = r2(clamp(sx - fx * 15, 0, W));
+        subjY = r2(clamp(sy - fy * 15, 0, L));
+        equipPlaced = { type: 'treadmill', catalogId: scCfg.treadmill || 'Blend Swap CC-BY#treadmill', x: sx, y: sy, angle: tmAngle };
+      }
+    } else if (mode === 'cycle') {
+      if (scene.equip !== false) {
+        const bkAngle = camplanYawToSh3dAngle(yawDeg, off.bicycle || 0);
+        rest.push({
+          action: 'place_furniture',
+          _storeId: 'scene:bicycle',
+          params: { catalogId: scCfg.bicycle || 'Scopia#bicycle', x: sx, y: sy, elevation: 0, angle: bkAngle }
+        });
+        // Standing subject beside the bicycle (no seated rider in catalog)
+        subjX = r2(clamp(sx + rx * 65, 20, W - 20));
+        subjY = r2(clamp(sy + ry * 65, 20, L - 20));
+        equipPlaced = { type: 'bicycle', catalogId: scCfg.bicycle || 'Scopia#bicycle', x: sx, y: sy, angle: bkAngle };
+      }
+    } else if (mode === 'golf') {
+      const half = 75; // 150x150 cm hitting mat
+      const matPoly = [
+        [sx - fx * half - rx * half, sy - fy * half - ry * half],
+        [sx + fx * half - rx * half, sy + fy * half - ry * half],
+        [sx + fx * half + rx * half, sy + fy * half + ry * half],
+        [sx - fx * half + rx * half, sy - fy * half + ry * half]
+      ];
+      const clipped = clipPolyToRect(matPoly, W, L);
+      if (clipped.length >= 3) {
+        rest.push(extrudePolygon('SCENE golf mat', clipped, 0, 1, scCfg.golf_mat_color || '#2F4A3A'));
+      }
     }
-  });
+
+    const subjBounds = [[subjX - 25, subjY - 25], [subjX + 25, subjY + 25]];
+    if (rectsOverlap(subjBounds, deskBounds)) {
+      warnings.push('subject overlaps control desk');
+    }
+
+    rest.push({
+      action: 'place_furniture',
+      _storeId: 'person:subject',
+      params: { catalogId: theme.subject.catalogId, x: subjX, y: subjY, elevation: subjElev, angle: subjAngle }
+    });
+    postFix.push({
+      action: 'modify_furniture',
+      params: { id: '$person:subject', width: scaledW, depth: scaledD, height: targetH }
+    });
+
+    lookX = sx;
+    lookY = sy;
+    sceneInfo = { active: true, mode, x: subjX, y: subjY, centerX: sx, centerY: sy, elevation: subjElev, yaw: yawDeg, angle: subjAngle, heightCm: targetH, equipment: equipPlaced };
+  } else {
+    // F14e default when mq=0: standing subject at capture centre, facing Hero camera
+    const subjAngle = angleFacing(capCx, capCy, heroX, heroY, off.subject || 0);
+    rest.push({
+      action: 'place_furniture',
+      _storeId: 'person:subject',
+      params: { catalogId: theme.subject.catalogId, x: capCx, y: capCy, elevation: 0, angle: subjAngle }
+    });
+    sceneInfo = { active: false, mode: 'default', x: capCx, y: capCy, centerX: capCx, centerY: capCy, elevation: 0, yaw: null, angle: subjAngle, heightCm: subjNatH, equipment: null };
+  }
 
   // Force plates (none by default) + always-hidden OVERLAY force plate slots (2 plates)
   const fp = theme.force_plate;
@@ -766,9 +903,9 @@ export function buildPlan({ exportData, theme, options = {} }) {
   }
 
   const storedCameras = [
-    { name: 'Hero', x: heroX, y: heroY, z: 165, lookAt: { x: capCx, y: capCy, z: 100 }, fov: 62 },
-    { name: 'Operator', x: opCamX, y: opCamY, z: 145, lookAt: { x: capCx, y: capCy, z: 100 }, fov: 62 },
-    { name: 'Overview', x: ovCamX, y: ovCamY, z: r2(H - 30), lookAt: { x: capCx, y: capCy, z: 90 }, fov: 70 }
+    { name: 'Hero', x: heroX, y: heroY, z: 165, lookAt: { x: lookX, y: lookY, z: 100 }, fov: 62 },
+    { name: 'Operator', x: opCamX, y: opCamY, z: 145, lookAt: { x: lookX, y: lookY, z: 100 }, fov: 62 },
+    { name: 'Overview', x: ovCamX, y: ovCamY, z: r2(H - 30), lookAt: { x: lookX, y: lookY, z: 90 }, fov: 70 }
   ];
   for (const sc of storedCameras) {
     postFix.push({ action: 'set_camera', params: { mode: 'observer', x: sc.x, y: sc.y, z: sc.z, lookAt: sc.lookAt, fov: sc.fov } });
@@ -798,6 +935,7 @@ export function buildPlan({ exportData, theme, options = {} }) {
     lights,
     desk: { x: deskX, y: deskY, angle: deskAngle, bounds: deskBounds },
     stationPos,
+    scene: sceneInfo,
     storedCameras,
     warnings,
     batches

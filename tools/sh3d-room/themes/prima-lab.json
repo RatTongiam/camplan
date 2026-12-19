@@ -2,38 +2,52 @@
   "name": "Prima Lab",
   "walls": { "color": "#DCDCDA" },
   "ceiling": { "color": "#F2F2F0" },
-  "floor": { "color": "#3A3A3D", "walkway_m": 1.2, "capture_border": { "color": "#E6E6E3", "width_cm": 5 } },
+  "floor": { "color": "#3A3A3D", "capture_border": { "color": "#E6E6E3", "width_cm": 5 } },
   "accent": { "enabled": false, "color": "#4D2994" },
   "mount": {
     "truss_min_side_m": 10,
-    "truss": { "section_cm": 30, "color": "#1C1C1F", "inset_cm": 60, "leg_spacing_max_m": 6 },
-    "rail": { "section_cm": 4.1, "color": "#A7A9AC", "standoff_cm": 3, "clamp_color": "#2A2A2D" }
+    "truss": { "section_cm": 30, "color": "#1C1C1F", "inset_cm": 20, "leg_spacing_max_m": 6 },
+    "rail": { "section_cm": 4.1, "color": "#A7A9AC", "standoff_cm": 3, "clamp_color": "#2A2A2D" },
+    "stand": { "section_cm": 4, "base_cm": 50, "base_h_cm": 2, "color": "#A7A9AC" }
   },
   "door": { "catalogId": "OlaKristianHoff#double_door", "wall": "south", "width_cm": 170, "height_cm": 208 },
-  "bay_window": {
-    "wall": "north",
-    "depth_cm": 60,
-    "center_width_cm": 200,
-    "side_width_cm": 100,
+  "window_wall": {
     "sill_cm": 80,
-    "center_window": "eTeks#doubleWindow126x163",
-    "side_window": "eTeks#window85x163",
+    "window": "eTeks#doubleWindow126x163",
+    "window_width_cm": 132,
+    "window_height_cm": 174,
+    "gap_cm": 20,
+    "coverage_frac": 0.5,
     "curtain": "SpaceMushrooms#uLSQRPbJCB0mLH3IrjL4",
-    "curtains_default": "closed"
+    "curtain_width_cm": 234.9,
+    "curtain_depth_cm": 32.8,
+    "curtains_default": "closed",
+    "rod_color": "#2A2A2D"
   },
   "lights": { "catalogId": "Puybaret#minispot", "spacing_cm": 180, "edge_cm": 90, "camera_clearance_cm": 60 },
   "environment": { "lightColor": "#F2EDE6", "ceilingLightColor": "#FFF4E5", "skyColor": "#BFD3E6", "groundColor": "#9A9A96" },
   "control_station": {
     "desk": "OlaKristianHoff#office_desk",
+    "desk_w_cm": 160,
+    "desk_d_cm": 80,
+    "desk_h_cm": 72,
     "drawers": "LucaPresidente#cassettieraW",
+    "drawers_w_cm": 42,
+    "drawers_d_cm": 53.75,
     "monitor": "Carvalho#monitorLCD",
+    "monitor_d_cm": 30.7,
     "keyboard": "Geantick#clavier",
     "mouse": "Geantick#souris",
     "monitors": 2,
     "chair": "PeterSmolik#officeChair2",
-    "operator": "Reallusion#sitFemale03"
+    "chair_back_offset_cm": 28,
+    "operator": "Reallusion#sitMale02",
+    "operator_elevation_cm": 0
   },
-  "subject": { "catalogId": "Kator Legaz#female-01-casual-clothing" },
+  "subject": {
+    "catalogId": "Scopia#mannequinBrunette",
+    "_note": "Replace with an imported athletic sportswear model later."
+  },
   "force_plate": { "w_mm": 400, "l_mm": 600, "color": "#C8CCD2", "frame_color": "#2A2A2D" },
   "cameras": { "body_color": "#272030", "lens_color": "#AB1D79" },
   "overlays": {

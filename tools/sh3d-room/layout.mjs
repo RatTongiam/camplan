@@ -1,5 +1,6 @@
-// Pure layout generator for Sweet Home 3D motion analysis lab (F14/F14b).
+// Pure layout generator for Sweet Home 3D motion analysis lab (F14e).
 // Zero network / FS side effects; identical input always produces identical batches JSON.
+// Reproduces exact camera positions/heights/aims from a camplan share link export_layout.
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -12,41 +13,18 @@ export function determineMountMode(room, theme) {
   return Math.max(room.w, room.l) > theme.mount.truss_min_side_m ? 'truss' : 'rail';
 }
 
-export function camplanExportArgs(room, model, count, layout, theme) {
-  const mode = determineMountMode(room, theme);
-  const walkwayM = theme.floor.walkway_m ?? 1.2;
-  if (mode === 'truss') {
-    const inset = theme.mount.truss.inset_cm / 100;
-    const edgeMargin = Math.max(0.3, r2(walkwayM - inset));
-    return {
-      mode,
-      insetCm: theme.mount.truss.inset_cm,
-      args: {
-        room_w: r2(room.w - 2 * inset),
-        room_l: r2(room.l - 2 * inset),
-        room_h: r2(room.h - 0.4),
-        model,
-        camera_count: count,
-        layout,
-        wall_only: true,
-        edge_margin_m: edgeMargin
-      }
-    };
-  }
-  return {
-    mode,
-    insetCm: 0,
-    args: {
-      room_w: room.w,
-      room_l: room.l,
-      room_h: room.h,
-      model,
-      camera_count: count,
-      layout,
-      wall_only: true,
-      edge_margin_m: walkwayM
-    }
-  };
+const WALL_NAMES = { y0: 'north', yL: 'south', x0: 'west', xW: 'east' };
+const OPPOSITE_WALL = { south: 'north', north: 'south', west: 'east', east: 'west' };
+
+function inferWallKey(c, W, L, tolCm = 5) {
+  if (c.mount === 'free') return null;
+  if (c.wall && WALL_NAMES[c.wall]) return c.wall;
+  const x = c.x * 100, y = c.y * 100;
+  if (Math.abs(y) <= tolCm) return 'y0';
+  if (Math.abs(y - L) <= tolCm) return 'yL';
+  if (Math.abs(x) <= tolCm) return 'x0';
+  if (Math.abs(x - W) <= tolCm) return 'xW';
+  return null;
 }
 
 // Convert a point in camera local body frame (mm: +f forward, +r right, +u up) to SH3D room coords (cm: x right, y down, z up).
@@ -109,14 +87,16 @@ function cylMesh(camCm, basis, p, segs = 12) {
 }
 
 function extrudeRect(name, x0, y0, x1, y1, z0, height, colorHex, transparency = 0) {
+  const ax0 = Math.min(x0, x1), ax1 = Math.max(x0, x1);
+  const ay0 = Math.min(y0, y1), ay1 = Math.max(y0, y1);
   return {
     action: 'generate_shape',
     params: {
       name,
       mode: 'extrude',
-      polygon: [[r2(x0), r2(y0)], [r2(x1), r2(y0)], [r2(x1), r2(y1)], [r2(x0), r2(y1)]],
+      polygon: [[r2(ax0), r2(ay0)], [r2(ax1), r2(ay0)], [r2(ax1), r2(ay1)], [r2(ax0), r2(ay1)]],
       elevation: r2(z0),
-      height: r2(height),
+      height: r2(Math.max(0.1, height)),
       color: hexToInt(colorHex),
       ...(transparency > 0 ? { transparency } : {})
     }
@@ -156,8 +136,15 @@ function rectContains(rect, x, y) {
   return x >= rect[0][0] && x <= rect[1][0] && y >= rect[0][1] && y <= rect[1][1];
 }
 
+function rectsOverlap(a, b) {
+  return a[0][0] < b[1][0] && a[1][0] > b[0][0] && a[0][1] < b[1][1] && a[1][1] > b[0][1];
+}
+
 function pickShiftAlongWall(prefStart, width, wallLen, blockedIntervals, minEdge = 15) {
-  const fits = (s) => s >= minEdge && s + width <= wallLen - minEdge && blockedIntervals.every(([a, b]) => s + width <= a || s >= b);
+  const fits = (s) =>
+    s >= minEdge &&
+    s + width <= wallLen - minEdge &&
+    blockedIntervals.every(([a, b]) => s + width <= a || s >= b);
   if (fits(prefStart)) return r2(prefStart);
   const step = 10;
   for (let d = step; d <= wallLen; d += step) {
@@ -173,82 +160,140 @@ function chunk50(cmds) {
   return out;
 }
 
-export function buildPlan({ room, exportData, theme, options = {} }) {
-  const W = room.w * 100;
-  const L = room.l * 100;
-  const H = room.h * 100;
+function clusterHeights(list, tolCm = 10) {
+  const sorted = [...list].sort((a, b) => a.zCm - b.zCm);
+  const groups = [];
+  for (const c of sorted) {
+    const g = groups.find((grp) => Math.abs(c.zCm - grp.zCm) <= tolCm);
+    if (g) g.cameras.push(c);
+    else groups.push({ zCm: c.zCm, cameras: [c] });
+  }
+  return groups;
+}
+
+export function buildPlan({ exportData, theme, options = {} }) {
+  const room = exportData.room;
+  const W = r2(room.w * 100);
+  const L = r2(room.l * 100);
+  const H = r2(room.h * 100);
   const wallThick = 10;
   const halfT = wallThick / 2;
   const mountMode = determineMountMode(room, theme);
-  const insetCm = mountMode === 'truss' ? theme.mount.truss.inset_cm : 0;
-  const trussZ = H - 40;
-  const trussSec = theme.mount.truss.section_cm;
-  const curtains = options.curtains || theme.bay_window.curtains_default || 'closed';
+  const trussCfg = theme.mount.truss;
+  const railCfg = theme.mount.rail;
+  const standCfg = theme.mount.stand || { section_cm: 4, base_cm: 50, base_h_cm: 2, color: railCfg.color };
+  const trussSec = trussCfg.section_cm;
+  const insetCm = trussCfg.inset_cm; // 20 cm inside walls carrying cameras
+  const ww = theme.window_wall;
+  const curtains = options.curtains || ww.curtains_default || 'closed';
   const showOverlays = !!options.overlays;
   const forcePlatesN = Number(options.forcePlates || 0);
   const off = theme.angle_offsets_deg || {};
   const warnings = [];
+  const mountSummary = [];
 
-  const cameras = exportData.cameras.map((c) => {
-    const x = r2(c.x * 100 + insetCm);
-    const y = r2(c.y * 100 + insetCm);
-    const z = mountMode === 'truss' ? r2(Math.min(c.z * 100, trussZ - 12)) : r2(c.z * 100);
-    return { ...c, xCm: x, yCm: y, zCm: z };
+  // Exact camera coordinates from camplan link — NEVER modified.
+  const cameras = exportData.cameras.map((c, i) => {
+    const xCm = r2(c.x * 100);
+    const yCm = r2(c.y * 100);
+    const zCm = r2(c.z * 100);
+    const wallKey = inferWallKey(c, W, L);
+    const mount = c.mount === 'free' || !wallKey ? 'free' : 'wall';
+    return {
+      ...c,
+      index: c.index ?? i + 1,
+      xCm,
+      yCm,
+      zCm,
+      mount,
+      wallKey
+    };
   });
 
-  const capSrc = exportData.capture_area.rect;
+  const wallCameras = cameras.filter((c) => c.mount === 'wall');
+  const freeCameras = cameras.filter((c) => c.mount === 'free');
+
+  const capSrc = exportData.capture_area?.rect || [[0, 0], [room.w, room.l]];
   const capRect = [
-    [r2(capSrc[0][0] * 100 + insetCm), r2(capSrc[0][1] * 100 + insetCm)],
-    [r2(capSrc[1][0] * 100 + insetCm), r2(capSrc[1][1] * 100 + insetCm)]
+    [r2(capSrc[0][0] * 100), r2(capSrc[0][1] * 100)],
+    [r2(capSrc[1][0] * 100), r2(capSrc[1][1] * 100)]
   ];
   const capCx = r2((capRect[0][0] + capRect[1][0]) / 2);
   const capCy = r2((capRect[0][1] + capRect[1][1]) / 2);
 
-  // Rail cameras only block an opening if lower than opening head + 20 cm
-  const bw = theme.bay_window;
-  const doorHead = (theme.door.height_cm || 208) + 20;
-  const winHead = bw.sill_cm + 174 + 20;
-  const blockedNorth = [];
-  const blockedSouth = [];
-  if (mountMode === 'rail') {
-    for (const c of cameras) {
-      if (c.wall === 'y0' && c.zCm < winHead) blockedNorth.push([c.xCm - 50, c.xCm + 50]);
-      if (c.wall === 'yL' && c.zCm < doorHead) blockedSouth.push([c.xCm - 50, c.xCm + 50]);
+  // Door wall & opposite window wall
+  const doorWall = theme.door.wall || 'south';
+  const winWall = OPPOSITE_WALL[doorWall] || 'north';
+  const doorWallKey = doorWall === 'north' ? 'y0' : doorWall === 'south' ? 'yL' : doorWall === 'west' ? 'x0' : 'xW';
+  const winWallKey = winWall === 'north' ? 'y0' : winWall === 'south' ? 'yL' : winWall === 'west' ? 'x0' : 'xW';
+  const doorWallLen = doorWall === 'north' || doorWall === 'south' ? W : L;
+  const winWallLen = winWall === 'north' || winWall === 'south' ? W : L;
+
+  const camAlongWall = (c, wKey) => (wKey === 'y0' || wKey === 'yL' ? c.xCm : c.yCm);
+
+  // Opening blocking intervals: only camera on that wall, below opening head + 20 cm, within 50 cm horizontally
+  const doorW = theme.door.width_cm || 170;
+  const doorH = theme.door.height_cm || 208;
+  const doorHead = doorH;
+  const winW = ww.window_width_cm || 132;
+  const winH = ww.window_height_cm || 174;
+  const winSill = ww.sill_cm ?? 80;
+  const winHead = winSill + winH;
+  const winGap = ww.gap_cm ?? 20;
+
+  const blockedDoor = [];
+  const blockedWin = [];
+  for (const c of wallCameras) {
+    if (c.wallKey === doorWallKey && c.zCm < doorHead + 20) {
+      const p = camAlongWall(c, doorWallKey);
+      blockedDoor.push([p - 50, p + 50]);
+    }
+    if (c.wallKey === winWallKey && c.zCm < winHead + 20) {
+      const p = camAlongWall(c, winWallKey);
+      blockedWin.push([p - 50, p + 50]);
     }
   }
 
-  // 8. Bay window geometry on north wall (y = 0)
-  const bayDepth = bw.depth_cm;
-  const baySideDx = Math.round(Math.sqrt(Math.max(0, bw.side_width_cm ** 2 - bayDepth ** 2)));
-  const bayTotalW = bw.center_width_cm + 2 * baySideDx;
-  const bayPrefX0 = (W - bayTotalW) / 2;
-  let bayX0 = pickShiftAlongWall(bayPrefX0, bayTotalW, W, blockedNorth, 20);
-  if (bayX0 === null) {
-    bayX0 = r2(clamp(bayPrefX0, 20, Math.max(20, W - bayTotalW - 20)));
-    warnings.push('Bay window overlaps a low rail-mode camera on the north wall; kept centred.');
+  // Double door on door wall
+  const doorPrefStart = (doorWallLen - doorW) / 2;
+  let doorStart = pickShiftAlongWall(doorPrefStart, doorW, doorWallLen, blockedDoor, 20);
+  if (doorStart === null) {
+    doorStart = r2(clamp(doorPrefStart, 20, Math.max(20, doorWallLen - doorW - 20)));
+    warnings.push(`Door overlaps a low camera on the ${doorWall} wall; kept centred.`);
   }
-  const bayX1 = r2(bayX0 + bayTotalW);
-  const bayInX0 = r2(bayX0 + baySideDx);
-  const bayInX1 = r2(bayX1 - baySideDx);
+  const doorEnd = r2(doorStart + doorW);
+  const doorCenter = r2((doorStart + doorEnd) / 2);
 
-  // 7. Double door on south wall (y = L)
-  const doorW = theme.door.width_cm || 170;
-  const doorPrefX0 = (W - doorW) / 2;
-  let doorX0 = pickShiftAlongWall(doorPrefX0, doorW, W, blockedSouth, 20);
-  if (doorX0 === null) {
-    doorX0 = r2(clamp(doorPrefX0, 20, Math.max(20, W - doorW - 20)));
-    warnings.push('Door overlaps a low rail-mode camera on the south wall; kept centred.');
+  // Window row on opposite wall: total ≈ coverage_frac (50%) of wall length
+  const targetRowW = winWallLen * (ww.coverage_frac ?? 0.5);
+  const maxFitN = Math.max(1, Math.floor((winWallLen - 40 + winGap) / (winW + winGap)));
+  let nWin = 1;
+  let bestDiff = Infinity;
+  for (let n = 1; n <= maxFitN; n++) {
+    const rw = n * winW + (n - 1) * winGap;
+    const diff = Math.abs(rw - targetRowW);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      nWin = n;
+    }
   }
-  const doorX1 = r2(doorX0 + doorW);
-  const doorCx = r2((doorX0 + doorX1) / 2);
+  const winRowW = r2(nWin * winW + (nWin - 1) * winGap);
+  const winPrefStart = (winWallLen - winRowW) / 2;
+  let winRowStart = pickShiftAlongWall(winPrefStart, winRowW, winWallLen, blockedWin, 20);
+  if (winRowStart === null) {
+    winRowStart = r2(clamp(winPrefStart, 20, Math.max(20, winWallLen - winRowW - 20)));
+    warnings.push(`Window row overlaps a low camera on the ${winWall} wall; kept centred.`);
+  }
+  const winRowEnd = r2(winRowStart + winRowW);
+  const windows = [];
+  for (let i = 0; i < nWin; i++) {
+    const s = r2(winRowStart + i * (winW + winGap));
+    windows.push({ start: s, end: r2(s + winW), center: r2(s + winW / 2) });
+  }
 
-  // ---------- Batch stage 1: create walls + create room polygon + set_environment
+  // ---------- Stage 1: exactly 4 flat walls + room polygon + environment
   const wallDefs = [
-    ['north-left', -halfT, -halfT, bayX0, -halfT],
-    ['bay-left', bayX0, -halfT, bayInX0, -bayDepth - halfT],
-    ['bay-center', bayInX0, -bayDepth - halfT, bayInX1, -bayDepth - halfT],
-    ['bay-right', bayInX1, -bayDepth - halfT, bayX1, -halfT],
-    ['north-right', bayX1, -halfT, W + halfT, -halfT],
+    ['north', -halfT, -halfT, W + halfT, -halfT],
     ['east', W + halfT, -halfT, W + halfT, L + halfT],
     ['south', W + halfT, L + halfT, -halfT, L + halfT],
     ['west', -halfT, L + halfT, -halfT, -halfT]
@@ -266,10 +311,7 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
     _storeId: 'room:main',
     params: {
       name: theme.name,
-      points: [
-        { x: 0, y: 0 }, { x: bayX0, y: 0 }, { x: bayInX0, y: -bayDepth }, { x: bayInX1, y: -bayDepth },
-        { x: bayX1, y: 0 }, { x: W, y: 0 }, { x: W, y: L }, { x: 0, y: L }
-      ],
+      points: [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: L }, { x: 0, y: L }],
       ceilingVisible: true,
       areaVisible: false,
       floorColor: theme.floor.color,
@@ -286,7 +328,7 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
     }
   });
 
-  // ---------- Batch stage 2: modify walls/room, connect walls, place doors/windows (depend on stage 1 IDs)
+  // ---------- Stage 2: modify walls/room, connect walls, place door & windows
   const stage2 = [];
   for (const [label] of wallDefs) {
     stage2.push({
@@ -295,80 +337,171 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
     });
   }
   for (let i = 0; i < wallDefs.length; i++) {
-    const a = wallDefs[i][0];
-    const b = wallDefs[(i + 1) % wallDefs.length][0];
     stage2.push({
       action: 'connect_walls',
-      params: { wall1Id: `$wall:${a}`, wall2Id: `$wall:${b}`, wall1End: 'end', wall2End: 'start' }
+      params: {
+        wall1Id: `$wall:${wallDefs[i][0]}`,
+        wall2Id: `$wall:${wallDefs[(i + 1) % wallDefs.length][0]}`,
+        wall1End: 'end',
+        wall2End: 'start'
+      }
     });
   }
   stage2.push({
     action: 'modify_room',
     params: { id: '$room:main', floorShininess: 0, ceilingShininess: 0 }
   });
-  // Door on south wall (south wall runs from x = W+halfT to x = -halfT)
-  const doorPos = r2((W + halfT - doorCx) / (W + wallThick));
-  stage2.push({
-    action: 'place_door_or_window',
-    params: { catalogId: theme.door.catalogId, wallId: '$wall:south', position: clamp(doorPos, 0.05, 0.95), elevation: 0, sashPreset: 'double' }
-  });
-  // Bay windows (centred on each bay face)
-  stage2.push({
-    action: 'place_door_or_window',
-    params: { catalogId: bw.center_window, wallId: '$wall:bay-center', position: 0.5, elevation: bw.sill_cm }
-  });
-  stage2.push({
-    action: 'place_door_or_window',
-    params: { catalogId: bw.side_window, wallId: '$wall:bay-left', position: 0.5, elevation: bw.sill_cm }
-  });
-  stage2.push({
-    action: 'place_door_or_window',
-    params: { catalogId: bw.side_window, wallId: '$wall:bay-right', position: 0.5, elevation: bw.sill_cm }
-  });
 
-  // ---------- Stage 3+: furniture, rails/truss, cameras, lights, overlays, stored cameras
-  const rest = [];
+  const posOnWall = (wallName, coord) => {
+    if (wallName === 'north') return clamp((coord + halfT) / (W + wallThick), 0.05, 0.95);
+    if (wallName === 'south') return clamp((W + halfT - coord) / (W + wallThick), 0.05, 0.95);
+    if (wallName === 'east') return clamp((coord + halfT) / (L + wallThick), 0.05, 0.95);
+    return clamp((L + halfT - coord) / (L + wallThick), 0.05, 0.95);
+  };
 
-  // Curtains across bay opening
-  if (curtains === 'open') {
-    rest.push({ action: 'place_furniture', params: { catalogId: bw.curtain, x: r2(bayX0 + 25), y: 8, elevation: 0, angle: r1(off.curtain || 0) } });
-    rest.push({ action: 'place_furniture', params: { catalogId: bw.curtain, x: r2(bayX1 - 25), y: 8, elevation: 0, angle: r1(off.curtain || 0) } });
-  } else {
-    const panels = Math.max(1, Math.ceil(bayTotalW / 210));
-    for (let i = 0; i < panels; i++) {
-      const px = bayX0 + ((i + 0.5) * bayTotalW) / panels;
-      rest.push({ action: 'place_furniture', params: { catalogId: bw.curtain, x: r2(px), y: 8, elevation: 0, angle: r1(off.curtain || 0) } });
+  stage2.push({
+    action: 'place_door_or_window',
+    params: {
+      catalogId: theme.door.catalogId,
+      wallId: `$wall:${doorWall}`,
+      position: r2(posOnWall(doorWall, doorCenter)),
+      elevation: 0,
+      sashPreset: 'double'
     }
+  });
+  for (const win of windows) {
+    stage2.push({
+      action: 'place_door_or_window',
+      params: {
+        catalogId: ww.window,
+        wallId: `$wall:${winWall}`,
+        position: r2(posOnWall(winWall, win.center)),
+        elevation: winSill
+      }
+    });
   }
 
-  // RAIL or TRUSS
+  // ---------- Stage 3: curtains (placed now, height modified in stage 4), mounts, cameras, lights, furniture, overlays
+  const rest = [];
+  const postFix = [];
+
+  // Curtain rod & panels on window wall (assumed north/south handled cleanly; support east/west too)
+  const rodZ = r2(Math.min(winHead + 15, H - 4));
+  const rodOverhang = 30;
+  const rodStart = r2(Math.max(4, winRowStart - rodOverhang));
+  const rodEnd = r2(Math.min(winWallLen - 4, winRowEnd + rodOverhang));
+  const rodSpan = r2(rodEnd - rodStart);
+  const panelElev = 1; // 1 cm above floor
+  const panelH = r2(Math.max(10, rodZ - panelElev)); // top exactly at rodZ
+  const curtainD = ww.curtain_depth_cm || 32.8;
+  const curtainBackGap = 3; // back edge 3 cm off the wall
+  const curtainOffsetFromWall = r2(curtainBackGap + curtainD / 2);
+  const curtainAngle =
+    winWall === 'north' ? 0 :
+    winWall === 'south' ? 180 :
+    winWall === 'east' ? 90 : 270;
+
+  if (winWall === 'north') {
+    rest.push(extrudeRect('CURTAIN rod', rodStart, 12, rodEnd, 14, rodZ - 1, 2, ww.rod_color || '#2A2A2D'));
+  } else if (winWall === 'south') {
+    rest.push(extrudeRect('CURTAIN rod', rodStart, L - 14, rodEnd, L - 12, rodZ - 1, 2, ww.rod_color || '#2A2A2D'));
+  } else if (winWall === 'west') {
+    rest.push(extrudeRect('CURTAIN rod', 12, rodStart, 14, rodEnd, rodZ - 1, 2, ww.rod_color || '#2A2A2D'));
+  } else {
+    rest.push(extrudeRect('CURTAIN rod', W - 14, rodStart, W - 12, rodEnd, rodZ - 1, 2, ww.rod_color || '#2A2A2D'));
+  }
+
+  const placeCurtainPanel = (idx, alongPos, widthCm) => {
+    let x, y;
+    if (winWall === 'north') { x = alongPos; y = curtainOffsetFromWall; }
+    else if (winWall === 'south') { x = alongPos; y = L - curtainOffsetFromWall; }
+    else if (winWall === 'west') { x = curtainOffsetFromWall; y = alongPos; }
+    else { x = W - curtainOffsetFromWall; y = alongPos; }
+    const storeId = `curtain:${idx}`;
+    rest.push({
+      action: 'place_furniture',
+      _storeId: storeId,
+      params: { catalogId: ww.curtain, x: r2(x), y: r2(y), elevation: panelElev, angle: r1(((curtainAngle + (off.curtain || 0)) % 360 + 360) % 360) }
+    });
+    postFix.push({
+      action: 'modify_furniture',
+      params: { id: `$${storeId}`, height: panelH, width: r2(widthCm) }
+    });
+  };
+
+  const curtainPanels = [];
+  if (curtains === 'open') {
+    const pw = 55;
+    placeCurtainPanel(1, rodStart + pw / 2, pw);
+    placeCurtainPanel(2, rodEnd - pw / 2, pw);
+    curtainPanels.push({ width: pw, elevation: panelElev, height: panelH }, { width: pw, elevation: panelElev, height: panelH });
+  } else {
+    const count = Math.max(1, Math.ceil(rodSpan / 210));
+    const pw = r2(rodSpan / count);
+    for (let i = 0; i < count; i++) {
+      placeCurtainPanel(i + 1, rodStart + (i + 0.5) * pw, pw);
+      curtainPanels.push({ width: pw, elevation: panelElev, height: panelH });
+    }
+  }
+  const curtainInfo = {
+    wall: winWall,
+    rodStart,
+    rodEnd,
+    rodZ,
+    panelElevation: panelElev,
+    panelHeight: panelH,
+    panelTop: r2(panelElev + panelH),
+    panels: curtainPanels,
+    mode: curtains
+  };
+
+  // Mounts: rail (max side <= 10 m) or truss (max side > 10 m), plus stands for free cameras
+  const rails = [];
   const trussLegs = [];
+  let trussZ = null;
+  let trussWalls = [];
+
   if (mountMode === 'rail') {
-    const rl = theme.mount.rail;
     const byWall = { y0: [], yL: [], x0: [], xW: [] };
-    for (const c of cameras) if (byWall[c.wall]) byWall[c.wall].push(c);
-    for (const [wall, list] of Object.entries(byWall)) {
+    for (const c of wallCameras) if (byWall[c.wallKey]) byWall[c.wallKey].push(c);
+    for (const [wKey, list] of Object.entries(byWall)) {
       if (!list.length) continue;
-      const meanZ = r2(list.reduce((s, c) => s + c.zCm, 0) / list.length);
-      const sec = rl.section_cm, st = rl.standoff_cm;
-      if (wall === 'y0') rest.push(extrudeRect('RAIL north', 0, st, W, st + sec, meanZ - sec / 2, sec, rl.color));
-      if (wall === 'yL') rest.push(extrudeRect('RAIL south', 0, L - st - sec, W, L - st, meanZ - sec / 2, sec, rl.color));
-      if (wall === 'x0') rest.push(extrudeRect('RAIL west', st, 0, st + sec, L, meanZ - sec / 2, sec, rl.color));
-      if (wall === 'xW') rest.push(extrudeRect('RAIL east', W - st - sec, 0, W - st, L, meanZ - sec / 2, sec, rl.color));
-      for (const c of list) {
-        rest.push(extrudeRect(`CLAMP C${c.index}`, c.xCm - 4, c.yCm - 3, c.xCm + 4, c.yCm + 3, c.zCm - 3, 6, rl.clamp_color));
+      const groups = clusterHeights(list, 10);
+      for (const grp of groups) {
+        const z = r2(grp.zCm);
+        const sec = railCfg.section_cm;
+        const st = railCfg.standoff_cm;
+        const wName = WALL_NAMES[wKey];
+        rails.push({ wall: wKey, wallName: wName, zCm: z, cameras: grp.cameras.map((c) => c.index) });
+        if (wKey === 'y0') rest.push(extrudeRect(`RAIL ${wName} ${(z / 100).toFixed(2)}m`, 0, st, W, st + sec, z - sec / 2, sec, railCfg.color));
+        if (wKey === 'yL') rest.push(extrudeRect(`RAIL ${wName} ${(z / 100).toFixed(2)}m`, 0, L - st - sec, W, L - st, z - sec / 2, sec, railCfg.color));
+        if (wKey === 'x0') rest.push(extrudeRect(`RAIL ${wName} ${(z / 100).toFixed(2)}m`, st, 0, st + sec, L, z - sec / 2, sec, railCfg.color));
+        if (wKey === 'xW') rest.push(extrudeRect(`RAIL ${wName} ${(z / 100).toFixed(2)}m`, W - st - sec, 0, W - st, L, z - sec / 2, sec, railCfg.color));
+        mountSummary.push(`rail ${wName} ${(z / 100).toFixed(2)} m: ${grp.cameras.map((c) => `C${c.index}`).join(' ')}`);
+
+        for (const c of grp.cameras) {
+          // Clamp + short arm from rail to camera origin
+          const armZ0 = Math.min(z, c.zCm) - 2;
+          const armH = Math.max(4, Math.abs(c.zCm - z) + 4);
+          if (wKey === 'y0') rest.push(extrudeRect(`CLAMP C${c.index}`, c.xCm - 3, 0, c.xCm + 3, st + sec + 2, armZ0, armH, railCfg.clamp_color));
+          if (wKey === 'yL') rest.push(extrudeRect(`CLAMP C${c.index}`, c.xCm - 3, L - st - sec - 2, c.xCm + 3, L, armZ0, armH, railCfg.clamp_color));
+          if (wKey === 'x0') rest.push(extrudeRect(`CLAMP C${c.index}`, 0, c.yCm - 3, st + sec + 2, c.yCm + 3, armZ0, armH, railCfg.clamp_color));
+          if (wKey === 'xW') rest.push(extrudeRect(`CLAMP C${c.index}`, W - st - sec - 2, c.yCm - 3, W, c.yCm + 3, armZ0, armH, railCfg.clamp_color));
+        }
       }
     }
   } else {
-    const tr = theme.mount.truss;
     const hs = trussSec / 2;
     const tx0 = insetCm, ty0 = insetCm, tx1 = W - insetCm, ty1 = L - insetCm;
-    rest.push(extrudeRect('TRUSS north', tx0 - hs, ty0 - hs, tx1 + hs, ty0 + hs, trussZ, trussSec, tr.color));
-    rest.push(extrudeRect('TRUSS south', tx0 - hs, ty1 - hs, tx1 + hs, ty1 + hs, trussZ, trussSec, tr.color));
-    rest.push(extrudeRect('TRUSS west', tx0 - hs, ty0 + hs, tx0 + hs, ty1 - hs, trussZ, trussSec, tr.color));
-    rest.push(extrudeRect('TRUSS east', tx1 - hs, ty0 + hs, tx1 + hs, ty1 - hs, trussZ, trussSec, tr.color));
+    const maxCamZ = wallCameras.length ? Math.max(...wallCameras.map((c) => c.zCm)) : H - 55;
+    trussZ = r2(Math.min(maxCamZ + 15, H - 5));
+    trussWalls = ['y0', 'yL', 'x0', 'xW'];
+    rest.push(extrudeRect('TRUSS north', tx0 - hs, ty0 - hs, tx1 + hs, ty0 + hs, trussZ, trussSec, trussCfg.color));
+    rest.push(extrudeRect('TRUSS south', tx0 - hs, ty1 - hs, tx1 + hs, ty1 + hs, trussZ, trussSec, trussCfg.color));
+    rest.push(extrudeRect('TRUSS west', tx0 - hs, ty0 + hs, tx0 + hs, ty1 - hs, trussZ, trussSec, trussCfg.color));
+    rest.push(extrudeRect('TRUSS east', tx1 - hs, ty0 + hs, tx1 + hs, ty1 - hs, trussZ, trussSec, trussCfg.color));
 
-    const maxStep = tr.leg_spacing_max_m * 100;
+    const maxStep = trussCfg.leg_spacing_max_m * 100;
     const legPos = (a, b) => {
       const segs = Math.max(1, Math.ceil((b - a) / maxStep));
       const pts = [];
@@ -380,19 +513,49 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
       const key = `${r1(lx)}:${r1(ly)}`;
       if (seen.has(key)) return;
       seen.add(key);
-      const sx = rectContains(capRect, lx, ly) ? (lx < capCx ? Math.min(lx, capRect[0][0] - hs - 5) : Math.max(lx, capRect[1][0] + hs + 5)) : lx;
-      const sy = rectContains(capRect, sx, ly) ? (ly < capCy ? Math.min(ly, capRect[0][1] - hs - 5) : Math.max(ly, capRect[1][1] + hs + 5)) : ly;
-      trussLegs.push([r2(sx), r2(sy)]);
-      rest.push(extrudeRect(`TRUSS LEG ${trussLegs.length}`, sx - hs, sy - hs, sx + hs, sy + hs, 0, trussZ, tr.color));
+      let sx = lx, sy = ly;
+      if (rectContains(capRect, sx, sy)) {
+        sx = lx < capCx ? Math.min(lx, capRect[0][0] - hs - 5) : Math.max(lx, capRect[1][0] + hs + 5);
+        if (rectContains(capRect, sx, sy)) {
+          sy = ly < capCy ? Math.min(ly, capRect[0][1] - hs - 5) : Math.max(ly, capRect[1][1] + hs + 5);
+        }
+      }
+      sx = r2(clamp(sx, hs, W - hs));
+      sy = r2(clamp(sy, hs, L - hs));
+      trussLegs.push([sx, sy]);
+      rest.push(extrudeRect(`TRUSS LEG ${trussLegs.length}`, sx - hs, sy - hs, sx + hs, sy + hs, 0, trussZ, trussCfg.color));
     };
     for (const x of legPos(tx0, tx1)) { addLeg(x, ty0); addLeg(x, ty1); }
     for (const y of legPos(ty0, ty1)) { addLeg(tx0, y); addLeg(tx1, y); }
-    for (const c of cameras) {
-      rest.push(extrudeRect(`CLAMP C${c.index}`, c.xCm - 4, c.yCm - 4, c.xCm + 4, c.yCm + 4, trussZ - 12, 12, theme.mount.rail.clamp_color));
+
+    for (const c of wallCameras) {
+      // Vertical drop arm from truss bottom chord to camera z + horizontal bracket to camera x/y
+      const tx = c.wallKey === 'x0' ? tx0 : c.wallKey === 'xW' ? tx1 : clamp(c.xCm, tx0, tx1);
+      const ty = c.wallKey === 'y0' ? ty0 : c.wallKey === 'yL' ? ty1 : clamp(c.yCm, ty0, ty1);
+      const dropH = Math.max(2, trussZ - c.zCm);
+      rest.push(extrudeRect(`DROP ARM C${c.index}`, tx - 2, ty - 2, tx + 2, ty + 2, c.zCm, dropH, railCfg.clamp_color));
+      if (Math.hypot(tx - c.xCm, ty - c.yCm) > 1) {
+        rest.push(extrudeRect(`ARM C${c.index}`, Math.min(tx, c.xCm) - 2, Math.min(ty, c.yCm) - 2, Math.max(tx, c.xCm) + 2, Math.max(ty, c.yCm) + 2, c.zCm - 2, 4, railCfg.clamp_color));
+      }
     }
+    mountSummary.push(`truss: ${wallCameras.length} cameras`);
   }
 
-  // Cameras (meshes from camera_body_mm.parts) + labels
+  // Floor stands for free cameras
+  const stands = [];
+  if (freeCameras.length) {
+    const ps = standCfg.section_cm / 2;
+    const bs = standCfg.base_cm / 2;
+    const bh = standCfg.base_h_cm;
+    for (const c of freeCameras) {
+      stands.push(c.index);
+      rest.push(extrudeRect(`STAND BASE C${c.index}`, c.xCm - bs, c.yCm - bs, c.xCm + bs, c.yCm + bs, 0, bh, standCfg.color));
+      rest.push(extrudeRect(`STAND POLE C${c.index}`, c.xCm - ps, c.yCm - ps, c.xCm + ps, c.yCm + ps, bh, Math.max(5, c.zCm - bh), standCfg.color));
+    }
+    mountSummary.push(`stand: ${freeCameras.map((c) => `C${c.index}`).join(' ')}`);
+  }
+
+  // Camera bodies (meshes from camera_body_mm.parts) + labels
   const bodyMeta = exportData.camera_body_mm || { w: 70, h: 70, d: 60 };
   const parts = bodyMeta.parts || [{ type: 'box', w: bodyMeta.w, h: bodyMeta.h, d: bodyMeta.d, f0: 0, u_off: 0 }];
   for (const c of cameras) {
@@ -423,7 +586,7 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
   rest.push(extrudeRect('CAPTURE BORDER west', cx0 - bwTape, cy0, cx0, cy1, 0, 0.2, colTape));
   rest.push(extrudeRect('CAPTURE BORDER east', cx1, cy0, cx1 + bwTape, cy1, 0, 0.2, colTape));
 
-  // Downlights on regular grid
+  // Downlights on even grid (skip within 60 cm of a camera or inside truss)
   const lg = theme.lights;
   const lightZ = r2(H - 0.4);
   const gridCoords = (len) => {
@@ -449,55 +612,123 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
         if (onH || onV) continue;
       }
       lights.push([x, y]);
-      rest.push({ action: 'place_furniture', params: { catalogId: lg.catalogId, x, y, elevation: lightZ, angle: 0 } });
+      rest.push({
+        action: 'place_furniture',
+        _light: true,
+        params: { catalogId: lg.catalogId, x, y, elevation: lightZ, angle: 0 }
+      });
     }
   }
 
-  // Control station in corner next to door (south-west), outside capture rect
-  const freeLeft = capRect[0][0];
-  const freeBottom = L - capRect[1][1];
+  // Control station in corner next to door (south-west):
+  // Back edge 2 cm from south wall (L), west end 2 cm from west wall (0).
+  // Desk angle strictly 0/90/180/270. In SH3D, angle 180 means back (+Y) is against south wall and front (-Y) faces north (into room).
   const cs = theme.control_station;
-  let deskX, deskY, deskAngle;
-  if (freeLeft >= 120 && freeBottom >= 120) {
-    deskX = r2(Math.min(75, capRect[0][0] - 45));
-    deskY = r2(Math.max(L - 75, capRect[1][1] + 45));
-    deskAngle = angleFacing(deskX, deskY, capCx, capCy, off.desk || 0);
-  } else if (freeBottom >= 90 || freeLeft >= 90) {
-    deskX = r2(Math.min(95, Math.max(45, freeLeft - 45)));
-    deskY = r2(L - 48);
-    deskAngle = angleFacing(deskX, deskY, deskX, 0, off.desk || 0);
-  } else {
-    deskX = 95;
-    deskY = r2(L - 45);
-    deskAngle = angleFacing(deskX, deskY, deskX, 0, off.desk || 0);
-    warnings.push('room too tight for an operator outside the volume');
+  const deskW = cs.desk_w_cm || 160;
+  const deskD = cs.desk_d_cm || 80;
+  const deskH = cs.desk_h_cm || 72;
+  const drawersW = cs.drawers_w_cm || 42;
+  const drawersD = cs.drawers_d_cm || 53.75;
+  const deskGap = 2;
+
+  const deskAngle = 180;
+  const deskX = r2(deskGap + deskW / 2);
+  const deskY = r2(L - deskGap - deskD / 2);
+  const deskBounds = [[deskGap, r2(L - deskGap - deskD)], [r2(deskGap + deskW), r2(L - deskGap)]];
+  if (rectsOverlap(deskBounds, capRect)) {
+    warnings.push('desk inside capture area of the link');
   }
-  const rad = (deskAngle * Math.PI) / 180;
-  const fDir = [-Math.sin(rad), Math.cos(rad)];
-  const rDir = [Math.cos(rad), Math.sin(rad)];
-  const opX = r2(deskX - fDir[0] * 58);
-  const opY = r2(deskY - fDir[1] * 58);
+
+  // Operator sits north of the desk, facing south (angle 0) toward monitors against the south wall.
+  const opX = r2(deskX + 12);
+  const opY = r2(deskY - deskD / 2 - 22);
+  const opAngle = r1(((0 + (off.operator || 0)) % 360 + 360) % 360);
+  const chairAngle = r1(((0 + (off.chair || 0)) % 360 + 360) % 360);
+  const opElev = Number(cs.operator_elevation_cm || 0);
+  const chairBackOff = Number(cs.chair_back_offset_cm || 0);
   const stationPos = [deskX, deskY];
 
   rest.push({ action: 'place_furniture', params: { catalogId: cs.desk, x: deskX, y: deskY, elevation: 0, angle: deskAngle } });
-  rest.push({ action: 'place_furniture', params: { catalogId: cs.drawers, x: r2(deskX + rDir[0] * 55), y: r2(deskY + rDir[1] * 55), elevation: 0, angle: deskAngle } });
+  // Drawer pedestal under the west (corner) end of the desk
+  rest.push({
+    action: 'place_furniture',
+    params: {
+      catalogId: cs.drawers,
+      x: r2(deskGap + drawersW / 2 + 4),
+      y: r2(L - deskGap - drawersD / 2 - 8),
+      elevation: 0,
+      angle: r1(((deskAngle + (off.drawers || 0)) % 360 + 360) % 360)
+    }
+  });
+  // Monitors against the south wall facing the operator (north, angle 180)
+  const monD = cs.monitor_d_cm || 30.7;
+  const monY = r2(L - deskGap - monD / 2 - 4);
   for (let m = 0; m < (cs.monitors || 2); m++) {
-    const shift = (m - ((cs.monitors || 2) - 1) / 2) * 52;
+    const shift = (m - ((cs.monitors || 2) - 1) / 2) * 56;
     rest.push({
       action: 'place_furniture',
-      params: { catalogId: cs.monitor, x: r2(deskX + fDir[0] * 20 + rDir[0] * shift), y: r2(deskY + fDir[1] * 20 + rDir[1] * shift), elevation: 72, angle: angleFacing(deskX, deskY, opX, opY, off.monitor || 0) }
+      params: {
+        catalogId: cs.monitor,
+        x: r2(deskX + 12 + shift),
+        y: monY,
+        elevation: deskH,
+        angle: r1(((180 + (off.monitor || 0)) % 360 + 360) % 360)
+      }
     });
   }
-  rest.push({ action: 'place_furniture', params: { catalogId: cs.keyboard, x: r2(deskX - fDir[0] * 12), y: r2(deskY - fDir[1] * 12), elevation: 72, angle: r1(((deskAngle + (off.keyboard || 0)) % 360 + 360) % 360) } });
-  rest.push({ action: 'place_furniture', params: { catalogId: cs.mouse, x: r2(deskX - fDir[0] * 12 + rDir[0] * 32), y: r2(deskY - fDir[1] * 12 + rDir[1] * 32), elevation: 72, angle: r1(((deskAngle + (off.mouse || 0)) % 360 + 360) % 360) } });
-  rest.push({ action: 'place_furniture', params: { catalogId: cs.chair, x: opX, y: opY, elevation: 0, angle: angleFacing(opX, opY, capCx, capCy, off.chair || 0) } });
-  rest.push({ action: 'place_furniture', params: { catalogId: cs.operator, x: opX, y: opY, elevation: 0, angle: angleFacing(opX, opY, capCx, capCy, off.operator || 0) } });
+  rest.push({
+    action: 'place_furniture',
+    params: {
+      catalogId: cs.keyboard,
+      x: r2(deskX + 12),
+      y: r2(deskY - 18),
+      elevation: deskH,
+      angle: r1(((180 + (off.keyboard || 0)) % 360 + 360) % 360)
+    }
+  });
+  rest.push({
+    action: 'place_furniture',
+    params: {
+      catalogId: cs.mouse,
+      x: r2(deskX + 42),
+      y: r2(deskY - 18),
+      elevation: deskH,
+      angle: r1(((180 + (off.mouse || 0)) % 360 + 360) % 360)
+    }
+  });
+  rest.push({
+    action: 'place_furniture',
+    _storeId: 'chair:operator',
+    params: { catalogId: cs.chair, x: opX, y: r2(opY - chairBackOff), elevation: 0, angle: chairAngle }
+  });
+  rest.push({
+    action: 'place_furniture',
+    _storeId: 'person:operator',
+    params: { catalogId: cs.operator, x: opX, y: opY, elevation: opElev, angle: opAngle }
+  });
 
-  // Subject at capture centre, facing Hero camera
-  const heroX = doorCx, heroY = r2(L - 80);
-  rest.push({ action: 'place_furniture', params: { catalogId: theme.subject.catalogId, x: capCx, y: capCy, elevation: 0, angle: angleFacing(capCx, capCy, heroX, heroY, off.subject || 0) } });
+  // Stored cameras
+  // Hero: door wall corner opposite desk, 60 cm from both walls, z 165, lookAt capture centre z 100, fov 62
+  const heroX = r2(W - 60), heroY = r2(L - 60);
+  // Operator: behind operator's shoulder, z 145, lookAt subject
+  const opCamX = r2(clamp(opX - 35, 35, W - 35));
+  const opCamY = r2(clamp(opY - 75, 35, L - 35));
+  // Overview: corner opposite the door, z H - 30, fov 70
+  const ovCamX = r2(W - 40), ovCamY = 40;
 
-  // Force plates + hidden overlay (2 plates)
+  // Standing subject at capture centre, facing Hero camera
+  rest.push({
+    action: 'place_furniture',
+    params: {
+      catalogId: theme.subject.catalogId,
+      x: capCx,
+      y: capCy,
+      elevation: 0,
+      angle: angleFacing(capCx, capCy, heroX, heroY, off.subject || 0)
+    }
+  });
+
+  // Force plates (none by default) + always-hidden OVERLAY force plate slots (2 plates)
   const fp = theme.force_plate;
   const fpW = fp.w_mm / 10, fpL = fp.l_mm / 10, fpGap = 1;
   const placeForcePlates = (count, prefix, visible) => {
@@ -528,39 +759,44 @@ export function buildPlan({ room, exportData, theme, options = {} }) {
   if (covSlice) {
     covSlice.rectangles.forEach(([[x0, y0], [x1, y1]], i) => {
       rest.push({
-        ...extrudeRect(`OVERLAY coverage ${i + 1}`, x0 * 100 + insetCm, y0 * 100 + insetCm, x1 * 100 + insetCm, y1 * 100 + insetCm, ov.coverage_z_m * 100, 0.5, ov.coverage_color, ov.coverage_alpha),
+        ...extrudeRect(`OVERLAY coverage ${i + 1}`, x0 * 100, y0 * 100, x1 * 100, y1 * 100, ov.coverage_z_m * 100, 0.5, ov.coverage_color, ov.coverage_alpha),
         _overlayHidden: !showOverlays
       });
     });
   }
 
-  // Stored cameras (lookAt is { x, y, z } object)
   const storedCameras = [
     { name: 'Hero', x: heroX, y: heroY, z: 165, lookAt: { x: capCx, y: capCy, z: 100 }, fov: 62 },
-    { name: 'Operator', x: r2(opX - fDir[0] * 60), y: r2(opY - fDir[1] * 60), z: 145, lookAt: { x: capCx, y: capCy, z: 110 }, fov: 62 },
-    { name: 'Overview', x: r2(W - 40), y: 40, z: r2(H - 30), lookAt: { x: capCx, y: capCy, z: 90 }, fov: 70 }
+    { name: 'Operator', x: opCamX, y: opCamY, z: 145, lookAt: { x: capCx, y: capCy, z: 100 }, fov: 62 },
+    { name: 'Overview', x: ovCamX, y: ovCamY, z: r2(H - 30), lookAt: { x: capCx, y: capCy, z: 90 }, fov: 70 }
   ];
   for (const sc of storedCameras) {
-    rest.push({ action: 'set_camera', params: { mode: 'observer', x: sc.x, y: sc.y, z: sc.z, lookAt: sc.lookAt, fov: sc.fov } });
-    rest.push({ action: 'store_camera', params: { name: sc.name } });
+    postFix.push({ action: 'set_camera', params: { mode: 'observer', x: sc.x, y: sc.y, z: sc.z, lookAt: sc.lookAt, fov: sc.fov } });
+    postFix.push({ action: 'store_camera', params: { name: sc.name } });
   }
   const hero = storedCameras[0];
-  rest.push({ action: 'set_camera', params: { mode: 'observer', x: hero.x, y: hero.y, z: hero.z, lookAt: hero.lookAt, fov: hero.fov } });
-  rest.push({ action: 'checkpoint', params: {} });
+  postFix.push({ action: 'set_camera', params: { mode: 'observer', x: hero.x, y: hero.y, z: hero.z, lookAt: hero.lookAt, fov: hero.fov } });
+  postFix.push({ action: 'checkpoint', params: {} });
 
-  // Assemble ordered batches (stage 1 must finish before stage 2 resolves IDs)
-  const batches = [...chunk50(stage1), ...chunk50(stage2), ...chunk50(rest)];
+  // Ordered batches: stage1 (walls/room) -> stage2 (modify/connect/openings) -> rest (curtains, mounts, cameras, furniture, lights) -> postFix (curtain resize, stored cameras)
+  const batches = [...chunk50(stage1), ...chunk50(stage2), ...chunk50(rest), ...chunk50(postFix)];
 
   return {
     mountMode,
-    insetCm,
+    mountSummary,
+    rails,
+    stands,
+    trussZ,
+    trussWalls,
+    trussLegs,
     roomCm: { w: W, l: L, h: H },
-    bayWindow: { x0: bayX0, x1: bayX1, inX0: bayInX0, inX1: bayInX1, depth: bayDepth },
-    door: { x0: doorX0, x1: doorX1, cx: doorCx },
+    door: { wall: doorWall, start: doorStart, end: doorEnd, center: doorCenter, width: doorW, height: doorH },
+    windowWall: { wall: winWall, start: winRowStart, end: winRowEnd, windows, sill: winSill, height: winH },
+    curtainInfo,
     captureRect: capRect,
     cameras,
-    trussLegs,
     lights,
+    desk: { x: deskX, y: deskY, angle: deskAngle, bounds: deskBounds },
     stationPos,
     storedCameras,
     warnings,

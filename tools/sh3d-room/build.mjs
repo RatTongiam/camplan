@@ -1,28 +1,26 @@
 #!/usr/bin/env node
-// CLI builder: creates a client-ready motion analysis lab in Sweet Home 3D from camplan MCP export_layout.
+// CLI builder: creates a client-ready motion analysis lab in Sweet Home 3D from a camplan share link.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildPlan, camplanExportArgs } from './layout.mjs';
+import { buildPlan } from './layout.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CAMPLAN_MCP = 'https://mcp.primamotion.tech/mcp';
 const SH3D_MCP = process.env.SH3D_MCP_URL || 'http://127.0.0.1:9877/mcp';
 
 function parseArgs(argv) {
-  const out = { layout: 'symmetric', theme: 'prima-lab', forcePlates: 0, curtains: null, overlays: false, out: null, dryRun: null };
+  const out = { link: null, theme: 'prima-lab', forcePlates: 0, curtains: null, overlays: false, out: null, preview: null, dryRun: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--room') out.room = argv[++i];
-    else if (a === '--model') out.model = argv[++i];
-    else if (a === '--count') out.count = Number(argv[++i]);
-    else if (a === '--layout') out.layout = argv[++i];
+    if (a === '--link') out.link = argv[++i];
     else if (a === '--theme') out.theme = argv[++i];
     else if (a === '--force-plates') out.forcePlates = Number(argv[++i]);
     else if (a === '--curtains') out.curtains = argv[++i];
     else if (a === '--overlays') out.overlays = true;
     else if (a === '--out') out.out = argv[++i];
+    else if (a === '--preview') out.preview = argv[++i];
     else if (a === '--dry-run') out.dryRun = argv[++i];
   }
   return out;
@@ -32,10 +30,23 @@ function expandHome(p) {
   return p && p.startsWith('~/') ? path.join(os.homedir(), p.slice(2)) : p;
 }
 
-function parseRoom(str) {
-  const m = String(str || '').match(/^([0-9.]+)x([0-9.]+)x([0-9.]+)$/i);
-  if (!m) throw new Error(`Invalid --room "${str}" (expected WxLxH in metres, e.g. 8x6x3.5)`);
-  return { w: Number(m[1]), l: Number(m[2]), h: Number(m[3]) };
+function hasSavedCamsParam(link) {
+  if (!link) return false;
+  try {
+    const u = new URL(link);
+    return u.searchParams.has('cams') && Boolean(u.searchParams.get('cams'));
+  } catch {
+    return /[?&]cams=[^&]+/.test(String(link));
+  }
+}
+
+function modelLabelFromLink(link, exportData) {
+  try {
+    const u = new URL(link || exportData?.share_url || '');
+    const m = u.searchParams.get('model') || u.searchParams.get('m') || u.searchParams.get('cam');
+    if (m) return m.replace(/[^\w .-]+/g, '').trim() || 'camera';
+  } catch { /* ignore */ }
+  return 'camera';
 }
 
 function parseSseOrJson(text, contentType) {
@@ -47,11 +58,11 @@ function parseSseOrJson(text, contentType) {
   return JSON.parse(text);
 }
 
-async function fetchCamplanExport(args) {
+async function fetchCamplanExport(shareUrl) {
   const res = await fetch(CAMPLAN_MCP, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'export_layout', arguments: args } })
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'export_layout', arguments: { share_url: shareUrl } } })
   });
   if (!res.ok) throw new Error(`camplan MCP HTTP ${res.status}`);
   const json = parseSseOrJson(await res.text(), res.headers.get('content-type'));
@@ -112,8 +123,7 @@ function stripInternalAndResolve(cmd, idMap) {
     }
     return v;
   };
-  const clean = { action: cmd.action, params: resolveVal(cmd.params || {}) };
-  return clean;
+  return { action: cmd.action, params: resolveVal(cmd.params || {}) };
 }
 
 function recordBatchFailures(label, data, failures) {
@@ -130,25 +140,29 @@ function recordBatchFailures(label, data, failures) {
 }
 
 export async function runBuilder(opts) {
-  const room = parseRoom(opts.room);
-  if (!opts.model) throw new Error('--model is required');
-  if (!Number.isInteger(opts.count) || opts.count < 2) throw new Error('--count must be an integer >= 2');
+  if (!opts.link) throw new Error('--link "<camplan share_url>" is required');
 
   const themePath = path.isAbsolute(opts.theme) ? opts.theme : path.join(__dirname, 'themes', `${opts.theme}.json`);
   const theme = JSON.parse(fs.readFileSync(themePath, 'utf8'));
-  const { args } = camplanExportArgs(room, opts.model, opts.count, opts.layout, theme);
-  const exportData = opts.exportData || await fetchCamplanExport(args);
-  const plan = buildPlan({ room, exportData, theme, options: opts });
 
-  const defaultOut = path.join(os.homedir(), 'Documents', 'Prima Rooms', `Lab ${room.w}x${room.l}x${room.h} ${opts.model} x${opts.count}.sh3d`);
+  if (!hasSavedCamsParam(opts.link)) {
+    console.warn('[warn] link has no saved camera layout — camplan computed one; open the link in camplan, adjust, copy the share link again');
+  }
+
+  const exportData = opts.exportData || await fetchCamplanExport(opts.link);
+  const plan = buildPlan({ exportData, theme, options: opts });
+  const room = exportData.room;
+  const modelLabel = modelLabelFromLink(opts.link, exportData);
+  const defaultOut = path.join(os.homedir(), 'Documents', 'Prima Rooms', `Lab ${room.w}x${room.l}x${room.h} ${modelLabel} x${exportData.cameras.length}.sh3d`);
   const outPath = expandHome(opts.out) || defaultOut;
 
+  for (const line of plan.mountSummary) console.log(line);
   for (const w of plan.warnings) console.warn('[warn]', w);
 
   if (opts.dryRun) {
     const dryPath = expandHome(opts.dryRun);
     fs.mkdirSync(path.dirname(path.resolve(dryPath)), { recursive: true });
-    fs.writeFileSync(dryPath, JSON.stringify({ room, mountMode: plan.mountMode, warnings: plan.warnings, share_url: exportData.share_url, batches: plan.batches }, null, 2) + '\n');
+    fs.writeFileSync(dryPath, JSON.stringify({ room, mountMode: plan.mountMode, mountSummary: plan.mountSummary, warnings: plan.warnings, share_url: exportData.share_url, batches: plan.batches }, null, 2) + '\n');
     console.log(`dry-run wrote ${plan.batches.length} batches to ${dryPath}`);
     return plan;
   }
@@ -158,15 +172,21 @@ export async function runBuilder(opts) {
   let reqId = 2;
   const idMap = new Map();
   const hideIds = [];
+  const lightIds = [];
   const failures = [];
 
-  const sendBatch = async (label, cmds) => {
-    let r = await sh3dCall(sessionId, 'batch_commands', { commands: cmds }, reqId++);
+  const callTool = async (name, args) => {
+    let r = await sh3dCall(sessionId, name, args, reqId++);
     if (r.unknownSession) {
       sessionId = await sh3dInit();
-      r = await sh3dCall(sessionId, 'batch_commands', { commands: cmds }, reqId++);
+      r = await sh3dCall(sessionId, name, args, reqId++);
       if (r.unknownSession) throw new Error('SH3D MCP returned Unknown session after re-initialize');
     }
+    return r;
+  };
+
+  const sendBatch = async (label, cmds) => {
+    const r = await callTool('batch_commands', { commands: cmds });
     recordBatchFailures(label, r.data, failures);
     return r.data;
   };
@@ -180,6 +200,7 @@ export async function runBuilder(opts) {
       const id = results[idx]?.data?.id;
       if (cmd._storeId && id) idMap.set(cmd._storeId, id);
       if (cmd._overlayHidden && id) hideIds.push(id);
+      if (cmd._light && id) lightIds.push(id);
     });
   }
 
@@ -191,12 +212,48 @@ export async function runBuilder(opts) {
   }
 
   const saveData = await sendBatch('save_home', [{ action: 'save_home', params: { filePath: outPath } }]);
-  const savedPath = saveData?.results?.[0]?.data?.filePath || saveData?.results?.[0]?.data?.path || null;
-  if (savedPath) {
-    console.log(`saved ${savedPath} (mode=${plan.mountMode}, stored cameras=${plan.storedCameras.map((c) => c.name).join(', ')})`);
-  } else {
-    console.log(`save_home completed without returned path (mode=${plan.mountMode}, stored cameras=${plan.storedCameras.map((c) => c.name).join(', ')})`);
+  const savedPath = saveData?.results?.[0]?.data?.filePath || saveData?.results?.[0]?.data?.path || outPath;
+  const linkTxtPath = savedPath.replace(/\.sh3d$/i, '') + '.link.txt';
+  fs.writeFileSync(linkTxtPath, String(opts.link).trim() + '\n');
+  console.log(`saved ${savedPath} (mode=${plan.mountMode}, stored cameras=${plan.storedCameras.map((c) => c.name).join(', ')})`);
+  console.log(`saved link ${linkTxtPath}`);
+
+  // Optional --preview <dir>: hide downlights, render stored cameras low 900x560 + export plan image 800, restore lights
+  const previewPaths = [];
+  if (opts.preview) {
+    const previewDir = expandHome(opts.preview);
+    fs.mkdirSync(previewDir, { recursive: true });
+    if (lightIds.length) {
+      const cmds = lightIds.map((id) => ({ action: 'modify_furniture', params: { id, visible: false } }));
+      for (let i = 0; i < cmds.length; i += 50) await sendBatch(`preview-hide-lights-${i}`, cmds.slice(i, i + 50));
+    }
+    try {
+      for (const sc of plan.storedCameras) {
+        await callTool('set_camera', { mode: 'observer', x: sc.x, y: sc.y, z: sc.z, lookAt: sc.lookAt, fov: sc.fov });
+        const imgPath = path.join(previewDir, `${sc.name}.jpg`);
+        await callTool('render_photo', { width: 900, height: 560, quality: 'low', format: 'jpeg', filePath: imgPath });
+        previewPaths.push(imgPath);
+        console.log(`preview ${imgPath}`);
+      }
+      const planPng = path.join(previewDir, 'plan.png');
+      await callTool('export_plan_image', { width: 800, filePath: planPng });
+      previewPaths.push(planPng);
+      console.log(`preview ${planPng}`);
+    } finally {
+      if (lightIds.length) {
+        const cmds = lightIds.map((id) => ({ action: 'modify_furniture', params: { id, visible: true } }));
+        for (let i = 0; i < cmds.length; i += 50) await sendBatch(`preview-show-lights-${i}`, cmds.slice(i, i + 50));
+      }
+    }
+    // Restore Hero view
+    const hero = plan.storedCameras[0];
+    if (hero) await callTool('set_camera', { mode: 'observer', x: hero.x, y: hero.y, z: hero.z, lookAt: hero.lookAt, fov: hero.fov });
   }
+
+  plan.savedPath = savedPath;
+  plan.linkTxtPath = linkTxtPath;
+  plan.previewPaths = previewPaths;
+  plan.idMap = idMap;
 
   if (failures.length > 0) {
     console.error(`Completed with ${failures.length} failed command(s):`);

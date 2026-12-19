@@ -7,12 +7,12 @@ import { buildPlan, determineMountMode } from '../layout.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const theme = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'themes', 'prima-lab.json'), 'utf8'));
-const loadFixture = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8'));
+const links = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'links.json'), 'utf8'));
 
 const CASES = [
-  { name: '5x5x3 Flex 3 x6 (rail)', room: { w: 5, l: 5, h: 3 }, fixture: '5x5x3-flex3-x6.json', expectedMode: 'rail' },
-  { name: '8x6x3.5 PrimeX 13 x10 (rail)', room: { w: 8, l: 6, h: 3.5 }, fixture: '8x6x3.5-primex13-x10.json', expectedMode: 'rail' },
-  { name: '12x8x4 PrimeX 22 x16 (truss)', room: { w: 12, l: 8, h: 4 }, fixture: '12x8x4-primex22-x16-truss.json', expectedMode: 'truss' }
+  { name: '5x5x3 Flex 3 x6 (rail)', key: '5x5x3-flex3-x6', expectedMode: 'rail' },
+  { name: '8x6x3.5 PrimeX 13 x10 (rail)', key: '8x6x3.5-primex13-x10', expectedMode: 'rail' },
+  { name: '12x8x4 PrimeX 22 x16 (truss)', key: '12x8x4-primex22-x16', expectedMode: 'truss' }
 ];
 
 function outsideCaptureRect(rect, x, y, tol = 0) {
@@ -21,27 +21,81 @@ function outsideCaptureRect(rect, x, y, tol = 0) {
 
 for (const tc of CASES) {
   test(tc.name, () => {
-    const exportData = loadFixture(tc.fixture);
-    const plan = buildPlan({ room: tc.room, exportData, theme, options: { forcePlates: 2 } });
-    const W = tc.room.w * 100, L = tc.room.l * 100;
+    const entry = links[tc.key];
+    assert.ok(entry?.link && entry.link.includes('cams='), `Missing cams= link for ${tc.key}`);
+    const exportData = entry.exportData;
+    const plan = buildPlan({ exportData, theme, options: { forcePlates: 2 } });
+    const W = exportData.room.w * 100, L = exportData.room.l * 100, H = exportData.room.h * 100;
 
-    assert.equal(determineMountMode(tc.room, theme), tc.expectedMode);
+    // 1. Mount mode: truss only when max side > 10 m
+    assert.equal(determineMountMode(exportData.room, theme), tc.expectedMode);
     assert.equal(plan.mountMode, tc.expectedMode);
+    assert.ok(plan.mountSummary.length > 0, 'mountSummary must have at least one line');
 
-    if (tc.expectedMode === 'truss') {
-      const ins = theme.mount.truss.inset_cm;
-      for (const c of plan.cameras) {
-        const d = Math.min(Math.abs(c.xCm - ins), Math.abs(c.xCm - (W - ins)), Math.abs(c.yCm - ins), Math.abs(c.yCm - (L - ins)));
-        assert.ok(d <= 2.01, `Camera C${c.index} off truss line by ${d} cm`);
+    // 2. Cameras exactly match export_layout (±0.5 cm / ±0.1°)
+    assert.equal(plan.cameras.length, exportData.cameras.length);
+    for (let i = 0; i < exportData.cameras.length; i++) {
+      const src = exportData.cameras[i];
+      const dst = plan.cameras[i];
+      assert.ok(Math.abs(dst.xCm - src.x * 100) <= 0.5, `C${dst.index} x mismatch`);
+      assert.ok(Math.abs(dst.yCm - src.y * 100) <= 0.5, `C${dst.index} y mismatch`);
+      assert.ok(Math.abs(dst.zCm - src.z * 100) <= 0.5, `C${dst.index} z mismatch`);
+      assert.ok(Math.abs(dst.yaw_deg - src.yaw_deg) <= 0.1, `C${dst.index} yaw mismatch`);
+      assert.ok(Math.abs(dst.pitch_deg - src.pitch_deg) <= 0.1, `C${dst.index} pitch mismatch`);
+    }
+
+    // 3. Rails or truss checks
+    const wallCams = plan.cameras.filter((c) => c.mount === 'wall');
+    if (tc.expectedMode === 'rail') {
+      const camZSet = wallCams.map((c) => c.zCm);
+      for (const r of plan.rails) {
+        assert.ok(camZSet.some((z) => Math.abs(z - r.zCm) <= 0.01), `Rail ${r.wallName} z=${r.zCm} matches no camera`);
       }
+      for (const c of wallCams) {
+        const covered = plan.rails.some((r) => r.wall === c.wallKey && Math.abs(r.zCm - c.zCm) <= 10.01);
+        assert.ok(covered, `Wall camera C${c.index} has no rail at its height`);
+      }
+    } else {
+      assert.ok(plan.trussZ !== null && plan.trussZ <= H - 5, `Invalid trussZ=${plan.trussZ}`);
       for (const [lx, ly] of plan.trussLegs) {
         assert.ok(outsideCaptureRect(plan.captureRect, lx, ly, 0), `Truss leg (${lx}, ${ly}) inside capture rect`);
       }
     }
 
-    for (const c of plan.cameras) {
-      assert.ok(c.xCm >= -0.1 && c.xCm <= W + 0.1 && c.yCm >= -plan.bayWindow.depth - 0.1 && c.yCm <= L + 0.1);
+    // 4. Walls: exactly 4, rectangle, all height H
+    const allCmds = plan.batches.flatMap((b) => b.commands);
+    const walls = allCmds.filter((c) => c.action === 'create_wall');
+    assert.equal(walls.length, 4, `Expected 4 flat walls, got ${walls.length}`);
+    for (const w of walls) assert.equal(w.params.height, H);
+
+    // 5. Openings never within blocking zone of a camera after sliding (or a warning)
+    const doorHead = (theme.door.height_cm || 208) + 20;
+    const winHead = (theme.window_wall.sill_cm ?? 80) + (theme.window_wall.window_height_cm || 174) + 20;
+    const doorWallKey = plan.door.wall === 'south' ? 'yL' : plan.door.wall === 'north' ? 'y0' : plan.door.wall === 'west' ? 'x0' : 'xW';
+    const winWallKey = plan.windowWall.wall === 'north' ? 'y0' : plan.windowWall.wall === 'south' ? 'yL' : plan.windowWall.wall === 'west' ? 'x0' : 'xW';
+    const along = (c, k) => (k === 'y0' || k === 'yL' ? c.xCm : c.yCm);
+    for (const c of wallCams) {
+      if (c.wallKey === doorWallKey && c.zCm < doorHead && !plan.warnings.some((w) => w.includes('Door overlaps'))) {
+        const p = along(c, doorWallKey);
+        assert.ok(p <= plan.door.start - 49.9 || p >= plan.door.end + 49.9, `Door overlaps low C${c.index}`);
+      }
+      if (c.wallKey === winWallKey && c.zCm < winHead && !plan.warnings.some((w) => w.includes('Window row overlaps'))) {
+        const p = along(c, winWallKey);
+        assert.ok(p <= plan.windowWall.start - 49.9 || p >= plan.windowWall.end + 49.9, `Window row overlaps low C${c.index}`);
+      }
     }
+
+    // 6. Curtains not floating: top = rod height ± 3 cm, elevation >= 0
+    assert.ok(plan.curtainInfo.panelElevation >= 0, 'Curtain below floor');
+    assert.ok(Math.abs(plan.curtainInfo.panelTop - plan.curtainInfo.rodZ) <= 3, `Curtain top ${plan.curtainInfo.panelTop} != rod ${plan.curtainInfo.rodZ}`);
+
+    // 7. Desk angle in {0, 90, 180, 270}, within 3 cm of two walls
+    assert.ok([0, 90, 180, 270].includes(plan.desk.angle), `Invalid desk angle: ${plan.desk.angle}`);
+    const [[dx0, dy0], [dx1, dy1]] = plan.desk.bounds;
+    const dists = [dx0, W - dx1, dy0, L - dy1].sort((a, b) => a - b);
+    assert.ok(dists[0] <= 3.01 && dists[1] <= 3.01, `Desk not within 3 cm of two walls: ${dists}`);
+
+    // 8. Downlights clear of cameras
     for (const [lx, ly] of plan.lights) {
       assert.ok(lx >= 0 && lx <= W && ly >= 0 && ly <= L);
       for (const c of plan.cameras) {
@@ -50,40 +104,27 @@ for (const tc of CASES) {
       }
     }
 
-    // Even light spacing on rail mode
-    const xs = [...new Set(plan.lights.map((p) => p[0]))].sort((a, b) => a - b);
-    const ys = [...new Set(plan.lights.map((p) => p[1]))].sort((a, b) => a - b);
-    if (xs.length >= 3 && tc.expectedMode === 'rail') {
-      const dxs = xs.slice(1).map((v, i) => v - xs[i]);
-      assert.ok(Math.max(...dxs) - Math.min(...dxs) <= 1.01, `Uneven light X spacing: ${dxs}`);
-    }
-    if (ys.length >= 3 && tc.expectedMode === 'rail') {
-      const dys = ys.slice(1).map((v, i) => v - ys[i]);
-      assert.ok(Math.max(...dys) - Math.min(...dys) <= 1.01, `Uneven light Y spacing: ${dys}`);
-    }
-
-    // With walkway_m = 1.2, control station fits outside capture rect with no "too tight" warning
-    assert.ok(!plan.warnings.some((w) => w.includes('too tight')), `Unexpected too-tight warning: ${plan.warnings}`);
-    assert.ok(outsideCaptureRect(plan.captureRect, plan.stationPos[0], plan.stationPos[1], 0), 'Control station inside capture rect');
-
-    // High rail cameras do not trigger bay/door overlap warnings
-    assert.equal(theme.door.wall, 'south');
-    assert.equal(theme.bay_window.wall, 'north');
-    const doorHead = (theme.door.height_cm || 208) + 20;
-    const winHead = theme.bay_window.sill_cm + 174 + 20;
-    if (tc.expectedMode === 'rail') {
-      for (const c of plan.cameras) {
-        if (c.wall === 'yL' && c.zCm < doorHead && !plan.warnings.some((w) => w.includes('Door overlaps'))) {
-          assert.ok(c.xCm <= plan.door.x0 - 49.9 || c.xCm >= plan.door.x1 + 49.9, `Door overlaps low C${c.index}`);
-        }
-        if (c.wall === 'y0' && c.zCm < winHead && !plan.warnings.some((w) => w.includes('Bay window overlaps'))) {
-          assert.ok(c.xCm <= plan.bayWindow.x0 - 49.9 || c.xCm >= plan.bayWindow.x1 + 49.9, `Bay window overlaps low C${c.index}`);
-        }
-      }
-    }
-
+    // 9. Batch size & determinism
     for (const b of plan.batches) assert.ok(b.commands.length <= 50);
-    const plan2 = buildPlan({ room: tc.room, exportData, theme, options: { forcePlates: 2 } });
+    const plan2 = buildPlan({ exportData, theme, options: { forcePlates: 2 } });
     assert.equal(JSON.stringify(plan.batches), JSON.stringify(plan2.batches));
   });
 }
+
+test('free cameras get floor stands', () => {
+  const base = structuredClone(links['8x6x3.5-primex13-x10'].exportData);
+  base.cameras.push({
+    index: 11,
+    x: 4,
+    y: 3,
+    z: 2.1,
+    yaw_deg: 0,
+    pitch_deg: 20,
+    fov_deg: [56, 46],
+    mount: 'free',
+    wall: null
+  });
+  const plan = buildPlan({ exportData: base, theme });
+  assert.deepEqual(plan.stands, [11]);
+  assert.ok(plan.mountSummary.some((l) => l.startsWith('stand: C11')));
+});

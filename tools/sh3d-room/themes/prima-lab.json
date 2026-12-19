@@ -1,0 +1,58 @@
+{
+  "name": "Prima Lab",
+  "walls": { "color": "#DCDCDA" },
+  "ceiling": { "color": "#F2F2F0" },
+  "floor": { "color": "#3A3A3D", "capture_border": { "color": "#E6E6E3", "width_cm": 5 } },
+  "accent": { "enabled": false, "color": "#4D2994" },
+  "mount": {
+    "truss_min_side_m": 10,
+    "truss": { "section_cm": 30, "color": "#1C1C1F", "inset_cm": 60, "leg_spacing_max_m": 6 },
+    "rail": { "section_cm": 4.1, "color": "#A7A9AC", "standoff_cm": 3, "clamp_color": "#2A2A2D" }
+  },
+  "door": { "catalogId": "OlaKristianHoff#double_door", "wall": "south", "width_cm": 170, "height_cm": 208 },
+  "bay_window": {
+    "wall": "north",
+    "depth_cm": 60,
+    "center_width_cm": 200,
+    "side_width_cm": 100,
+    "sill_cm": 80,
+    "center_window": "eTeks#doubleWindow126x163",
+    "side_window": "eTeks#window85x163",
+    "curtain": "SpaceMushrooms#uLSQRPbJCB0mLH3IrjL4",
+    "curtains_default": "closed"
+  },
+  "lights": { "catalogId": "Puybaret#minispot", "spacing_cm": 180, "edge_cm": 90, "camera_clearance_cm": 60 },
+  "environment": { "lightColor": "#F2EDE6", "ceilingLightColor": "#FFF4E5", "skyColor": "#BFD3E6", "groundColor": "#9A9A96" },
+  "control_station": {
+    "desk": "OlaKristianHoff#office_desk",
+    "drawers": "LucaPresidente#cassettieraW",
+    "monitor": "Carvalho#monitorLCD",
+    "keyboard": "Geantick#clavier",
+    "mouse": "Geantick#souris",
+    "monitors": 2,
+    "chair": "PeterSmolik#officeChair2",
+    "operator": "Reallusion#sitFemale03"
+  },
+  "subject": { "catalogId": "Kator Legaz#female-01-casual-clothing" },
+  "force_plate": { "w_mm": 400, "l_mm": 600, "color": "#C8CCD2", "frame_color": "#2A2A2D" },
+  "cameras": { "body_color": "#272030", "lens_color": "#AB1D79" },
+  "overlays": {
+    "fov_color": "#EF94CA",
+    "fov_alpha": 0.65,
+    "fov_length_cm": 150,
+    "coverage_color": "#2BB673",
+    "coverage_alpha": 0.35,
+    "coverage_z_m": 1.0
+  },
+  "angle_offsets_deg": {
+    "desk": 0,
+    "chair": 0,
+    "operator": 0,
+    "monitor": 0,
+    "keyboard": 0,
+    "mouse": 0,
+    "drawers": 0,
+    "subject": 0,
+    "curtain": 0
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "name": "Prima Lab",
+  "walls": { "color": "#DCDCDA", "roughness": 0.92 },
+  "ceiling": { "color": "#F2F2F0", "roughness": 0.95 },
+  "floor": {
+    "color": "#3A3A3D",
+    "roughness": 0.85,
+    "capture_border": { "color": "#E6E6E3", "width_m": 0.05 }
+  },
+  "accent": { "enabled": false, "color": "#4D2994" },
+  "mount": {
+    "truss_min_side_m": 10,
+    "truss": { "section_m": 0.30, "color": "#1C1C1F", "inset_m": 0.20, "leg_spacing_max_m": 6 },
+    "rail": { "section_m": 0.041, "color": "#A7A9AC", "standoff_m": 0.03, "clamp_color": "#2A2A2D" },
+    "stand": { "section_m": 0.04, "base_m": 0.50, "base_h_m": 0.02, "color": "#A7A9AC" }
+  },
+  "door": { "type": "sliding_glass_door", "wall": "south", "width_m": 2.39, "height_m": 2.10 },
+  "window_wall": {
+    "sill_m": 0.80,
+    "window_width_m": 1.32,
+    "window_height_m": 1.74,
+    "gap_m": 0.20,
+    "coverage_frac": 0.5,
+    "curtain_color": "#B8B8B4",
+    "curtains_default": "closed",
+    "rod_color": "#2A2A2D"
+  },
+  "lobby": {
+    "enabled": true,
+    "depth_m": 3.0,
+    "wall_color": "#E6E3DD",
+    "floor_color": "#B89B72",
+    "ceiling_color": "#F2F2F0",
+    "entrance_width_m": 1.70,
+    "counter_color": "#4D2994",
+    "counter_top_color": "#EFEBE2",
+    "sofa_color": "#CFC4B0",
+    "table_color": "#3B3B40",
+    "plant_color": "#3F6E44",
+    "receptionist": true
+  },
+  "lights": {
+    "spacing_m": 1.80,
+    "edge_m": 0.90,
+    "camera_clearance_m": 0.60,
+    "color_temp_k": 3200,
+    "color_hex": "#FFF0DA",
+    "power": 18,
+    "disc_radius_m": 0.06,
+    "area_size_m": 0.35
+  },
+  "control_station": {
+    "desk_w_m": 1.60,
+    "desk_d_m": 0.80,
+    "desk_h_m": 0.72,
+    "desk_color": "#C9B08F",
+    "frame_color": "#2A2A2D",
+    "monitors": 2,
+    "chair_color": "#3A3842",
+    "operator_color": "#8E7F75"
+  },
+  "subject": {
+    "color": "#8C8A94",
+    "accent_color": "#4D2994"
+  },
+  "scene": {
+    "walkway_alpha": 0.4,
+    "golf_mat_color": "#2F4A3A",
+    "treadmill_belt_m": 0.20,
+    "treadmill_color": "#2A2A30",
+    "bicycle_color": "#323640"
+  },
+  "force_plate": { "w_m": 0.40, "l_m": 0.60, "color": "#C8CCD2", "frame_color": "#2A2A2D" },
+  "cameras": { "body_color": "#272030", "lens_color": "#AB1D79" },
+  "overlays": {
+    "fov_color": "#EF94CA",
+    "fov_alpha": 0.35,
+    "fov_length_m": 1.50,
+    "coverage_color": "#2BB673",
+    "coverage_alpha": 0.30,
+    "coverage_z_m": 1.0
+  },
+  "render": {
+    "exposure": 1.05,
+    "ambient_color": "#EAECEF",
+    "ambient_intensity": 0.28,
+    "background_color": "#DCE5EF",
+    "samples_default": 256,
+    "samples_high": 1024
+  }
+}

@@ -487,6 +487,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="g" id="lines"></div>
 <div class="g" id="dots"></div>
 </div>
+<canvas id="mqRaysCv" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
 </div>
 </div>
 <div class="planbox" id="box2d" hidden><canvas id="plan" width="1400" height="1050"></canvas></div>
@@ -498,6 +499,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="legend" id="legend"></div>
 </div>
 <div class="note" id="covInfo" hidden></div>
+<div class="note" id="mqRayLegend" hidden></div>
 </div>
 <div class="ins-panel" id="insPanel" hidden></div>
 
@@ -524,6 +526,8 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:0}
 <div class="fld" style="width:200px" id="mqPoseWrap"><label for="mqPose" data-en="Pose">ท่า</label><select id="mqPose"><option value="A" data-en="A-pose (arms 25° out)">A-pose (แขนกางออก 25°)</option><option value="T" data-en="T-pose (arms horizontal)">T-pose (แขนกางระดับไหล่)</option></select></div>
 <button class="btn" data-act="mqcenter" data-en="Put it at the room centre">วางกลางห้อง</button>
 <label class="chk" id="mqEquipWrap" style="margin:0 0 4px" hidden><input id="mqEquip" type="checkbox" checked><span data-en="Show equipment">แสดงอุปกรณ์</span></label>
+<label class="chk" style="margin:0 0 4px"><input id="mqRays" type="checkbox"><span data-en="Rays to markers">เส้นรังสีถึง marker</span></label>
+<div class="fld" style="width:200px" id="mqRayModeWrap" hidden><label for="mqRayMode" data-en="Ray mode">โหมดเส้นรังสี</label><select id="mqRayMode"><option value="all" data-en="All">ทั้งหมด</option><option value="single" data-en="Single-view only">เฉพาะที่เหลือกล้องเดียว</option></select></div>
 </div>
 <div class="slgrid" id="mqJWrap"><div class="sl"><label for="mq-jh" data-en="Jump height (m)">สูงกระโดด (m)</label><input id="mq-jh" type="range" data-mq="jh" min="0.2" max="0.6" step="0.01"><span class="t" id="mqt-jh"></span></div></div>
 <div class="slgrid" id="mqTmWrap" hidden><div class="sl"><label for="mq-tspd" data-en="Belt speed (m/s)">ความเร็วสายพาน (m/s)</label><input id="mq-tspd" type="range" data-mq="treadSpd" min="2.0" max="5.0" step="0.1"><span class="t" id="mqt-tspd"></span></div></div>
@@ -666,7 +670,7 @@ const S = {
   inN: '12', inK: '3', inRange: '', cHF: '56', cVF: '46', cHR: '1280', cVR: '1024',
   inTiers: '1', inZHigh: '', inZLow: '1.2', stagger: true, wallOnly: true, allowRoll: false,
   snap: 0, view: 'sym', layoutPref: 'sym', dim: '3d', sliceZ: '1.0', az: -35, tilt: 58, panX: 0, panY: 0, zoom: 1, selected: 0, dragMode: 'plane',
-  lang: 'th', pm: false, adv: false, vox: 'off', inEdge: '1.0', mq: { on: false, x: '', y: '', yaw: '0', pose: 'A', h: '1.70', mode: 'static', jh: '0.35', f: 0, equip: true, treadSpd: '3.0', cycRpm: '90', cycTr: '45', golfHand: 'R', golfPel: '45', golfXf: '45' }, showSlice: true, running: false, progress: 0,
+  lang: 'th', pm: false, adv: false, vox: 'off', inEdge: '1.0', mq: { on: false, x: '', y: '', yaw: '0', pose: 'A', h: '1.70', mode: 'static', jh: '0.35', f: 0, equip: true, treadSpd: '3.0', cycRpm: '90', cycTr: '45', golfHand: 'R', golfPel: '45', golfXf: '45', rays: false, rayMode: 'all' }, showSlice: true, running: false, progress: 0,
   inMk: '14', inMinPx: '4', pixMode: 'cal', inSig: '0.1', usePix: true, mk: null, showMk: false, showRays: true, sliceMode: 'cov', inspect: false, insPt: null,
   inAncN: '4', inAncMin: '3', inAncClr: '0.15', ancOn: false, ancSel: 0, ancRays: true
 };
@@ -2045,9 +2049,9 @@ function mqRun(res, P) {
     if (eqPrims.length) prims.push(...eqPrims);
     if (pose.club) prims.push(pose.club);
     for (let j = 0; j < nm; j++) {
-      const lp = tAp(T[MQ_SPEC[j].seg], mq0[j]), wp = toW(lp); let nF = 0, nU = 0;
-      for (let i = 0; i < pcs.length; i++) { if (visCode(pcs[i], P, wp[0], wp[1], wp[2]) !== 0) continue; nF++; if (!mqBlocked(cl[i], lp, prims)) nU++; }
-      const st = nU >= P.k ? 'ok' : nU >= 2 ? 'deg' : 'lost'; cnt[st]++; m.push({ nF, nU, st }); w.push(wp);
+      const lp = tAp(T[MQ_SPEC[j].seg], mq0[j]), wp = toW(lp); let nF = 0, nU = 0; const cams = [];
+      for (let i = 0; i < pcs.length; i++) { if (visCode(pcs[i], P, wp[0], wp[1], wp[2]) !== 0) continue; nF++; if (!mqBlocked(cl[i], lp, prims)) { nU++; cams.push(i); } }
+      const st = nU >= P.k ? 'ok' : nU >= 2 ? 'deg' : 'lost'; cnt[st]++; m.push({ nF, nU, st, cams: Uint8Array.from(cams) }); w.push(wp);
       if (st === 'lost') { lostN[j]++; run[j]++; if (run[j] > gap[j]) gap[j] = run[j]; } else run[j] = 0; if (st === 'deg') degN[j]++;
     }
     if (cnt.ok === nm) allOk++; lostTot += cnt.lost; okTot += cnt.ok; frames.push({ m, w, cnt });
@@ -2067,7 +2071,7 @@ function mqFrameDraw(seq, f) {
     else { const big = o.s[2] > 0.08 * seq.h; if (!big) draw.push({ p: toW(o.c), d: 2 * Math.max(o.s[1], o.s[2]) }); else for (const z of [-0.6, 0, 0.6]) draw.push({ p: toW(vadd(o.c, rAp(o.R, [0, 0, z * o.s[2]]))), d: 1.9 * o.s[1] }); ells.push({ c: toW(o.c), sx: o.s[0], sy: o.s[1] }); }
   });
   const hp = toW(tAp(T.pel, [0, 0, 0.53 * seq.h]));
-  return { f, h: seq.h, bx: hp[0], by: hp[1], yaw: seq.yaw, draw, caps, ells, path: seq.path, markers: MQ_SPEC.map((sp, j) => ({ n: sp.n, g: sp.g, w: fr.w[j], nF: fr.m[j].nF, nU: fr.m[j].nU, st: fr.m[j].st })), cnt: fr.cnt };
+  return { f, h: seq.h, bx: hp[0], by: hp[1], yaw: seq.yaw, draw, caps, ells, path: seq.path, markers: MQ_SPEC.map((sp, j) => ({ n: sp.n, g: sp.g, w: fr.w[j], nF: fr.m[j].nF, nU: fr.m[j].nU, st: fr.m[j].st, cams: fr.m[j].cams })), cnt: fr.cnt };
 }
 function mqStop() { if (mqTimer) { clearInterval(mqTimer); mqTimer = null; } const b = $('mqPlay'); if (b) b.textContent = TX('เล่น', 'Play'); }
 function mqRedraw() {
@@ -2081,6 +2085,10 @@ function mqChartDraw(seq, f) {
   const nm = seq.nm, X = (i) => 6 + (w - 12) * (seq.nf > 1 ? i / (seq.nf - 1) : 0.5), Y = (v) => h - 14 - (h - 36) * v / nm;
   g.font = '11px sans-serif'; g.fillStyle = '#6b6478'; g.fillText(TX('จำนวนมาร์กเกอร์ต่อเฟรม (เขียว = ติดตามได้, แดง = หลุด)', 'Markers per frame (green = tracked, red = lost)'), 6, 11);
   [['ok', MQC.ok], ['lost', MQC.lost]].forEach((a) => { g.beginPath(); seq.frames.forEach((fr, i) => { const x = X(i), y = Y(fr.cnt[a[0]]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = a[1]; g.lineWidth = 1.6; g.stroke(); });
+  // Thin red tick under every frame that has at least one single-view marker (nU === 1)
+  g.beginPath();
+  seq.frames.forEach((fr, i) => { if (fr.m.some((mk) => mk.nU === 1)) { const x = X(i); g.moveTo(x, h - 12); g.lineTo(x, h - 7); } });
+  g.strokeStyle = 'rgba(220,38,38,0.85)'; g.lineWidth = 1; g.stroke();
   g.beginPath(); g.moveTo(X(f), 14); g.lineTo(X(f), h - 12); g.strokeStyle = '#4d2994'; g.lineWidth = 1.5; g.stroke();
   g.fillStyle = '#6b6478'; g.fillText('0', 6, h - 2); g.fillText(((seq.nf - 1) / MQ_FPS).toFixed(1) + ' s', w - 40, h - 2);
 }
@@ -2090,6 +2098,12 @@ function renderMQUI(seq, mq, P) {
   const md = seq.mode; $('mqMode').value = md; $('mqPoseWrap').hidden = md !== 'static'; $('mqJWrap').hidden = md !== 'cmj';
   $('mqTmWrap').hidden = md !== 'treadmill'; $('mqCycWrap').hidden = md !== 'cycle'; $('mqGolfWrap').hidden = md !== 'golf';
   $('mqEquipWrap').hidden = md !== 'treadmill' && md !== 'cycle'; $('mqEquip').checked = S.mq.equip !== false;
+  $('mqRays').checked = !!S.mq.rays; $('mqRayModeWrap').hidden = !S.mq.rays; $('mqRayMode').value = S.mq.rayMode === 'single' ? 'single' : 'all';
+  const rLeg = $('mqRayLegend');
+  if (rLeg) {
+    rLeg.hidden = !(S.mq.on && S.mq.rays);
+    if (!rLeg.hidden) rLeg.innerHTML = '<span style="display:inline-block;width:12px;height:2px;background:rgba(16,185,129,0.75);vertical-align:middle;margin-right:4px"></span>' + TX('เห็น ≥ 2 กล้อง', 'Seen by ≥ 2 cameras') + ' &nbsp;&nbsp; <span style="display:inline-block;width:12px;height:2px;background:rgba(220,38,38,0.85);vertical-align:middle;margin-right:4px"></span>' + TX('เห็นแค่ 1 กล้อง (สร้าง 3D ไม่ได้)', 'Only 1 camera (cannot reconstruct 3D)');
+  }
   $('mqPlayRow').hidden = $('mqChart').hidden = md === 'static';
   [['x', P.W, S.mq.x === '' ? P.W / 2 : num(S.mq.x, P.W / 2, 0, P.W)], ['y', P.L, S.mq.y === '' ? P.L / 2 : num(S.mq.y, P.L / 2, 0, P.L)]].forEach((a) => { const el = $('mq-' + a[0]); el.max = a[1].toFixed(2); if (document.activeElement !== el) el.value = a[2]; $('mqt-' + a[0]).textContent = f2(a[2]); });
   const yd = (((seq.yaw * 180 / Math.PI) % 360) + 360) % 360, ye = $('mq-yaw'); if (document.activeElement !== ye) ye.value = yd; $('mqt-yaw').textContent = yd.toFixed(0);
@@ -2400,6 +2414,58 @@ function renderStage(res, P, G, sliceZ, mk, ma) {
     dots = bd + dots;
   }
   $('lines').innerHTML = lines; $('dots').innerHTML = dots;
+  drawMqRays3D(res, P);
+}
+
+/* ---------- F18: canvas ray overlay projected to match CSS 3D #stage ---------- */
+function drawMqRays3D(res, P) {
+  const cv = $('mqRaysCv'); if (!cv) return;
+  const st = $('stage'); if (!st) return;
+  const rect = st.getBoundingClientRect();
+  if (!S.mq.on || !S.mq.rays || !curMQ || !res || !P || rect.width < 2 || rect.height < 2) {
+    if (cv.width > 0 && cv.height > 0) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); }
+    return;
+  }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  const ppm = kk * rect.width / 100, zoom = S.zoom || 1;
+  const az = S.az * Math.PI / 180, tilt = S.tilt * Math.PI / 180;
+  const cz = Math.cos(az), sz = Math.sin(az), ct = Math.cos(tilt), stt = Math.sin(tilt);
+  const cx = rect.width * 0.5 + (S.panX || 0), cy = rect.height * 0.58 + (S.panY || 0);
+  const hw = P.W / 2, hl = P.L / 2;
+  const proj = (x, y, z) => {
+    const x0 = (x - hw) * ppm, y0 = (y - hl) * ppm, z0 = z * ppm;
+    const x1 = x0 * cz - y0 * sz, y1 = x0 * sz + y0 * cz;
+    return [cx + x1 * zoom, cy + (y1 * ct - z0 * stt) * zoom];
+  };
+  const camPts = res.cams.map((c) => proj(c.x, c.y, c.z));
+  const singleOnly = S.mq.rayMode === 'single';
+  if (!singleOnly) {
+    ctx.beginPath();
+    for (let j = 0; j < curMQ.markers.length; j++) {
+      const m = curMQ.markers[j];
+      if (m.nU < 2 || !m.cams) continue;
+      const mp = proj(m.w[0], m.w[1], m.w[2]);
+      for (let k = 0; k < m.cams.length; k++) {
+        const cp = camPts[m.cams[k]];
+        ctx.moveTo(cp[0], cp[1]); ctx.lineTo(mp[0], mp[1]);
+      }
+    }
+    ctx.strokeStyle = 'rgba(16,185,129,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  ctx.beginPath();
+  for (let j = 0; j < curMQ.markers.length; j++) {
+    const m = curMQ.markers[j];
+    if (m.nU !== 1 || !m.cams || !m.cams.length) continue;
+    const mp = proj(m.w[0], m.w[1], m.w[2]);
+    const cp = camPts[m.cams[0]];
+    ctx.moveTo(cp[0], cp[1]); ctx.lineTo(mp[0], mp[1]);
+  }
+  ctx.strokeStyle = 'rgba(220,38,38,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
 }
 
 /* ---------- 2D plan ---------- */
@@ -2445,6 +2511,32 @@ function renderPlan(res, P, G, sliceZ, mk, ma) {
     ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.round(10 * ds) + 'px IBM Plex Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('A' + (i + 1), px(a.x), py(a.y) + 0.5);
   });
   if (curMQ) {
+    if (S.mq.rays) {
+      const singleOnly = S.mq.rayMode === 'single';
+      ctx.save(); ctx.setLineDash([]);
+      if (!singleOnly) {
+        ctx.beginPath();
+        for (let j = 0; j < curMQ.markers.length; j++) {
+          const m = curMQ.markers[j];
+          if (m.nU < 2 || !m.cams) continue;
+          const mx = px(m.w[0]), my = py(m.w[1]);
+          for (let k = 0; k < m.cams.length; k++) {
+            const c = res.cams[m.cams[k]];
+            ctx.moveTo(px(c.x), py(c.y)); ctx.lineTo(mx, my);
+          }
+        }
+        ctx.strokeStyle = 'rgba(16,185,129,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ctx.beginPath();
+      for (let j = 0; j < curMQ.markers.length; j++) {
+        const m = curMQ.markers[j];
+        if (m.nU !== 1 || !m.cams || !m.cams.length) continue;
+        const c = res.cams[m.cams[0]];
+        ctx.moveTo(px(c.x), py(c.y)); ctx.lineTo(px(m.w[0]), py(m.w[1]));
+      }
+      ctx.strokeStyle = 'rgba(220,38,38,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+    }
     ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(98,88,120,0.35)'; ctx.fillStyle = 'rgba(98,88,120,0.35)';
     curMQ.caps.forEach((c) => { ctx.beginPath(); ctx.moveTo(px(c.a[0]), py(c.a[1])); ctx.lineTo(px(c.b[0]), py(c.b[1])); ctx.lineWidth = Math.max(2, 2 * c.r * s); ctx.stroke(); });
     curMQ.ells.forEach((e) => { ctx.beginPath(); ctx.ellipse(px(e.c[0]), py(e.c[1]), Math.max(2, e.sx * s), Math.max(2, e.sy * s), curMQ.yaw, 0, 2 * Math.PI); ctx.fill(); });
@@ -2480,6 +2572,7 @@ function applyStageView() {
   st.style.setProperty('--panx', (S.panX || 0).toFixed(1) + 'px');
   st.style.setProperty('--pany', (S.panY || 0).toFixed(1) + 'px');
   st.style.setProperty('--zoom', (S.zoom || 1).toFixed(3));
+  if (lastDraw && S.mq.on && S.mq.rays) drawMqRays3D(lastDraw.res, lastDraw.P);
 }
 function pointerToWorld(m, rect, zPlane) {
   const P = sim.P, th = S.tilt * Math.PI / 180, ph = S.az * Math.PI / 180, ppm = (kk * rect.width / 100) * (S.zoom || 1);
@@ -2603,6 +2696,7 @@ function stateToQuery(cams) {
   if (S.snap > 0) q.set('sn', String(S.snap)); q.set('adv', S.adv ? '1' : '0'); q.set('lang', S.lang);
   q.set('mq', S.mq.on ? '1' : '0'); q.set('mqp', S.mq.pose); q.set('mqm', S.mq.mode); q.set('mqj', S.mq.jh); q.set('mqh', S.mq.h); q.set('mqa', S.mq.yaw); if (S.mq.x !== '') q.set('mqx', S.mq.x); if (S.mq.y !== '') q.set('mqy', S.mq.y);
   q.set('mqe', S.mq.equip !== false ? '1' : '0'); q.set('mqv', S.mq.treadSpd); q.set('mqr', S.mq.cycRpm); q.set('mqt', S.mq.cycTr); q.set('mqg', S.mq.golfHand); q.set('mqgp', S.mq.golfPel); q.set('mqgx', S.mq.golfXf);
+  q.set('mqr2', S.mq.rays ? '1' : '0'); q.set('mqrm', S.mq.rayMode === 'single' ? 'single' : 'all');
   q.set('ly', S.layoutPref === 'opt' ? 'opt' : 'sym');
   if (Array.isArray(cams) && cams.length) q.set('cams', encodeCams(cams));
   return q.toString();
@@ -2626,6 +2720,8 @@ function applyQuery(str) {
   if (MQ_MODES.includes(q.get('mqm'))) S.mq.mode = q.get('mqm');
   if (q.get('mqe') === '0' || q.get('mqe') === '1') S.mq.equip = q.get('mqe') === '1';
   if (q.get('mqg') === 'L' || q.get('mqg') === 'R') S.mq.golfHand = q.get('mqg');
+  if (q.get('mqr2') === '0' || q.get('mqr2') === '1') S.mq.rays = q.get('mqr2') === '1';
+  if (q.get('mqrm') === 'all' || q.get('mqrm') === 'single') S.mq.rayMode = q.get('mqrm');
   [['mqh', 'h'], ['mqa', 'yaw'], ['mqx', 'x'], ['mqy', 'y'], ['mqj', 'jh'], ['mqv', 'treadSpd'], ['mqr', 'cycRpm'], ['mqt', 'cycTr'], ['mqgp', 'golfPel'], ['mqgx', 'golfXf']].forEach((a) => { const v = q.get(a[0]); if (v !== null && /^[0-9.]{1,6}$/.test(v)) S.mq[a[1]] = v; });
   S.layoutPref = q.get('ly') === 'opt' ? 'opt' : 'sym';
   S.linkCamsRaw = q.get('cams') || '';
@@ -2774,6 +2870,8 @@ function wire() {
   $('mqOn').addEventListener('change', (e) => { S.mq.on = e.target.checked; if (!S.mq.on) mqStop(); if (sim) render(); });
   $('mqMode').addEventListener('change', (e) => { mqStop(); S.mq.mode = e.target.value; S.mq.f = 0; if (sim) render(); });
   $('mqEquip').addEventListener('change', (e) => { S.mq.equip = e.target.checked; if (sim) render(); });
+  $('mqRays').addEventListener('change', (e) => { S.mq.rays = e.target.checked; $('mqRayModeWrap').hidden = !S.mq.rays; if (sim) { render(); } else { drawMqRays3D(null, null); } });
+  $('mqRayMode').addEventListener('change', (e) => { S.mq.rayMode = e.target.value === 'single' ? 'single' : 'all'; if (sim) render(); });
   $('mqGolfHand').addEventListener('change', (e) => { S.mq.golfHand = e.target.value === 'L' ? 'L' : 'R'; if (sim) render(); });
   $('mq-f').addEventListener('input', (e) => { mqStop(); S.mq.f = parseInt(e.target.value, 10) || 0; mqRedraw(); });
   $('mqPlay').addEventListener('click', () => { if (mqTimer) { mqStop(); return; } if (!mqSeq || mqSeq.nf < 2) return; $('mqPlay').textContent = TX('หยุด', 'Pause'); mqTimer = setInterval(() => { S.mq.f = (S.mq.f + 1) % mqSeq.nf; $('mq-f').value = S.mq.f; mqRedraw(); }, 1000 / MQ_FPS); });

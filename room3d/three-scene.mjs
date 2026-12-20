@@ -1,14 +1,15 @@
 // Shared Three.js scene builder used by viewer, path tracer, and GLB exporter (F17a).
 import { buildAsset } from './assets/index.mjs';
 
-// Convert camplan camera basis (mm, +f forward, +r right, +u up) to glTF Y-up metres
-function camBasisGltf(yawDeg, pitchDeg) {
+// Convert camplan camera basis (+f forward, +u up) to right-handed glTF Y-up metres.
+// Swapping y and z ([x, z, y]) is a reflection, so local +X = u x f (negated camplan right) to keep det = +1.
+export function camBasisGltf(yawDeg, pitchDeg) {
   const y = (yawDeg * Math.PI) / 180;
   const p = (pitchDeg * Math.PI) / 180;
   const cy = Math.cos(y), sy = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p);
   return {
     f: [cp * cy, -sp, cp * sy],
-    r: [-sy, 0, cy],
+    r: [sy, 0, -cy],
     u: [sp * cy, cp, sp * sy]
   };
 }
@@ -117,20 +118,34 @@ export function buildThreeScene(THREE, sceneJson) {
       );
       grp.position.set(m.position[0], m.position[1], m.position[2]);
       grp.quaternion.setFromRotationMatrix(bm);
-      const bw = (m.body.w || 70) / 1000, bh = (m.body.h || 70) / 1000, bd = (m.body.d || 60) / 1000;
-      const bodyMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(bw, bh, bd),
-        new THREE.MeshStandardMaterial({ color: m.bodyColor || '#272030', roughness: 0.4, metalness: 0.3 })
-      );
-      bodyMesh.position.z = bd / 2;
-      grp.add(bodyMesh);
-      const lensMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(Math.min(bw, bh) * 0.3, Math.min(bw, bh) * 0.3, 0.02, 12),
-        new THREE.MeshStandardMaterial({ color: m.lensColor || '#AB1D79', roughness: 0.2, metalness: 0.6 })
-      );
-      lensMesh.rotation.x = Math.PI / 2;
-      lensMesh.position.z = bd + 0.01;
-      grp.add(lensMesh);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: m.bodyColor || '#272030', roughness: 0.4, metalness: 0.3 });
+      const lensMat = new THREE.MeshStandardMaterial({ color: m.lensColor || '#AB1D79', roughness: 0.2, metalness: 0.6 });
+      if (Array.isArray(m.body?.parts) && m.body.parts.length) {
+        for (const p of m.body.parts) {
+          const uOff = (p.u_off || 0) / 1000;
+          if (p.type === 'cyl') {
+            const len = (p.len || 2) / 1000;
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry((p.dia || 40) / 2000, (p.dia || 40) / 2000, len, 14), lensMat);
+            cyl.rotation.x = Math.PI / 2;
+            cyl.position.set(0, uOff, (p.f0 || 0) / 1000 + len / 2);
+            grp.add(cyl);
+          } else {
+            const d = (p.d || 50) / 1000;
+            const box = new THREE.Mesh(new THREE.BoxGeometry((p.w || 60) / 1000, (p.h || 60) / 1000, d), bodyMat);
+            box.position.set(0, uOff, (p.f0 || 0) / 1000 + d / 2);
+            grp.add(box);
+          }
+        }
+      } else {
+        const bw = (m.body.w || 70) / 1000, bh = (m.body.h || 70) / 1000, bd = (m.body.d || 60) / 1000;
+        const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bodyMat);
+        bodyMesh.position.z = bd / 2;
+        grp.add(bodyMesh);
+        const lensMesh = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(bw, bh) * 0.3, Math.min(bw, bh) * 0.3, 0.02, 12), lensMat);
+        lensMesh.rotation.x = Math.PI / 2;
+        lensMesh.position.z = bd + 0.01;
+        grp.add(lensMesh);
+      }
       s.add(grp);
     } else if (m.type === 'fov_pyramid') {
       const len = m.length || 1.5;

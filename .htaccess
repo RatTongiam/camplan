@@ -1,0 +1,7 @@
+AddDefaultCharset UTF-8
+AddCharset UTF-8 .txt .md .html
+AddType text/javascript .mjs
+AddCharset UTF-8 .mjs .json
+<IfModule mod_headers.c>
+Header set Access-Control-Allow-Origin "https://github.com"
+</IfModule>

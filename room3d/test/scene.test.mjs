@@ -262,3 +262,63 @@ test('F17g desk corner flush, chair/operator/receptionist alignment, and note wo
   assert.equal(dBox.intersectsBox(eqBox), false, `Desk ${sc.debug.chosenDesk} intersects treadmill clearance box`);
   assert.equal(opBox.intersectsBox(eqBox), false, `Operator intersects treadmill clearance box`);
 });
+
+test('F19 camera rotation (det +1, local +Z == forward, aim_point ray, Flex 3 lens above body)', () => {
+  const fixtureKeys = ['5x5x3-flex3-x6', '8x6x3.5-primex13-x10', '12x8x4-primex22-x16'];
+  let totalChecked = 0;
+  let maxErr = 0;
+  let maxAimDist = 0;
+
+  for (const key of fixtureKeys) {
+    const entry = links[key];
+    const sc = buildScene({ layout: entry.exportData, theme, scene: parseSceneFromLink(entry.link) });
+    const { scene, overlays } = buildThreeScene(THREE, sc);
+    scene.updateMatrixWorld(true);
+
+    for (const camData of entry.exportData.cameras) {
+      const grp = scene.children.find((c) => c.name === `CAM C${camData.index}`);
+      const fovMesh = overlays.children.find((c) => c.name === `OVERLAY FOV C${camData.index}`);
+      assert.ok(grp && fovMesh, `Missing CAM C${camData.index} or OVERLAY FOV C${camData.index} in ${key}`);
+
+      // 1. Determinant must be +1 (proper rotation, no reflection)
+      const det = grp.matrixWorld.determinant();
+      assert.ok(Math.abs(det - 1) <= 1e-6, `${key} C${camData.index} det=${det}`);
+      const fovDet = fovMesh.matrixWorld.determinant();
+      assert.ok(Math.abs(fovDet - 1) <= 1e-6, `${key} FOV C${camData.index} det=${fovDet}`);
+
+      // 2. Local +Z in world equals camplan forward mapped to glTF within 1e-6
+      const y = (camData.yaw_deg * Math.PI) / 180;
+      const p = (camData.pitch_deg * Math.PI) / 180;
+      const expectedFwd = new THREE.Vector3(Math.cos(p) * Math.cos(y), -Math.sin(p), Math.cos(p) * Math.sin(y));
+      const actualFwd = new THREE.Vector3(0, 0, 1).transformDirection(grp.matrixWorld);
+      const err = actualFwd.distanceTo(expectedFwd);
+      maxErr = Math.max(maxErr, err);
+      assert.ok(err <= 1e-6, `${key} C${camData.index} forward error ${err}`);
+
+      const fovFwd = new THREE.Vector3(0, 0, 1).transformDirection(fovMesh.matrixWorld);
+      assert.ok(fovFwd.distanceTo(expectedFwd) <= 1e-6, `${key} FOV C${camData.index} forward mismatch`);
+
+      // 3. Ray from camera along local +Z passes within 5 cm of aim_point
+      if (Array.isArray(camData.aim_point)) {
+        const origin = new THREE.Vector3().setFromMatrixPosition(grp.matrixWorld);
+        const aim = new THREE.Vector3(camData.aim_point[0], camData.aim_point[2], camData.aim_point[1]);
+        const toAim = aim.clone().sub(origin);
+        const proj = toAim.dot(actualFwd);
+        assert.ok(proj > 0, `${key} C${camData.index} aim_point behind camera`);
+        const closest = origin.clone().addScaledVector(actualFwd, proj);
+        const dist = closest.distanceTo(aim);
+        maxAimDist = Math.max(maxAimDist, dist);
+        assert.ok(dist <= 0.05, `${key} C${camData.index} aim_point miss ${dist.toFixed(4)} m`);
+      }
+
+      // 4. For Flex 3, lens ring (cylinder) must sit ABOVE body box center in camera local frame (+Y = up)
+      if (key === '5x5x3-flex3-x6') {
+        const boxPart = grp.children.find((ch) => ch.geometry?.type === 'BoxGeometry');
+        const cylPart = grp.children.find((ch) => ch.geometry?.type === 'CylinderGeometry');
+        assert.ok(boxPart && cylPart && cylPart.position.y > boxPart.position.y, 'Flex 3 lens must sit above body box');
+      }
+      totalChecked++;
+    }
+  }
+  console.log(`F19 orientation check: ${totalChecked} cameras, maxFwdErr=${maxErr.toExponential(2)}, maxAimMiss=${(maxAimDist * 100).toFixed(2)} cm`);
+});

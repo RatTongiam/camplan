@@ -36,14 +36,14 @@
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
     "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js",
     "three-gpu-pathtracer": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js",
-    "./room3d/viewer.mjs": "./room3d/viewer.mjs?v=f17h",
-    "./room3d/scene.mjs": "./room3d/scene.mjs?v=f17h",
-    "./room3d/three-scene.mjs": "./room3d/three-scene.mjs?v=f17h",
-    "./room3d/glb.mjs": "./room3d/glb.mjs?v=f17h",
-    "./room3d/plan-svg.mjs": "./room3d/plan-svg.mjs?v=f17h",
-    "./room3d/render.mjs": "./room3d/render.mjs?v=f17h",
-    "./room3d/human.mjs": "./room3d/human.mjs?v=f17h",
-    "./room3d/assets/index.mjs": "./room3d/assets/index.mjs?v=f17h"
+    "./room3d/viewer.mjs": "./room3d/viewer.mjs?v=f19",
+    "./room3d/scene.mjs": "./room3d/scene.mjs?v=f19",
+    "./room3d/three-scene.mjs": "./room3d/three-scene.mjs?v=f19",
+    "./room3d/glb.mjs": "./room3d/glb.mjs?v=f19",
+    "./room3d/plan-svg.mjs": "./room3d/plan-svg.mjs?v=f19",
+    "./room3d/render.mjs": "./room3d/render.mjs?v=f19",
+    "./room3d/human.mjs": "./room3d/human.mjs?v=f19",
+    "./room3d/assets/index.mjs": "./room3d/assets/index.mjs?v=f19"
   }
 }
 </script>
@@ -2329,11 +2329,13 @@ function renderStage(res, P, G, sliceZ, mk, ma) {
       + tface(tw, T(P.margin, P.margin, P.capH) + ' rotateX(-90deg)') + tface(tw, T(P.margin, P.L - P.margin, P.capH) + ' rotateX(-90deg)')
       + tface(tl, T(P.margin, P.margin, P.capH) + ' rotateZ(90deg) rotateX(-90deg)') + tface(tl, T(P.W - P.margin, P.margin, P.capH) + ' rotateZ(90deg) rotateX(-90deg)');
   }
-  // coverage slice as a canvas texture
+  // coverage slice as a canvas texture (auto-hide while rayMode === 'single' so red rays stand out)
+  const hideForSingle = S.mq.on && S.mq.rays && S.mq.rayMode === 'single';
+  const showSliceNow = S.showSlice && !hideForSingle;
   const cv = $('slicecv'), kz = Math.min(G.nz - 1, Math.max(0, Math.floor(sliceZ / G.cz)));
-  cv.style.display = S.showSlice ? 'block' : 'none';
+  cv.style.display = showSliceNow ? 'block' : 'none';
   cv.style.width = cq(G.tw); cv.style.height = cq(G.tl); cv.style.transform = T(P.margin, P.margin, sliceZ);
-  if (S.showSlice) {
+  if (showSliceNow) {
     if (cv.width !== G.nx || cv.height !== G.ny) { cv.width = G.nx; cv.height = G.ny; }
     const ctx = cv.getContext('2d'), img = ctx.createImageData(G.nx, G.ny), pal = {}, cols = sliceColors(res, P, G, kz);
     for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) {
@@ -2465,7 +2467,7 @@ function drawMqRays3D(res, P) {
     const cp = camPts[m.cams[0]];
     ctx.moveTo(cp[0], cp[1]); ctx.lineTo(mp[0], mp[1]);
   }
-  ctx.strokeStyle = 'rgba(220,38,38,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(220,38,38,0.75)'; ctx.lineWidth = 2; ctx.stroke();
 }
 
 /* ---------- 2D plan ---------- */
@@ -2477,9 +2479,12 @@ function renderPlan(res, P, G, sliceZ, mk, ma) {
   const ctx = cv.getContext('2d'), kz = Math.min(G.nz - 1, Math.max(0, Math.floor(sliceZ / G.cz)));
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   const cols = sliceColors(res, P, G, kz);
-  for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) {
-    ctx.fillStyle = cols[j * G.nx + i];
-    ctx.fillRect(px(P.margin + i * G.cx), py(P.margin + j * G.cy), G.cx * s + 0.6, G.cy * s + 0.6);
+  const hideForSingle2d = S.mq.on && S.mq.rays && S.mq.rayMode === 'single';
+  if (!hideForSingle2d) {
+    for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) {
+      ctx.fillStyle = cols[j * G.nx + i];
+      ctx.fillRect(px(P.margin + i * G.cx), py(P.margin + j * G.cy), G.cx * s + 0.6, G.cy * s + 0.6);
+    }
   }
   ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1.5; ctx.strokeRect(pad, pad, P.W * s, P.L * s);
   const wr = Math.min(2.0, P.range / 3) * s;
@@ -2534,7 +2539,7 @@ function renderPlan(res, P, G, sliceZ, mk, ma) {
         const c = res.cams[m.cams[0]];
         ctx.moveTo(px(c.x), py(c.y)); ctx.lineTo(px(m.w[0]), py(m.w[1]));
       }
-      ctx.strokeStyle = 'rgba(220,38,38,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = 'rgba(220,38,38,0.75)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
     }
     ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(98,88,120,0.35)'; ctx.fillStyle = 'rgba(98,88,120,0.35)';
@@ -2837,6 +2842,8 @@ function wire() {
     const btn = $('room3dBtn'), prev = btn.textContent;
     btn.disabled = true; btn.textContent = TX('กำลังโหลด 3D…', 'Loading 3D…');
     try {
+      const { getCameraBodyMm } = await import('./mcp/camera-bodies.js');
+      const bodyMm = getCameraBodyMm(S.model) || { w: 70, h: 70, d: 60 };
       const P = sim.P, res = currentRes();
       const layout = {
         room: { w: P.W, l: P.L, h: P.H },
@@ -2847,7 +2854,7 @@ function wire() {
           mount: (Math.abs(c.x) <= 0.10 || Math.abs(c.x - P.W) <= 0.10 || Math.abs(c.y) <= 0.10 || Math.abs(c.y - P.L) <= 0.10) ? 'wall' : 'free'
         })),
         capture_area: { rect: [[P.margin, P.margin], [P.W - P.margin, P.L - P.margin]] },
-        camera_body_mm: { w: 70, h: 70, d: 60 },
+        camera_body_mm: bodyMm,
         share_url: location.href.split(/[?#]/)[0] + '?' + stateToQuery(res.cams)
       };
       const mq = {

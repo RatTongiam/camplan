@@ -11,7 +11,7 @@ This tool supports preliminary assessment and planning only. Results come from a
 
 ## Run locally
 
-Open `index.html` in a modern browser. No build step and no server are needed.
+Open `index.html` in a modern browser. No build step and no server are needed. For the **3D Room** viewer, serve locally (e.g. `python3 -m http.server 8080`). When deploying to static hosting (e.g. Apache / Hostinger), **deploy `.htaccess` alongside `index.html`** so `.mjs` modules are served with `Content-Type: text/javascript`.
 
 ## License
 

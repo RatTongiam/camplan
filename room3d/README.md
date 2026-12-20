@@ -4,7 +4,7 @@ Pure JS procedural 3D room, GLB exporter, 1:50 SVG plan generator, and browser G
 
 ## Cache-busting
 
-To force browsers to fetch updated `room3d/` modules, bump `?v=f17h` in the `<script type="importmap">` block of `index.html` and in `room3d/viewer.mjs` (theme JSON fetch).
+To force browsers to fetch updated `room3d/` modules, bump `?v=f19` in the `<script type="importmap">` block of `index.html` and in `room3d/viewer.mjs` (theme JSON fetch).
 
 ## Tests
 

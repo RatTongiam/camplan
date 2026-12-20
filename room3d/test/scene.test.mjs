@@ -322,3 +322,30 @@ test('F19 camera rotation (det +1, local +Z == forward, aim_point ray, Flex 3 le
   }
   console.log(`F19 orientation check: ${totalChecked} cameras, maxFwdErr=${maxErr.toExponential(2)}, maxAimMiss=${(maxAimDist * 100).toFixed(2)} cm`);
 });
+
+test('F19b camera-bodies sync and portrait (roll_deg=90) camera pyramid', () => {
+  // 1. room3d/camera-bodies.mjs and mcp/camera-bodies.js must match byte-for-byte
+  const a = fs.readFileSync(path.join(__dirname, '..', 'camera-bodies.mjs'), 'utf8');
+  const b = fs.readFileSync(path.join(__dirname, '..', '..', 'mcp', 'camera-bodies.js'), 'utf8');
+  assert.equal(a, b, 'room3d/camera-bodies.mjs and mcp/camera-bodies.js are out of sync');
+
+  // 2. Portrait camera (roll_deg = 90) at yaw=0, pitch=0 -> wide FOV side is vertical (Y span > Z span), det = +1
+  const entry = structuredClone(links['5x5x3-flex3-x6']);
+  entry.exportData.cameras[0].yaw_deg = 0;
+  entry.exportData.cameras[0].pitch_deg = 0;
+  entry.exportData.cameras[0].roll_deg = 90;
+  entry.exportData.cameras[0].fov_deg = [60, 40];
+  const sc = buildScene({ layout: entry.exportData, theme, scene: null });
+  const { scene, overlays } = buildThreeScene(THREE, sc);
+  scene.updateMatrixWorld(true);
+
+  const camGrp = scene.children.find((c) => c.name === 'CAM C1');
+  const fovMesh = overlays.children.find((c) => c.name === 'OVERLAY FOV C1');
+  assert.ok(camGrp && fovMesh);
+  assert.ok(Math.abs(camGrp.matrixWorld.determinant() - 1) <= 1e-6);
+  assert.ok(Math.abs(fovMesh.matrixWorld.determinant() - 1) <= 1e-6);
+
+  const box = new THREE.Box3().setFromObject(fovMesh);
+  const sz = box.getSize(new THREE.Vector3());
+  assert.ok(sz.y > sz.z, `Portrait pyramid should be taller than wide (Y=${sz.y.toFixed(3)}, Z=${sz.z.toFixed(3)})`);
+});

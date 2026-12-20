@@ -319,6 +319,7 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
       position: c.positionGltf,
       yaw_deg: c.yaw_deg,
       pitch_deg: c.pitch_deg,
+      roll_deg: c.roll_deg || 0,
       body: bodyMeta,
       bodyColor: theme.cameras.body_color,
       lensColor: theme.cameras.lens_color
@@ -331,6 +332,7 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
       position: c.positionGltf,
       yaw_deg: c.yaw_deg,
       pitch_deg: c.pitch_deg,
+      roll_deg: c.roll_deg || 0,
       fov_deg: c.fov_deg,
       length: theme.overlays.fov_length_m,
       color: theme.overlays.fov_color,

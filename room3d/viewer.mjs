@@ -17,7 +17,7 @@ async function loadDeps() {
     import(THREE_CDN),
     import(ORBIT_CDN),
     import(GLTF_CDN),
-    fetch(new URL('./themes/prima-lab.json?v=f19', import.meta.url)).then((r) => r.json())
+    fetch(new URL('./themes/prima-lab.json?v=f19b', import.meta.url)).then((r) => r.json())
   ]);
   cachedDeps = { THREE, OrbitControls, GLTFExporter, theme };
   return cachedDeps;

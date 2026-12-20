@@ -116,6 +116,7 @@ export function buildThreeScene(THREE, sceneJson) {
         new THREE.Vector3(...b.u),
         new THREE.Vector3(...b.f)
       );
+      if (m.roll_deg) bm.multiply(new THREE.Matrix4().makeRotationZ((m.roll_deg * Math.PI) / 180));
       grp.position.set(m.position[0], m.position[1], m.position[2]);
       grp.quaternion.setFromRotationMatrix(bm);
       const bodyMat = new THREE.MeshStandardMaterial({ color: m.bodyColor || '#272030', roughness: 0.4, metalness: 0.3 });
@@ -173,6 +174,7 @@ export function buildThreeScene(THREE, sceneJson) {
         new THREE.Vector3(...b.u),
         new THREE.Vector3(...b.f)
       );
+      if (m.roll_deg) bm.multiply(new THREE.Matrix4().makeRotationZ((m.roll_deg * Math.PI) / 180));
       mesh.position.set(m.position[0], m.position[1], m.position[2]);
       mesh.quaternion.setFromRotationMatrix(bm);
       overlaysGrp.add(mesh);

@@ -248,10 +248,17 @@ test('F17g desk corner flush, chair/operator/receptionist alignment, and note wo
   checkSeatedPair('CHAIR operator', 'OPERATOR', monCenter);
   checkSeatedPair('CHAIR receptionist', 'RECEPTIONIST', scene.children.find((c) => c.name === 'LOBBY counter'));
 
-  // 3. Informational note wording for desk inside capture area in small room
+  // 3. Informational note wording for desk inside capture area in small room; NO equipment clearance warning (F17h)
   assert.ok(sc.warnings.some((w) => w.includes('Control desk is inside the capture area (normal for small rooms)')));
+  assert.ok(!sc.warnings.some((w) => w.includes('overlaps the subject equipment clearance')), `Unexpected equip clearance warning: ${sc.warnings.join('; ')}`);
+  assert.ok(Array.isArray(sc.debug?.deskCandidates) && sc.debug.deskCandidates.length === 8, 'Expected 8 desk candidates logged in debug.deskCandidates');
 
-  // 4. Desk/chair/operator do not intersect force plates
+  // 4. Desk/chair/operator do not intersect force plates or treadmill clearance box
   const fp1 = new THREE.Box3().setFromObject(scene.children.find((c) => c.name === 'FORCE PLATE 1'));
   assert.equal(dBox.intersectsBox(fp1), false);
+  const [[ex0, ez0], [ex1, ez1]] = sc.debug.equipClearance;
+  const eqBox = new THREE.Box3(new THREE.Vector3(ex0, 0, ez0), new THREE.Vector3(ex1, 2, ez1));
+  const opBox = new THREE.Box3().setFromObject(scene.children.find((c) => c.name === 'OPERATOR'));
+  assert.equal(dBox.intersectsBox(eqBox), false, `Desk ${sc.debug.chosenDesk} intersects treadmill clearance box`);
+  assert.equal(opBox.intersectsBox(eqBox), false, `Operator intersects treadmill clearance box`);
 });

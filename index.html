@@ -35,7 +35,15 @@
     "three/": "https://cdn.jsdelivr.net/npm/three@0.170.0/",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
     "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js",
-    "three-gpu-pathtracer": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"
+    "three-gpu-pathtracer": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js",
+    "./room3d/viewer.mjs": "./room3d/viewer.mjs?v=f17h",
+    "./room3d/scene.mjs": "./room3d/scene.mjs?v=f17h",
+    "./room3d/three-scene.mjs": "./room3d/three-scene.mjs?v=f17h",
+    "./room3d/glb.mjs": "./room3d/glb.mjs?v=f17h",
+    "./room3d/plan-svg.mjs": "./room3d/plan-svg.mjs?v=f17h",
+    "./room3d/render.mjs": "./room3d/render.mjs?v=f17h",
+    "./room3d/human.mjs": "./room3d/human.mjs?v=f17h",
+    "./room3d/assets/index.mjs": "./room3d/assets/index.mjs?v=f17h"
   }
 }
 </script>
@@ -2751,7 +2759,7 @@ function wire() {
         x: S.mq.x === '' ? null : Number(S.mq.x), y: S.mq.y === '' ? null : Number(S.mq.y),
         yaw: Number(S.mq.yaw || 0), h: Number(S.mq.h || 1.7), pose: S.mq.pose || 'A', equip: S.mq.equip !== false
       };
-      const { openRoom3DViewer } = await import('./room3d/viewer.mjs?v=f17g');
+      const { openRoom3DViewer } = await import('./room3d/viewer.mjs');
       await openRoom3DViewer({ layout, scene: mq, lang: S.lang });
     } catch (err) {
       alert((TX('เปิดห้อง 3D ไม่สำเร็จ: ', 'Failed to open 3D Room: ')) + err.message);

@@ -384,32 +384,40 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
     const rotY = camplanYawToGltfYDeg(yawDeg);
     let subjX = sx, subjY = sy, subjElev = 0, pose = mode === 'static' ? (scene.pose === 'T' ? 'T' : 'static') : mode;
 
-    const eqHalf = (hx, hy) => {
-      const ex = Math.abs(fx) * hx + Math.abs(rx) * hy;
-      const ey = Math.abs(fy) * hx + Math.abs(ry) * hy;
-      return [[r3(sx - ex), r3(sy - ey)], [r3(sx + ex), r3(sy + ey)]];
+    const eqBox = (backM, frontM, sideM) => {
+      // Asymmetrical clearance: backM behind -fx, frontM ahead of +fx, sideM to +/-rx
+      const pts = [
+        [sx - fx * backM - rx * sideM, sy - fy * backM - ry * sideM],
+        [sx + fx * frontM - rx * sideM, sy + fy * frontM - ry * sideM],
+        [sx + fx * frontM + rx * sideM, sy + fy * frontM + ry * sideM],
+        [sx - fx * backM + rx * sideM, sy - fy * backM + ry * sideM]
+      ];
+      return [
+        [r3(Math.min(...pts.map((p) => p[0]))), r3(Math.min(...pts.map((p) => p[1])))],
+        [r3(Math.max(...pts.map((p) => p[0]))), r3(Math.max(...pts.map((p) => p[1])))]
+      ];
     };
 
     if (mode === 'walk') {
       const len = Math.min(6.0, Math.max(0.5, Math.min(W, L) - 0.2));
       objects.push({ id: 'SCENE walkway', asset: 'strip', position: camplanToGltf(sx, sy, 0), rotationDeg: rotY, size: [0.90, 0.003, len], material: { color: theme.floor.capture_border.color, roughness: 0.85, opacity: theme.scene.walkway_alpha } });
-      equipClearance = eqHalf(0.55, len / 2);
+      equipClearance = eqBox(len / 2, len / 2, 0.55);
     } else if (mode === 'treadmill' && scene.equip !== false) {
       objects.push({ id: 'TREADMILL', asset: 'treadmill', position: camplanToGltf(sx, sy, 0), rotationDeg: rotY, size: [1.90, 1.38, 0.85], material: { color: theme.scene.treadmill_color, roughness: 0.45 } });
       subjElev = theme.scene.treadmill_belt_m ?? 0.20;
       subjX = r3(clamp(sx - fx * 0.15, 0, W));
       subjY = r3(clamp(sy - fy * 0.15, 0, L));
-      // Treadmill + 0.5 m clearance at back end and sides
-      equipClearance = eqHalf(1.90 / 2 + 0.5, 0.85 / 2 + 0.5);
+      // Treadmill + 0.5 m clearance at back end (-X) and sides; console end (+X) stays tight
+      equipClearance = eqBox(1.90 / 2 + 0.5, 1.90 / 2, 0.85 / 2 + 0.5);
     } else if (mode === 'cycle' && scene.equip !== false) {
       objects.push({ id: 'BICYCLE', asset: 'bicycle', position: camplanToGltf(sx, sy, 0), rotationDeg: rotY, size: [1.55, 1.05, 0.50], material: { color: theme.scene.bicycle_color, roughness: 0.4, metalness: 0.6 } });
       subjX = r3(clamp(sx + rx * 0.65, 0.2, W - 0.2));
       subjY = r3(clamp(sy + ry * 0.65, 0.2, L - 0.2));
       pose = 'static';
-      equipClearance = eqHalf(1.55 / 2 + 0.4, 0.50 / 2 + 0.6);
+      equipClearance = eqBox(1.55 / 2 + 0.4, 1.55 / 2 + 0.2, 0.50 / 2 + 0.6);
     } else if (mode === 'golf') {
       objects.push({ id: 'GOLF MAT', asset: 'strip', position: camplanToGltf(sx, sy, 0), rotationDeg: rotY, size: [1.50, 0.01, 1.50], material: { color: theme.scene.golf_mat_color, roughness: 0.9 } });
-      equipClearance = eqHalf(0.85, 0.85);
+      equipClearance = eqBox(0.85, 0.85, 0.85);
     }
 
     objects.push({ id: 'SUBJECT', asset: 'human', pose, height: h, position: camplanToGltf(subjX, subjY, subjElev), rotationDeg: rotY, material: { color: theme.subject.color, accentColor: theme.subject.accent_color, roughness: 0.72 } });
@@ -436,37 +444,61 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
     }
   }
 
-  // Control station corner selection (F17g):
-  // Always stays inside a lab corner (flush <= 2 cm to both walls, angle in {0,90,180,270}).
-  const deskW = cs.desk_w_m, deskD = cs.desk_d_m, deskH = cs.desk_h_m, gap = 0.02;
+  // Control station corner selection (F17h):
+  // Try all 8 placements (4 corners x 2 walls). If none fits with theme depth, try shallower 0.60 m desk before fallback.
+  const deskW = cs.desk_w_m, deskH = cs.desk_h_m, gap = 0.02;
   const doorPath = [[doorCenter - doorW / 2, L - 1.20], [doorCenter + doorW / 2, L]];
-  const candidates = [
-    { name: 'SW', deskX: r3(gap + deskW / 2), deskY: r3(L - gap - deskD / 2), deskRot: 90, opRot: 270, opX: r3(gap + deskW / 2 + 0.12), opY: r3(L - gap - deskD - 0.28), monY: r3(L - 0.18), kbY: r3(L - gap - deskD / 2 - 0.18), bounds: [[gap, r3(L - gap - deskD)], [r3(gap + deskW), r3(L - gap)]] },
-    { name: 'SE', deskX: r3(W - gap - deskW / 2), deskY: r3(L - gap - deskD / 2), deskRot: 90, opRot: 270, opX: r3(W - gap - deskW / 2 - 0.12), opY: r3(L - gap - deskD - 0.28), monY: r3(L - 0.18), kbY: r3(L - gap - deskD / 2 - 0.18), bounds: [[r3(W - gap - deskW), r3(L - gap - deskD)], [r3(W - gap), r3(L - gap)]] },
-    { name: 'NW', deskX: r3(gap + deskW / 2), deskY: r3(gap + deskD / 2), deskRot: 270, opRot: 90, opX: r3(gap + deskW / 2 + 0.12), opY: r3(gap + deskD + 0.28), monY: r3(0.18), kbY: r3(gap + deskD / 2 + 0.18), bounds: [[gap, gap], [r3(gap + deskW), r3(gap + deskD)]] },
-    { name: 'NE', deskX: r3(W - gap - deskW / 2), deskY: r3(gap + deskD / 2), deskRot: 270, opRot: 90, opX: r3(W - gap - deskW / 2 - 0.12), opY: r3(gap + deskD + 0.28), monY: r3(0.18), kbY: r3(gap + deskD / 2 + 0.18), bounds: [[r3(W - gap - deskW), gap], [r3(W - gap), r3(gap + deskD)]] }
-  ].map((c) => {
-    const opBounds = [[c.opX - 0.30, c.opY - 0.30], [c.opX + 0.30, c.opY + 0.30]];
-    const fullBounds = [[Math.min(c.bounds[0][0], opBounds[0][0]), Math.min(c.bounds[0][1], opBounds[0][1])], [Math.max(c.bounds[1][0], opBounds[1][0]), Math.max(c.bounds[1][1], opBounds[1][1])]];
-    const hitsDoor = rectsOverlap(fullBounds, doorPath);
-    const hitsEquip = rectsOverlap(fullBounds, equipClearance);
-    const hitsFp = fpBoxes.some((b) => rectsOverlap(fullBounds, b));
-    const distSubj = Math.hypot(c.deskX - lookX, c.deskY - lookY);
-    const distDoor = Math.hypot(c.deskX - doorCenter, c.deskY - L);
-    const toOpX = c.opX - lookX, toOpY = c.opY - lookY;
-    const toOpLen = Math.hypot(toOpX, toOpY) || 1;
-    const canSeeFrontOrSide = (toOpX * subjFwdVec[0] + toOpY * subjFwdVec[1]) / toOpLen >= -0.35;
-    return { ...c, opBounds, fullBounds, valid: !hitsDoor && !hitsEquip && !hitsFp, hitsDoor, hitsEquip, hitsFp, distSubj, distDoor, canSeeFrontOrSide };
-  });
 
-  const validCorners = candidates.filter((c) => c.valid);
-  const pool = validCorners.length ? validCorners : candidates;
+  const buildCandidates = (dD) => {
+    const raw = [
+      // Back against north/south walls (long side along X)
+      { name: 'SW-south', deskX: r3(gap + deskW / 2), deskY: r3(L - gap - dD / 2), deskRot: 90, opRot: 270, opX: r3(gap + deskW / 2 + 0.12), opY: r3(L - gap - dD - 0.28), monOffset: (m) => [r3(gap + deskW / 2 + 0.12 + m), r3(L - gap - 0.16)], kbPos: () => [r3(gap + deskW / 2 + 0.12), r3(L - gap - dD / 2 - 0.18)], bounds: [[gap, r3(L - gap - dD)], [r3(gap + deskW), r3(L - gap)]] },
+      { name: 'SE-south', deskX: r3(W - gap - deskW / 2), deskY: r3(L - gap - dD / 2), deskRot: 90, opRot: 270, opX: r3(W - gap - deskW / 2 - 0.12), opY: r3(L - gap - dD - 0.28), monOffset: (m) => [r3(W - gap - deskW / 2 - 0.12 + m), r3(L - gap - 0.16)], kbPos: () => [r3(W - gap - deskW / 2 - 0.12), r3(L - gap - dD / 2 - 0.18)], bounds: [[r3(W - gap - deskW), r3(L - gap - dD)], [r3(W - gap), r3(L - gap)]] },
+      { name: 'NW-north', deskX: r3(gap + deskW / 2), deskY: r3(gap + dD / 2), deskRot: 270, opRot: 90, opX: r3(gap + deskW / 2 + 0.12), opY: r3(gap + dD + 0.28), monOffset: (m) => [r3(gap + deskW / 2 + 0.12 + m), r3(gap + 0.16)], kbPos: () => [r3(gap + deskW / 2 + 0.12), r3(gap + dD / 2 + 0.18)], bounds: [[gap, gap], [r3(gap + deskW), r3(gap + dD)]] },
+      { name: 'NE-north', deskX: r3(W - gap - deskW / 2), deskY: r3(gap + dD / 2), deskRot: 270, opRot: 90, opX: r3(W - gap - deskW / 2 - 0.12), opY: r3(gap + dD + 0.28), monOffset: (m) => [r3(W - gap - deskW / 2 - 0.12 + m), r3(gap + 0.16)], kbPos: () => [r3(W - gap - deskW / 2 - 0.12), r3(gap + dD / 2 + 0.18)], bounds: [[r3(W - gap - deskW), gap], [r3(W - gap), r3(gap + dD)]] },
+      // Back against west/east walls (long side along Y)
+      { name: 'SW-west', deskX: r3(gap + dD / 2), deskY: r3(L - gap - deskW / 2), deskRot: 0, opRot: 180, opX: r3(gap + dD + 0.28), opY: r3(L - gap - deskW / 2 - 0.12), monOffset: (m) => [r3(gap + 0.16), r3(L - gap - deskW / 2 - 0.12 + m)], kbPos: () => [r3(gap + dD / 2 + 0.18), r3(L - gap - deskW / 2 - 0.12)], bounds: [[gap, r3(L - gap - deskW)], [r3(gap + dD), r3(L - gap)]] },
+      { name: 'NW-west', deskX: r3(gap + dD / 2), deskY: r3(gap + deskW / 2), deskRot: 0, opRot: 180, opX: r3(gap + dD + 0.28), opY: r3(gap + deskW / 2 + 0.12), monOffset: (m) => [r3(gap + 0.16), r3(gap + deskW / 2 + 0.12 + m)], kbPos: () => [r3(gap + dD / 2 + 0.18), r3(gap + deskW / 2 + 0.12)], bounds: [[gap, gap], [r3(gap + dD), r3(gap + deskW)]] },
+      { name: 'SE-east', deskX: r3(W - gap - dD / 2), deskY: r3(L - gap - deskW / 2), deskRot: 180, opRot: 0, opX: r3(W - gap - dD - 0.28), opY: r3(L - gap - deskW / 2 - 0.12), monOffset: (m) => [r3(W - gap - 0.16), r3(L - gap - deskW / 2 - 0.12 + m)], kbPos: () => [r3(W - gap - dD / 2 - 0.18), r3(L - gap - deskW / 2 - 0.12)], bounds: [[r3(W - gap - dD), r3(L - gap - deskW)], [r3(W - gap), r3(L - gap)]] },
+      { name: 'NE-east', deskX: r3(W - gap - dD / 2), deskY: r3(gap + deskW / 2), deskRot: 180, opRot: 0, opX: r3(W - gap - dD - 0.28), opY: r3(gap + deskW / 2 + 0.12), monOffset: (m) => [r3(W - gap - 0.16), r3(gap + deskW / 2 + 0.12 + m)], kbPos: () => [r3(W - gap - dD / 2 - 0.18), r3(gap + deskW / 2 + 0.12)], bounds: [[r3(W - gap - dD), gap], [r3(W - gap), r3(gap + deskW)]] }
+    ];
+    return raw.map((c) => {
+      const opBounds = [[r3(c.opX - 0.28), r3(c.opY - 0.28)], [r3(c.opX + 0.28), r3(c.opY + 0.28)]];
+      const fullBounds = [[Math.min(c.bounds[0][0], opBounds[0][0]), Math.min(c.bounds[0][1], opBounds[0][1])], [Math.max(c.bounds[1][0], opBounds[1][0]), Math.max(c.bounds[1][1], opBounds[1][1])]];
+      const hitsDoor = rectsOverlap(fullBounds, doorPath);
+      const hitsEquip = rectsOverlap(fullBounds, equipClearance);
+      const hitsFp = fpBoxes.some((b) => rectsOverlap(fullBounds, b));
+      const distSubj = Math.hypot(c.deskX - lookX, c.deskY - lookY);
+      const distDoor = Math.hypot(c.deskX - doorCenter, c.deskY - L);
+      const toOpX = c.opX - lookX, toOpY = c.opY - lookY;
+      const toOpLen = Math.hypot(toOpX, toOpY) || 1;
+      const canSeeFrontOrSide = (toOpX * subjFwdVec[0] + toOpY * subjFwdVec[1]) / toOpLen >= -0.35;
+      const reasons = [];
+      if (hitsDoor) reasons.push('door');
+      if (hitsEquip) reasons.push('equip');
+      if (hitsFp) reasons.push('forcePlate');
+      return { ...c, deskD: dD, opBounds, fullBounds, valid: reasons.length === 0, reasons, hitsDoor, hitsEquip, hitsFp, distSubj: r3(distSubj), distDoor: r3(distDoor), canSeeFrontOrSide };
+    });
+  };
+
+  let allCandidates = buildCandidates(cs.desk_d_m);
+  let validCorners = allCandidates.filter((c) => c.valid);
+  if (!validCorners.length && cs.desk_d_m > 0.60) {
+    const shallow = buildCandidates(0.60);
+    const shallowValid = shallow.filter((c) => c.valid);
+    if (shallowValid.length) {
+      allCandidates = shallow;
+      validCorners = shallowValid;
+    }
+  }
+  const pool = validCorners.length ? validCorners : allCandidates;
   pool.sort((a, b) =>
     (Math.abs(b.distSubj - a.distSubj) > 0.15 ? b.distSubj - a.distSubj :
       (b.canSeeFrontOrSide !== a.canSeeFrontOrSide ? (b.canSeeFrontOrSide ? 1 : -1) : b.distDoor - a.distDoor))
   );
   const chosen = pool[0];
-  const { deskX, deskY, deskRot: deskAngleDeg, opRot, opX, opY, monY, kbY, bounds: deskBounds } = chosen;
+  const { deskX, deskY, deskD, deskRot: deskAngleDeg, opRot, opX, opY, monOffset, kbPos, bounds: deskBounds } = chosen;
+  const deskCandidatesDebug = allCandidates.map((c) => ({ name: c.name, deskD: c.deskD, valid: c.valid, reasons: c.reasons, distSubj: c.distSubj }));
 
   if (rectsOverlap(deskBounds, capRect)) {
     warnings.push('Control desk is inside the capture area (normal for small rooms). Keep reflective items covered and mask it in Motive if needed.');
@@ -477,9 +509,11 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
   objects.push({ id: 'DESK', asset: 'desk', position: camplanToGltf(deskX, deskY, 0), rotationDeg: deskAngleDeg, size: [deskW, deskH, deskD], material: { color: cs.desk_color, frameColor: cs.frame_color, roughness: 0.55 } });
   for (let m = 0; m < (cs.monitors || 2); m++) {
     const shift = (m - ((cs.monitors || 2) - 1) / 2) * 0.56;
-    objects.push({ id: `MONITOR ${m + 1}`, asset: 'monitor', position: camplanToGltf(opX + shift, monY, deskH), rotationDeg: deskAngleDeg, size: [0.54, 0.42, 0.16], material: { color: '#1F1F24', roughness: 0.4 } });
+    const [mx, my] = monOffset(shift);
+    objects.push({ id: `MONITOR ${m + 1}`, asset: 'monitor', position: camplanToGltf(mx, my, deskH), rotationDeg: deskAngleDeg, size: [0.54, 0.42, 0.16], material: { color: '#1F1F24', roughness: 0.4 } });
   }
-  objects.push({ id: 'KEYBOARD', asset: 'keyboard', position: camplanToGltf(opX, kbY, deskH), rotationDeg: deskAngleDeg, size: [0.42, 0.02, 0.14], material: { color: '#2B2B30', roughness: 0.6 } });
+  const [kx, ky] = kbPos();
+  objects.push({ id: 'KEYBOARD', asset: 'keyboard', position: camplanToGltf(kx, ky, deskH), rotationDeg: deskAngleDeg, size: [0.42, 0.02, 0.14], material: { color: '#2B2B30', roughness: 0.6 } });
   // Chair and operator share the EXACT SAME (x, y) and rotationDeg (F17g).
   objects.push({ id: 'CHAIR operator', asset: 'chair', position: camplanToGltf(opX, opY, 0), rotationDeg: opRot, size: [0.58, 0.96, 0.58], material: { color: cs.chair_color, roughness: 0.7 } });
   objects.push({ id: 'OPERATOR', asset: 'human', pose: 'seated', height: 1.72, position: camplanToGltf(opX, opY, 0), rotationDeg: opRot, material: { color: cs.operator_color, accentColor: theme.subject.accent_color, roughness: 0.75 } });
@@ -554,6 +588,7 @@ export function buildScene({ layout, theme, scene = null, options = {} }) {
     lights,
     viewpoints,
     labels,
-    warnings
+    warnings,
+    debug: { deskCandidates: deskCandidatesDebug, chosenDesk: chosen.name, equipClearance }
   };
 }

@@ -206,3 +206,52 @@ test('F17f cycle geometry alignment', () => {
   const angleDeg = Math.acos(Math.min(1, Math.max(-1, humanFwd.dot(bikeFwd)))) * 180 / Math.PI;
   assert.ok(angleDeg <= 10, `Cycle human forward differs from bike forward by ${angleDeg.toFixed(1)} deg`);
 });
+
+test('F17g desk corner flush, chair/operator/receptionist alignment, and note wording', () => {
+  const entry = links['rat-5x4x3-treadmill'];
+  const W = entry.exportData.room.w, L = entry.exportData.room.l;
+  const sc = buildScene({ layout: entry.exportData, theme, scene: parseSceneFromLink(entry.link), options: { forcePlates: 2 } });
+  const { scene } = buildThreeScene(THREE, sc);
+  scene.updateMatrixWorld(true);
+
+  // 1. Desk bounding box touches two walls of one corner (±2.5 cm)
+  const desk = scene.children.find((c) => c.name === 'DESK');
+  const dBox = new THREE.Box3().setFromObject(desk);
+  const dWall = [dBox.min.x, W - dBox.max.x, dBox.min.z, L - dBox.max.z].sort((a, b) => a - b);
+  assert.ok(dWall[0] <= 0.025 && dWall[1] <= 0.025, `Desk not flush in corner: wall distances ${dWall.map((v) => v.toFixed(3))}`);
+
+  // 2. Operator forward points at monitor centre (±15 deg); chair seat centre under pelvis (<= 5 cm)
+  const checkSeatedPair = (chairName, humanName, targetObj) => {
+    const ch = scene.children.find((c) => c.name === chairName);
+    const hu = scene.children.find((c) => c.name === humanName);
+    assert.ok(ch && hu, `Missing ${chairName} or ${humanName}`);
+    const seat = ch.getObjectByName('chair_seat');
+    const pelvis = hu.getObjectByName('human_pelvis');
+    const heel = hu.getObjectByName('human_heel_L');
+    const toe = hu.getObjectByName('human_toe_L');
+    assert.ok(seat && pelvis && heel && toe);
+    const sPos = new THREE.Box3().setFromObject(seat).getCenter(new THREE.Vector3());
+    const pPos = pelvis.getWorldPosition(new THREE.Vector3());
+    const horiz = Math.hypot(sPos.x - pPos.x, sPos.z - pPos.z);
+    assert.ok(horiz <= 0.05, `${humanName} pelvis off seat center by ${horiz.toFixed(3)} m`);
+    const hPos = heel.getWorldPosition(new THREE.Vector3());
+    const tPos = toe.getWorldPosition(new THREE.Vector3());
+    const fwd = new THREE.Vector3(tPos.x - hPos.x, 0, tPos.z - hPos.z).normalize();
+    const tgt = targetObj.isVector3 ? targetObj : new THREE.Box3().setFromObject(targetObj).getCenter(new THREE.Vector3());
+    const toTgt = new THREE.Vector3(tgt.x - pPos.x, 0, tgt.z - pPos.z).normalize();
+    const deg = Math.acos(Math.min(1, Math.max(-1, fwd.dot(toTgt)))) * 180 / Math.PI;
+    assert.ok(deg <= 15, `${humanName} forward off target by ${deg.toFixed(1)} deg`);
+  };
+  const m1 = new THREE.Box3().setFromObject(scene.children.find((c) => c.name === 'MONITOR 1')).getCenter(new THREE.Vector3());
+  const m2 = new THREE.Box3().setFromObject(scene.children.find((c) => c.name === 'MONITOR 2')).getCenter(new THREE.Vector3());
+  const monCenter = m1.clone().add(m2).multiplyScalar(0.5);
+  checkSeatedPair('CHAIR operator', 'OPERATOR', monCenter);
+  checkSeatedPair('CHAIR receptionist', 'RECEPTIONIST', scene.children.find((c) => c.name === 'LOBBY counter'));
+
+  // 3. Informational note wording for desk inside capture area in small room
+  assert.ok(sc.warnings.some((w) => w.includes('Control desk is inside the capture area (normal for small rooms)')));
+
+  // 4. Desk/chair/operator do not intersect force plates
+  const fp1 = new THREE.Box3().setFromObject(scene.children.find((c) => c.name === 'FORCE PLATE 1'));
+  assert.equal(dBox.intersectsBox(fp1), false);
+});

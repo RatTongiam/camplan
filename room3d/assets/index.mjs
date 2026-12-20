@@ -1,11 +1,12 @@
 // Procedural Three.js geometry builders for room3d (F17a/F17f). Zero third-party models, zero DOM.
-// Unified directional convention (F17f):
-//   - At rotationDeg = 0, directional assets (human, treadmill, bicycle) face local +X (forward), length along X, Y up.
+// Unified directional convention (F17f/F17g):
+//   - At rotationDeg = 0, ALL directional assets (human, treadmill, bicycle, desk, chair, monitor, keyboard,
+//     sofa, counter) face local +X (forward = side a seated person faces / working side), Y up.
 //     * treadmill: belt length along X, console + uprights at +X end.
 //     * bicycle: front wheel at +X end, rear trainer at -X end.
 //     * human: chest/toes/knees point +X.
-//   - Room furniture (desk, chair, monitor, keyboard, sofa, counter) keeps +Z front facing the user/room;
-//     wall-aligned items (doors, windows, curtains, rails, truss, strips) span along X with depth along Z.
+//     * desk / chair / monitor / keyboard / sofa / counter: working / front side points +X.
+//   - Wall-aligned items (doors, windows, curtains, rails, truss, strips) span along X with depth along Z.
 import { buildHumanGroup } from '../human.mjs';
 
 function stdMat(THREE, color, roughness = 0.6, metalness = 0.05, extra = {}) {
@@ -44,61 +45,83 @@ export function buildAsset(THREE, obj) {
       return buildHumanGroup(THREE, { height: obj.height, pose: obj.pose, color: mc.color, accentColor: mc.accentColor, roughness: mc.roughness });
 
     case 'desk': {
+      const rig = new THREE.Group();
+      rig.rotation.y = Math.PI / 2; // +Z working side -> +X forward
+      g.add(rig);
       const topMat = stdMat(THREE, mc.color || '#C9B08F', mc.roughness ?? 0.55);
       const frmMat = stdMat(THREE, mc.frameColor || '#2A2A2D', 0.45, 0.6);
-      g.add(box(THREE, sx, 0.035, sz, topMat, 0, sy - 0.0175, 0));
+      const top = box(THREE, sx, 0.035, sz, topMat, 0, sy - 0.0175, 0);
+      top.name = 'desk_top';
+      rig.add(top);
       // Legs
       for (const lx of [-sx / 2 + 0.06, sx / 2 - 0.06]) {
-        g.add(box(THREE, 0.05, sy - 0.035, 0.05, frmMat, lx, (sy - 0.035) / 2, -sz / 2 + 0.08));
-        g.add(box(THREE, 0.05, sy - 0.035, 0.05, frmMat, lx, (sy - 0.035) / 2, sz / 2 - 0.08));
+        rig.add(box(THREE, 0.05, sy - 0.035, 0.05, frmMat, lx, (sy - 0.035) / 2, -sz / 2 + 0.08));
+        rig.add(box(THREE, 0.05, sy - 0.035, 0.05, frmMat, lx, (sy - 0.035) / 2, sz / 2 - 0.08));
       }
       // Drawer pedestal at corner end (-X)
-      g.add(box(THREE, 0.42, 0.56, 0.54, frmMat, -sx / 2 + 0.25, 0.29, 0));
+      rig.add(box(THREE, 0.42, 0.56, 0.54, frmMat, -sx / 2 + 0.25, 0.29, 0));
       break;
     }
 
     case 'chair': {
+      const rig = new THREE.Group();
+      rig.rotation.y = Math.PI / 2; // +Z sitter faces -> +X forward
+      g.add(rig);
       const seatMat = stdMat(THREE, mc.color || '#3A3842', mc.roughness ?? 0.7);
       const metal = stdMat(THREE, '#202026', 0.4, 0.7);
-      g.add(box(THREE, 0.48, 0.06, 0.46, seatMat, 0, 0.46, 0.02));
-      g.add(box(THREE, 0.46, 0.48, 0.06, seatMat, 0, 0.73, -0.20));
+      const seat = box(THREE, 0.48, 0.06, 0.46, seatMat, 0, 0.46, 0.0);
+      seat.name = 'chair_seat';
+      rig.add(seat);
+      rig.add(box(THREE, 0.46, 0.48, 0.06, seatMat, 0, 0.73, -0.20));
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.38, 10), metal);
       stem.position.set(0, 0.25, 0);
-      g.add(stem);
+      rig.add(stem);
       for (let i = 0; i < 5; i++) {
         const a = (i * Math.PI * 2) / 5;
         const arm = box(THREE, 0.04, 0.03, 0.28, metal, Math.sin(a) * 0.14, 0.06, Math.cos(a) * 0.14);
         arm.rotation.y = a;
-        g.add(arm);
+        rig.add(arm);
       }
       break;
     }
 
     case 'monitor': {
+      const rig = new THREE.Group();
+      rig.rotation.y = Math.PI / 2; // +Z screen front -> +X forward
+      g.add(rig);
       const mat = stdMat(THREE, mc.color || '#1F1F24', 0.4, 0.2);
       const scr = stdMat(THREE, '#2D3442', 0.25, 0.1, { emissive: '#1D2940', emissiveIntensity: 0.4 });
-      g.add(box(THREE, 0.18, 0.015, 0.14, mat, 0, 0.0075, 0));
-      g.add(box(THREE, 0.04, 0.14, 0.03, mat, 0, 0.08, -0.02));
-      g.add(box(THREE, sx, sy * 0.72, 0.028, mat, 0, 0.14 + sy * 0.36, 0));
-      g.add(box(THREE, sx - 0.025, sy * 0.72 - 0.025, 0.004, scr, 0, 0.14 + sy * 0.36, 0.016));
+      rig.add(box(THREE, 0.18, 0.015, 0.14, mat, 0, 0.0075, 0));
+      rig.add(box(THREE, 0.04, 0.14, 0.03, mat, 0, 0.08, -0.02));
+      rig.add(box(THREE, sx, sy * 0.72, 0.028, mat, 0, 0.14 + sy * 0.36, 0));
+      const screenMesh = box(THREE, sx - 0.025, sy * 0.72 - 0.025, 0.004, scr, 0, 0.14 + sy * 0.36, 0.016);
+      screenMesh.name = 'monitor_screen';
+      rig.add(screenMesh);
       break;
     }
 
-    case 'keyboard':
-      g.add(box(THREE, sx, sy, sz, stdMat(THREE, mc.color || '#2B2B30', 0.6), 0, sy / 2, 0));
+    case 'keyboard': {
+      const rig = new THREE.Group();
+      rig.rotation.y = Math.PI / 2;
+      g.add(rig);
+      rig.add(box(THREE, sx, sy, sz, stdMat(THREE, mc.color || '#2B2B30', 0.6), 0, sy / 2, 0));
       break;
+    }
 
     case 'sofa': {
+      const rig = new THREE.Group();
+      rig.rotation.y = Math.PI / 2; // +Z sitter faces -> +X forward
+      g.add(rig);
       const mat = stdMat(THREE, mc.color || '#CFC4B0', 0.9);
       const legMat = stdMat(THREE, '#2B2620', 0.6);
-      g.add(box(THREE, sx, 0.26, sz, mat, 0, 0.21, 0));
-      g.add(box(THREE, sx - 0.24, 0.14, sz - 0.18, mat, 0, 0.41, 0.06));
-      g.add(box(THREE, sx, 0.52, 0.16, mat, 0, 0.60, -sz / 2 + 0.08));
-      g.add(box(THREE, 0.14, 0.40, sz, mat, -sx / 2 + 0.07, 0.44, 0));
-      g.add(box(THREE, 0.14, 0.40, sz, mat, sx / 2 - 0.07, 0.44, 0));
+      rig.add(box(THREE, sx, 0.26, sz, mat, 0, 0.21, 0));
+      rig.add(box(THREE, sx - 0.24, 0.14, sz - 0.18, mat, 0, 0.41, 0.06));
+      rig.add(box(THREE, sx, 0.52, 0.16, mat, 0, 0.60, -sz / 2 + 0.08));
+      rig.add(box(THREE, 0.14, 0.40, sz, mat, -sx / 2 + 0.07, 0.44, 0));
+      rig.add(box(THREE, 0.14, 0.40, sz, mat, sx / 2 - 0.07, 0.44, 0));
       for (const lx of [-sx / 2 + 0.12, sx / 2 - 0.12]) {
         for (const lz of [-sz / 2 + 0.12, sz / 2 - 0.12]) {
-          g.add(box(THREE, 0.06, 0.08, 0.06, legMat, lx, 0.04, lz));
+          rig.add(box(THREE, 0.06, 0.08, 0.06, legMat, lx, 0.04, lz));
         }
       }
       break;
@@ -134,13 +157,18 @@ export function buildAsset(THREE, obj) {
     }
 
     case 'counter': {
+      const rig = new THREE.Group();
+      rig.rotation.y = Math.PI / 2; // +Z public front -> +X forward
+      g.add(rig);
       const frontMat = stdMat(THREE, mc.color || '#4D2994', 0.45);
       const topMat = stdMat(THREE, mc.topColor || '#EFEBE2', 0.4);
-      g.add(box(THREE, sx, 1.10, 0.40, frontMat, 0, 0.55, 0.20));
-      g.add(box(THREE, sx + 0.10, 0.03, 0.60, topMat, 0, 1.115, 0.20));
-      g.add(box(THREE, sx, 0.03, 0.60, topMat, 0, 0.735, -0.30));
-      g.add(box(THREE, 0.04, 0.72, 0.58, topMat, -sx / 2 + 0.02, 0.36, -0.30));
-      g.add(box(THREE, 0.04, 0.72, 0.58, topMat, sx / 2 - 0.02, 0.36, -0.30));
+      const front = box(THREE, sx, 1.10, 0.40, frontMat, 0, 0.55, 0.20);
+      front.name = 'counter_front';
+      rig.add(front);
+      rig.add(box(THREE, sx + 0.10, 0.03, 0.60, topMat, 0, 1.115, 0.20));
+      rig.add(box(THREE, sx, 0.03, 0.60, topMat, 0, 0.735, -0.30));
+      rig.add(box(THREE, 0.04, 0.72, 0.58, topMat, -sx / 2 + 0.02, 0.36, -0.30));
+      rig.add(box(THREE, 0.04, 0.72, 0.58, topMat, sx / 2 - 0.02, 0.36, -0.30));
       break;
     }
 

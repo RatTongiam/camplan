@@ -2751,7 +2751,7 @@ function wire() {
         x: S.mq.x === '' ? null : Number(S.mq.x), y: S.mq.y === '' ? null : Number(S.mq.y),
         yaw: Number(S.mq.yaw || 0), h: Number(S.mq.h || 1.7), pose: S.mq.pose || 'A', equip: S.mq.equip !== false
       };
-      const { openRoom3DViewer } = await import('./room3d/viewer.mjs');
+      const { openRoom3DViewer } = await import('./room3d/viewer.mjs?v=f17g');
       await openRoom3DViewer({ layout, scene: mq, lang: S.lang });
     } catch (err) {
       alert((TX('เปิดห้อง 3D ไม่สำเร็จ: ', 'Failed to open 3D Room: ')) + err.message);

@@ -42,18 +42,22 @@ export function buildHumanGroup(THREE, { height = 1.7, pose = 'static', color = 
   };
 
   if (pose === 'seated') {
-    // Seated pose facing +Z: hips at y=0.46, knees bent forward (+Z), feet flat at y=0, hands forward typing
+    // Seated pose facing +X (via root rig rotation): hips at y=0.48, knees bent forward, feet flat at y=0, hands forward typing
     const hipY = 0.48, hipX = 0.105;
-    addSeg([0, hipY, -0.02], [0, 0.99, -0.06], 0.105, accentMat); // torso
-    addJoint([0, 1.15, -0.06], 0.10, mat); // head
+    addJoint([0, hipY, -0.02], 0.08, accentMat, 'human_pelvis');
+    addSeg([0, hipY, -0.02], [0, 0.99, -0.06], 0.105, accentMat, 'human_torso'); // torso
+    addJoint([0, 1.15, -0.06], 0.10, mat, 'human_head'); // head
     addSeg([0, 0.99, -0.06], [0, 1.07, -0.06], 0.045); // neck
     for (const side of [-1, 1]) {
+      const lbl = side < 0 ? 'L' : 'R';
       // Thighs forward
-      addSeg([side * hipX, hipY, -0.02], [side * hipX, hipY - 0.02, 0.42], 0.072);
+      addSeg([side * hipX, hipY, -0.02], [side * hipX, hipY - 0.02, 0.42], 0.072, mat, `human_thigh_${lbl}`);
       // Shins down to floor
-      addSeg([side * hipX, hipY - 0.02, 0.42], [side * hipX, 0.05, 0.44], 0.055);
+      addSeg([side * hipX, hipY - 0.02, 0.42], [side * hipX, 0.05, 0.44], 0.055, mat, `human_shin_${lbl}`);
       // Feet
-      addSeg([side * hipX, 0.04, 0.42], [side * hipX, 0.04, 0.56], 0.04);
+      addSeg([side * hipX, 0.04, 0.42], [side * hipX, 0.04, 0.56], 0.04, mat, `human_foot_${lbl}`);
+      addJoint([side * hipX, 0.04, 0.42], 0.01, mat, `human_heel_${lbl}`);
+      addJoint([side * hipX, 0.04, 0.56], 0.01, mat, `human_toe_${lbl}`);
       // Upper arms forward slightly down
       addSeg([side * 0.19, 0.95, -0.05], [side * 0.20, 0.72, 0.08], 0.048);
       // Forearms forward to keyboard
